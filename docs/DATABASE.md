@@ -170,3 +170,22 @@ erDiagram
 FK (project,script) trỏ scripts(project,rev). Unique (project,board,version) và index board_source(project,script,board). Snapshot dự án dùng board_seq làm mốc. Bản cũ mặc định 0.
 
 doc là JSON gzip gồm options, shots, trash và prices. Lớp, liên kết, ghi đè tài sản, phụ thuộc khung và phiên bản prompt đi cùng shot. Ảnh nằm ngoài BLOB. Các liên kết trong JSON kiểm tra bằng mã khi lưu. Manifest dựng theo phiên bản khi xuất. Cách này giảm số bảng phải phục hồi cùng lúc. Đổi lại mỗi lần lưu ghi cả bảng nén và truy vấn theo shot cần giải nén.
+
+## Schema 5 • 005.sql
+
+17 bảng. Migration tái tạo generation_jobs, generation_attempts và usage_logs để hỗ trợ FK batch, trạng thái mới và schema cảnh cũ. Giữ ID và hàng cũ. Thêm generation_batches, video_versions, video_imports và production_preferences. Bản sao schema 4 có SHA-256 trước khi nâng cấp. Shot nằm trong JSON của storyboard và snapshot.
+
+```mermaid
+erDiagram
+ PROJECTS ||--o{ PRODUCTION_PREFERENCES : config
+ PROJECTS ||--o{ VIDEO_IMPORTS : sources
+ STORYBOARD_VERSIONS ||--o{ GENERATION_BATCHES : snapshot_source
+ GENERATION_BATCHES ||--o{ GENERATION_JOBS : schedules
+ SCENE_VERSIONS ||--o{ GENERATION_JOBS : legacy_source
+ GENERATION_JOBS ||--o{ GENERATION_ATTEMPTS : records
+ GENERATION_JOBS ||--o| USAGE_LOGS : costs
+ GENERATION_JOBS ||--o| VIDEO_VERSIONS : publishes
+ STORYBOARD_VERSIONS ||--o{ VIDEO_VERSIONS : owns
+```
+
+Job cũ có scene/version, job production có batch/shot. Unique batch/shot và project/token. Truy vấn lease là claim dưới BEGIN IMMEDIATE. Unique take chính theo project/board/version/shot. Ảnh và video nằm trong kho, JSON ghi đường dẫn tương đối.

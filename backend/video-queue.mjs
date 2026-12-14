@@ -1,0 +1,321 @@
+import fs from 'node:fs'
+import {gzipSync,gunzipSync} from 'node:zlib'
+import {randomUUID as uid} from 'node:crypto'
+import {all,one,run,tx,now} from './database.mjs'
+import {local} from './storage.mjs'
+import {check,PublicError} from './errors.mjs'
+import {guard} from './access.mjs'
+import {adapters,cloudModes} from './video-providers.mjs'
+import {fileOK,takeDir,normalize,derivatives,inspectVideo,sha256} from './video-media.mjs'
+import {makePlan,hash,json,importRow,selectedTake,preferences} from './video-plan.mjs'
+
+export const pack=value=>gzipSync(json(value))
+export const unpack=value=>JSON.parse(gunzipSync(value))
+const live=['VALIDATING','RUNNING','DOWNLOADING','VERIFYING','PROCESSING','CANCEL_REQUESTED']
+const runnable=['PENDING','WAITING_DEPENDENCY','READY']
+const runningSql=live.map(x=>"'"+x+"'").join(',')
+const readySql=runnable.map(x=>"'"+x+"'").join(',')
+const observed=new Map(),workers=new Map(),pendingResumes=new Set()
+const expiry=()=>new Date(Date.now()+8000).toISOString()
+export const batchRow=(project,id)=>one('SELECT * FROM generation_batches WHERE project=? AND id=?',project,id)
+const jobRow=(project,id)=>one('SELECT * FROM generation_jobs WHERE project=? AND id=? AND batch IS NOT NULL',project,id)
+export const takeRow=(project,id)=>one('SELECT * FROM video_versions WHERE project=? AND id=?',project,id)
+export const projectActive=id=>one("SELECT 1 FROM generation_jobs WHERE project=? AND batch IS NOT NULL AND status IN ("+runningSql+','+readySql+") LIMIT 1",id)
+export const readTake=row=>({...row,doc:JSON.parse(row.doc)})
+const transitions={
+ VALIDATING:['RUNNING','DOWNLOADING','VERIFYING','PROCESSING','COMPLETED','FAILED','UNKNOWN','CANCELLED'],
+ RUNNING:['DOWNLOADING','FAILED','UNKNOWN','CANCELLED'],
+ DOWNLOADING:['VERIFYING','FAILED','CANCELLED'],
+ VERIFYING:['PROCESSING','FAILED','CANCELLED'],
+ PROCESSING:['COMPLETED','FAILED','CANCELLED'],
+ CANCEL_REQUESTED:['CANCELLED']
+}
+export function signalProject(project){
+ for(const res of observed.get(project)||[])res.write('event: update\ndata: {}\n\n')
+}
+export function stream(project,res){
+ check(one('SELECT 1 FROM projects WHERE id=?',project),'Không tìm thấy dự án.',404)
+ const set=observed.get(project)||new Set()
+ check(set.size<12,'Quá nhiều thẻ đang theo dõi.',429)
+ observed.set(project,set);set.add(res)
+ res.writeHead(200,{'Content-Type':'text/event-stream;charset=utf-8','Connection':'keep-alive','Cache-Control':'no-cache'})
+ res.write('retry: 2000\nevent: update\ndata: {}\n\n')
+ const timer=setInterval(()=>res.write(': heartbeat\n\n'),15000)
+ res.once('close',()=>{clearInterval(timer);set.delete(res);if(!set.size)observed.delete(project)})
+}
+function attempt(job,kind,result='STARTED'){
+ return run('INSERT INTO generation_attempts(job,kind,created,result) VALUES(?,?,?,?)',job,kind,now(),result).lastInsertRowid
+}
+const endAttempt=(id,result)=>run('UPDATE generation_attempts SET result=? WHERE id=?',result,id)
+function updateJob(j,state,stage,error=null){
+ const current=jobRow(j.project,j.id)
+ check(current?.lease===j.lease,'Lease đã hết.')
+ check(transitions[current.status]?.includes(state),'Trạng thái tác vụ đã đổi.')
+ return run('UPDATE generation_jobs SET status=?,stage=?,updated=?,error=?,progress=? WHERE id=? AND lease=?',
+  state,stage,now(),error,state==='COMPLETED'?1:null,j.id,j.lease)
+}
+function change(j,state,stage,error){
+ updateJob(j,state,stage,error)
+ signalProject(j.project)
+}
+function queueTick(){queueMicrotask(()=>{try{schedule()}catch(e){console.error('Production scheduler:',e.message)}})}
+export function createBatch(b,client){
+ check(typeof b.token==='string'&&/^[a-f0-9-]{36}$/.test(b.token),'Cần mã chống gửi trùng.')
+ check(b.priority===undefined||[0,1,2].includes(b.priority))
+ const tag=hash({board:b.board,version:b.version,settings:b.settings,shots:b.shots,scene:b.scene,scope:b.scope,shotSettings:b.shotSettings,priority:b.priority,reuse:b.reuse,manifest:b.manifest})
+ const existing=one('SELECT id,fingerprint FROM generation_batches WHERE project=? AND token=?',b.id,b.token)
+ if(existing){check(existing.fingerprint===tag,'Mã batch đã dùng với đầu vào khác.',409);return {id:existing.id,repeated:true}}
+ const plan=makePlan(b)
+ if(plan.items.some(i=>cloudModes.includes(i.setting?.mode))){
+  const access=guard(client,'video','generate')
+  check(false,access.mode==='mock'?'Chọn chế độ MOCK rõ ràng trong Video Production.':'Nhà cung cấp video chưa được triển khai.',403)
+ }
+ check(!plan.errors.length,plan.errors.map(x=>x.message).slice(0,8).join(' | '))
+ check(plan.items.length,'Không có shot phù hợp.')
+ check(plan.items.every(x=>plan.limits.shotBudget==null||x.setting.estimated!=null&&x.setting.estimated<=plan.limits.shotBudget),'Vượt ngân sách shot.')
+ check(plan.limits.batchBudget==null||plan.estimated!=null&&plan.estimated<=plan.limits.batchBudget,'Vượt ngân sách batch.')
+ const cost=one('SELECT coalesce(sum(cost),0) AS cost FROM usage_logs WHERE project=? AND json_extract(meta,\'$.copiedFrom\') IS NULL',b.id).cost
+ check(plan.limits.projectBudget==null||plan.estimated!=null&&cost+plan.estimated<=plan.limits.projectBudget,'Vượt ngân sách dự án.')
+ const storage=fs.statfsSync(local('storage'))
+ const needed=plan.items.reduce((n,i)=>n+i.setting.generation*i.setting.width*i.setting.height/64,0)
+ check(storage.bavail*storage.bsize>Math.max(64*1024*1024,needed),'Không đủ dung lượng kho video.')
+ const id=uid(),time=now()
+ tx(()=>{
+  run('INSERT INTO generation_batches VALUES(?,?,?,?,?,?,?,?,?)',id,b.id,b.board,b.version,time,b.paused?'PAUSED':'RUNNING',b.token,tag,pack(plan))
+  for(const i of plan.items){
+   const provider=i.setting.mode,j=uid(),request={...i.setting,reuse:b.reuse===true}
+   run(`INSERT INTO generation_jobs(id,project,batch,shot,provider,model,request,status,priority,fingerprint,created,updated)
+       VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,j,b.id,id,i.shot,provider,adapters[provider].getCapabilities().model,json(request),
+       i.setting.dependency?'WAITING_DEPENDENCY':'PENDING',b.priority??1,i.setting.fingerprint,time,time)
+  }
+ })
+ signalProject(b.id);queueTick()
+ return {id,repeated:false}
+}
+export function batchAction(b){
+ const row=batchRow(b.id,b.batch)
+ check(row&&row.state!=='ARCHIVED','Không tìm thấy batch có thể thao tác.',404)
+ if(b.action==='pause'){
+  check(row.state==='RUNNING','Batch không đang chạy.')
+  run("UPDATE generation_batches SET state='PAUSED' WHERE id=?",row.id)
+ }else if(b.action==='resume'){
+  check(row.state==='PAUSED','Batch không đang tạm dừng.')
+  run("UPDATE generation_batches SET state='RUNNING' WHERE id=?",row.id)
+ }else if(b.action==='stop'){
+  tx(()=>{
+   run("UPDATE generation_batches SET state='STOPPED' WHERE id=?",row.id)
+   run("UPDATE generation_jobs SET status='CANCELLED',stage='stop',updated=? WHERE batch=? AND status IN ("+readySql+")",now(),row.id)
+  })
+ }else{check(false)}
+ signalProject(b.id);queueTick()
+ return {ok:true}
+}
+export function jobAction(b){
+ const j=jobRow(b.id,b.job)
+ check(j,'Không có tác vụ.',404)
+ if(b.action==='cancel'){
+  if(runnable.includes(j.status))run("UPDATE generation_jobs SET status='CANCELLED',updated=?,error=NULL WHERE id=?",now(),j.id)
+  else if(live.includes(j.status)){
+   run("UPDATE generation_jobs SET status='CANCEL_REQUESTED',updated=? WHERE id=?",now(),j.id)
+   if(workers.has(j.id))workers.get(j.id).abort()
+  }else check(false,'Chỉ hủy tác vụ đang chờ hoặc đang chạy.')
+ }else if(b.action==='retry'){
+  check(j.status==='FAILED','Chỉ thử lại tác vụ lỗi. UNKNOWN cần đối soát.')
+  check(j.retries+1<preferences(b.id).limits.attempts,'Đã đạt giới hạn số lượt.')
+  const request=JSON.parse(j.request)
+  const retryStage=['download','validate','process'].includes(j.stage)?j.stage:'render'
+  request.retryStage=b.stage||retryStage
+  check(['render','download','validate','process','poll'].includes(request.retryStage),'Giai đoạn thử lại không hợp lệ.')
+  const files=takeDir(j.project,j.id)
+  if(j.provider!=='MANUAL_IMPORT'&&request.retryStage!=='render')check(fileOK(files+'/original.mp4'),'Không có video đã tạo để tiếp tục.')
+  run("UPDATE generation_jobs SET status='PENDING',stage=NULL,error=NULL,retries=retries+1,request=?,updated=? WHERE id=?",json(request),now(),j.id)
+ }else if(b.action==='resolve'){
+  check(j.status==='UNKNOWN'&&b.confirmed===true,'Cần xác nhận đã đối soát.')
+  run("UPDATE generation_jobs SET status='CANCELLED',stage='reconciled',error=NULL,updated=? WHERE id=?",now(),j.id)
+ }else check(false)
+ signalProject(b.id);queueTick()
+ return {ok:true}
+}
+function recoverExpired(){
+ const expired=all("SELECT * FROM generation_jobs WHERE batch IS NOT NULL AND status IN ("+runningSql+") AND (lease IS NULL OR stage IS NULL OR json_extract(request,'$.expires')<=?)",now())
+ for(const j of expired){
+  run("UPDATE generation_attempts SET result='INTERRUPTED' WHERE job=? AND result='STARTED'",j.id)
+  const req=JSON.parse(j.request)
+  if(j.status!=='CANCEL_REQUESTED')delete req.retryStage
+  run("UPDATE generation_jobs SET status=?,stage='recovered',lease=NULL,request=?,updated=?,progress=NULL,error=NULL WHERE id=?",
+   j.status==='CANCEL_REQUESTED'?'CANCELLED':'PENDING',json(req),now(),j.id)
+  attempt(j.id,'RECOVER','RECOVERED');pendingResumes.add(j.project)
+ }
+}
+function claim(){
+ const jobs=all("SELECT j.* FROM generation_jobs j JOIN generation_batches b ON b.id=j.batch JOIN projects p ON p.id=j.project "+
+  "WHERE b.state='RUNNING' AND p.status='ACTIVE' AND j.status IN ("+readySql+") ORDER BY j.priority DESC,j.created,j.rowid")
+ const running=all("SELECT project,provider FROM generation_jobs WHERE batch IS NOT NULL AND status IN ("+runningSql+")")
+ if(running.length>=6)return null
+ const prefs=new Map(), batchJobs=new Map()
+ for(const j of jobs){
+  if(!prefs.has(j.project))prefs.set(j.project,preferences(j.project).limits)
+  const limits=prefs.get(j.project),busy=running.filter(x=>x.project===j.project)
+  if(busy.length>=limits.total||busy.filter(x=>j.provider==='MOCK_GENERATION'?x.provider==='MOCK_GENERATION':x.provider!=='MOCK_GENERATION').length>=(j.provider==='MOCK_GENERATION'?limits.mock:limits.local))continue
+  const request=JSON.parse(j.request)
+  let parent=request.pinnedParent
+  if(request.dependency&&!parent){
+   if(!batchJobs.has(j.batch))batchJobs.set(j.batch,new Map(all('SELECT id,shot,status FROM generation_jobs WHERE batch=?',j.batch).map(x=>[x.shot,x])))
+   const source=batchJobs.get(j.batch).get(request.dependency)
+   if(source?.status==='COMPLETED')parent=one('SELECT id FROM video_versions WHERE job=?',source.id)?.id
+   if(!parent){
+    const msg=['FAILED','CANCELLED','UNKNOWN'].includes(source?.status)?'Shot nguồn cần xử lý trước.':null
+    if(j.status!=='WAITING_DEPENDENCY'||j.error!==msg){
+     run("UPDATE generation_jobs SET status='WAITING_DEPENDENCY',error=?,updated=? WHERE id=?",msg,now(),j.id)
+     pendingResumes.add(j.project)
+    }
+    continue
+   }
+  }
+  const lease=uid()
+  run("UPDATE generation_jobs SET status='VALIDATING',stage='validate',dependency_take=?,lease=?,request=?,error=NULL,updated=? WHERE id=?",
+   parent||null,lease,json({...request,expires:expiry()}),now(),j.id)
+  return {...j,lease,dependency_take:parent,request}
+ }
+ return null
+}
+function schedule(){
+ if(workers.size>=6)return
+ const work=tx(()=>{recoverExpired();return claim()})
+ for(const id of pendingResumes)signalProject(id)
+ pendingResumes.clear()
+ if(work){
+  const ctl=new AbortController();workers.set(work.id,ctl)
+  signalProject(work.project)
+  execute(work,ctl).catch(e=>console.error('Production job:',e.message)).finally(()=>{
+   workers.delete(work.id);signalProject(work.project);queueTick()
+  })
+  queueTick()
+ }
+}
+export function startScheduler(){
+ const t=setInterval(queueTick,500)
+ t.unref()
+ queueTick()
+}
+function existingSubmission(j){
+ return one("SELECT 1 FROM generation_attempts WHERE job=? AND kind='SUBMIT'",j.id)
+}
+function getRefs(j,snapshot,shot,parent,setting){
+ const refs=all('SELECT r.image,a.path FROM reference_images r JOIN assets a ON a.id=r.asset WHERE r.project=?',j.project)
+ const byID=new Map(refs.map(x=>[x.image,x.path]))
+ const refsIds=[shot.first,shot.layout.background,...shot.refs,...shot.assets.map(a=>a.image),shot.last]
+ const chosen=[...new Set(refsIds.map(id=>byID.get(id)).filter(Boolean))]
+ const expected=new Map(snapshot.manifest.images.map(r=>[r.image,r.sha]))
+ const chosenFiles=chosen.slice(0,parent?7:8)
+ return Promise.all([...new Set(refsIds)].filter(id=>chosenFiles.includes(byID.get(id))).map(async id=>{
+  const path=byID.get(id)
+  check(await sha256(path)===expected.get(id),'Ảnh tham chiếu đã thay đổi hoặc thiếu.')
+ })).then(()=>parent?[parent.doc.last,...chosenFiles]:chosenFiles)
+}
+async function execute(j,ctl){
+ const {signal}=ctl,settings=j.request,provider=adapters[j.provider]
+ let step='validate',entry,parent,cacheId
+ const beat=setInterval(()=>{
+  const row=jobRow(j.project,j.id)
+  if(row?.status==='CANCEL_REQUESTED'||row?.lease!==j.lease){ctl.abort();return}
+  run("UPDATE generation_jobs SET request=json_set(request,'$.expires',?) WHERE id=? AND lease=?",expiry(),j.id,j.lease)
+ },1250)
+ let last=0
+ const onFrame=frames=>{
+  if(Date.now()-last<300||signal.aborted)return
+  const total=step==='process'?settings.frames:settings.generation
+  const progress=Math.min(1,frames/total)
+  run('UPDATE generation_jobs SET progress=?,updated=? WHERE id=? AND lease=?',progress,now(),j.id,j.lease)
+  last=Date.now();signalProject(j.project)
+ }
+ const record=(kind,state,stage)=>{
+  entry=tx(()=>{updateJob(j,state,stage);return attempt(j.id,kind)})
+  step=stage;signalProject(j.project)
+ }
+ const finish=(state='OK')=>{if(entry!==undefined)endAttempt(entry,state);entry=undefined}
+ try{
+  const batch=batchRow(j.project,j.batch),plan=unpack(batch.snapshot)
+  const shot=plan.manifest.shots.find(s=>s.id===j.shot)
+  const dir=takeDir(j.project,j.id)
+  const input=importRow(j.project,settings.importId)
+  if(j.dependency_take){
+   const source=takeRow(j.project,j.dependency_take)
+   check(source,'Take nguồn đã mất.')
+   parent=readTake(source)
+   check(fileOK(parent.doc.last),'Khung cuối của shot nguồn bị thiếu.')
+  }
+  const fingerprint=hash([settings.fingerprint,parent?.doc.processed.sha??null])
+  let doc
+  if(settings.reuse){
+   const cached=one('SELECT * FROM video_versions WHERE project=? AND fingerprint=? AND archived=0 ORDER BY created DESC LIMIT 1',j.project,fingerprint)
+   if(cached){
+    const old=JSON.parse(cached.doc)
+    if(fileOK(old.original)&&fileOK(old.trimmed)&&fileOK(old.last)&&await sha256(old.trimmed)===old.processed.sha&&await sha256(old.original)===old.input.sha){
+     doc={...old,reusedFrom:cached.id,parentShot:settings.dependency,parentTake:parent?.id||null}
+     cacheId=cached.id
+    }
+   }
+  }
+  if(!doc){
+   const original=j.provider==='MANUAL_IMPORT'?input?.file:dir+'/original.mp4'
+   check(original,'Thiếu video nhập.')
+   const retry=j.retries>0
+   const resume=['download','validate','process','poll'].includes(settings.retryStage)
+   if(j.provider!=='MANUAL_IMPORT'&&!resume&&(!fileOK(original)||settings.retryStage==='render')){
+    const images=await getRefs(j,plan,shot,parent,settings)
+    const submitted=existingSubmission(j)
+    record(submitted?'PROCESS':'SUBMIT','RUNNING','render')
+    await provider.submitGeneration({destination:original,settings,images,signal,onFrame,retry,labels:{scene:settings.sceneNumber,shot:shot.number,local:j.provider==='LOCAL_RENDER'}})
+    finish()
+   }
+   if(settings.retryStage==='poll'){
+    record('POLL','DOWNLOADING','poll');await provider.getJobStatus({job:j.id,signal});finish()
+   }else record('DOWNLOAD','DOWNLOADING','download')
+   const remote=await provider.downloadResult({original,settings,input,retry,signal})
+   finish()
+   record('VALIDATE','VERIFYING','validate')
+   const sourceMeta=await inspectVideo(remote,{signal,quality:true})
+   if(input)check(sourceMeta.sha===input.meta.sha,'Video gốc đã đổi.')
+   finish()
+   const trimmed=dir+'/trimmed.mp4'
+   record('PROCESS','PROCESSING','process')
+   const processed=await normalize(remote,trimmed,settings,sourceMeta,{signal,onFrame})
+   await derivatives(dir,trimmed,settings,{signal})
+   finish()
+   const warnings=(settings.ignoredHints||[]).map(name=>name+' được giữ trong storyboard; adapter hiện tại không dùng chỉ dẫn này.')
+   if(sourceMeta.seconds*settings.fps+1<settings.frames+settings.trimIn)warnings.push('Nguồn ngắn theo FPS đầu ra. Đã dùng chính sách được chọn.')
+   if(sourceMeta.seconds*settings.fps-1>settings.frames+settings.trimIn)warnings.push('Nguồn dài hơn đoạn dùng.')
+   if(sourceMeta.width!==settings.width||sourceMeta.height!==settings.height)warnings.push('Đã chuẩn hóa khung hình.')
+   if(sourceMeta.timingUncertain)warnings.push('FPS và timestamp nguồn cần chuẩn hóa; có thể là VFR.')
+   if(sourceMeta.black.length)warnings.push('Phát hiện đoạn gần đen; kiểm tra chủ đích.')
+   if(sourceMeta.freeze.length)warnings.push('Phát hiện đoạn ít đổi; có thể do ảnh tĩnh.')
+   doc={provider:j.provider,model:j.model,original:remote,trimmed,first:dir+'/first.jpg',last:dir+'/last.jpg',thumbnail:dir+'/thumb.jpg',
+    input:sourceMeta,processed,warnings,parentShot:settings.dependency,parentTake:parent?.id||null,
+    timing:{frames:settings.frames,trimIn:settings.trimIn,trimOut:Math.max(0,Math.round(sourceMeta.seconds/settings.speed*settings.fps)-settings.trimIn-settings.frames)},
+    settings,shotRevision:shot.revision,prompt:shot.prompts,assets:shot.assets,cost:0}
+  }
+  signal.throwIfAborted()
+  const id=uid(),m=plan.manifest
+  tx(()=>{
+   updateJob(j,'COMPLETED',cacheId?'reuse':'done')
+   if(cacheId)attempt(j.id,'REUSE','OK')
+   const has=selectedTake(j.project,m,j.shot)
+   run(`INSERT INTO video_versions(id,project,batch,board,version,shot,job,fingerprint,created,selected,doc)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?)`,id,j.project,j.batch,m.storyboardId,m.storyboardVersion,j.shot,j.id,fingerprint,now(),has?0:1,json(doc))
+   run(`INSERT INTO usage_logs(id,job,project,rev,operation,step,provider,model,status,cost,estimate,created,meta)
+    VALUES(?,?,?,?,?,'production-video',?,?,'DONE',0,0,?,?)`,uid(),j.id,j.project,m.scriptVersion,j.batch,j.provider,j.model,now(),json({reused:!!cacheId}))
+   run('UPDATE generation_jobs SET cost=0,lease=NULL WHERE id=?',j.id)
+  })
+ }catch(error){
+  const state=jobRow(j.project,j.id)
+  if(state?.lease!==j.lease)return
+  const cancelled=signal.aborted||state.status==='CANCEL_REQUESTED'
+  const {message,unknown}=provider.mapProviderError(error)
+  tx(()=>{
+   finish(cancelled?'CANCELLED':unknown?'UNKNOWN':'ERROR')
+   updateJob(j,cancelled?'CANCELLED':unknown?'UNKNOWN':'FAILED',step,cancelled?null:message.slice(0,450))
+   run('UPDATE generation_jobs SET lease=NULL WHERE id=?',j.id)
+  })
+ }finally{clearInterval(beat)}
+}

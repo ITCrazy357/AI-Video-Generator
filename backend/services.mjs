@@ -1,3 +1,4 @@
+import {projectActive} from './video-queue.mjs'
 import {duplicateLibrary} from './recovery.mjs'
 import {one,tx} from './database.mjs'
 import {current,commit,create,edit,selectVersion,detail,pending} from './repository.mjs'
@@ -14,7 +15,7 @@ export function change(op,b){
   if(op==='duplicate')return detail(create({...p,title:p.title+' • Bản sao'},{trusted:true}).id)
   if(op==='rename')p.title=title(b.title)
   const status={archive:'ARCHIVED',delete:'DELETED',restore:'ACTIVE'}[op]
-  if(status&&status!=='ACTIVE')check(!pending(p.id).length,'Còn tác vụ cần đối soát.')
+  if(status&&status!=='ACTIVE')check(!pending(p.id).length&&!projectActive(p.id),'Còn tác vụ cần đối soát.')
   check(status||op==='rename')
   return detail(commit(p.id,p,{status}).id)
  })

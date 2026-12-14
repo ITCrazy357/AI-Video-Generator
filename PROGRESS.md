@@ -1,3 +1,38 @@
+# Phase 06 • Sản xuất video và hàng đợi render • 14/12/2026
+
+## Kết quả và phạm vi
+
+- Ứng dụng đang phục vụ tại cổng 4286 với schema 5 và FFmpeg 7.1. Live Text tắt, Cloud Video chưa có adapter. Không sử dụng khóa, tải model hoặc gọi dịch vụ AI.
+- Đã mở [Sản xuất video • Chuyến tàu cuối v11](http://127.0.0.1:4286/video-production.html?id=89150bdd-6866-463e-bcf3-b7881299cc87&board=34077882-e193-49a4-b050-5dab7907b1c9&version=11). Batch mẫu 64e3ebff-58c3-41c0-a16d-875679761713 có bốn take Mock hoàn thành và được duyệt kỹ thuật. Không sửa storyboard nguồn. [Desktop](examples/phase06/desktop.png), [mobile](examples/phase06/mobile-preview.png), [hàng đợi](examples/phase06/queue.png), [nhập video](examples/phase06/import.png), [so sánh](examples/phase06/compare.png) và [hộp thoại quyền AI](examples/phase06/cloud-guard.png).
+- Đã giải mã xác minh [Rough Cut 12 giây](examples/phase06/Rough-Cut-12s.mp4) ở 640×360, 24 FPS, 288 frame và [bản 5 phút](examples/phase06/Rough-Cut-5m.mp4) ở 256×144, 24 FPS, 7.200 frame. [Cảnh 13 giây](examples/phase06/Trim-13s.mp4) dùng đúng 312 frame. Xuất [Shot Package ZIP](examples/phase06/Shot-Package.zip) có ảnh tham chiếu và [Video Assembly Manifest](examples/phase06/Video-Assembly-Manifest.json).
+- Chạy thực bằng code cục bộ gồm nhập nguồn, FFmpeg, giải mã, resize, CFR, trim, khung ảnh, proxy, take, ghép MP4, ZIP, manifest, quản lý hàng đợi và backup. Mock có nhãn và lỗi giả lập có chủ đích. Cloud và inference Local ở NOT_IMPLEMENTED. Dự toán 0 USD phí API ở ba adapter ngoại tuyến.
+- SQLite có 17 bảng. Bản sao [schema 4](data/backups/pre-v4-cbe99c80-c033-4f90-abe2-5e06c19d03fe.sqlite) khớp SHA-256. Trước thêm batch demo, đối chiếu từng hàng theo cột cũ ở cả 13 bảng và giữ nguyên 3 dự án. Integrity và FK đều đạt.
+
+## Kiểm thử
+
+Chạy tests/phase06.mjs và tests/phase06-media.mjs bằng Node 22.23.2, Chrome và KH_HOME tạm. Các ca A–F đạt. Ngữ cảnh bao gồm phụ thuộc, đồng thời, ưu tiên, chống trùng, tạo lại, phục hồi lease, retry polling và download, UNKNOWN, import nhiều tệp, chặn media lỗi, cache, so sánh take, khôi phục, trang thiếu khóa và responsive. Một lần thử riêng xác nhận SSE tự kết nối lại khi máy chủ tạm khởi động lại, không tải lại trang. Ca bổ sung kiểm tra ảnh thật, crossfade, fade, proxy, short WebM/Opus và xuất placeholder theo chọn. Toàn bộ bảy bộ Phase 01, 02, 03, 03.1, 04, 04.1 và 05 trả mã 0. [Kết quả kiểm thử](examples/phase06/tests.txt).
+
+## Benchmark metadata
+
+Ba lần cho mỗi mức. Median tính trên Windows, Chrome và Node 22.23.2. Thời gian nhận job bao gồm resume, đọc trạng thái đầu và pause. Heap là JavaScript sau GC. Các khoảng min và max có trong [metadata-benchmark.json](examples/phase06/metadata-benchmark.json).
+
+| Shot | Plan và phụ thuộc ms | Tạo queue ms | Nhận job ms | SQLite đọc ms | UI ms | Heap MiB |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10 | 15,44 | 53,64 | 44,84 | 0,13 | 315,07 | 2,25 |
+| 50 | 37,18 | 78,06 | 26,48 | 0,24 | 339,67 | 2,79 |
+| 100 | 96,69 | 130,30 | 40,37 | 0,38 | 444,66 | 3,21 |
+| 500 | 315,81 | 430,44 | 91,48 | 1,37 | 1.162,02 | 7,28 |
+
+## Benchmark xử lý thật
+
+Một lượt stress ngoại tuyến với 50 shot 256×144 mất 73,89 giây để render, xác minh và tạo take. Rough Cut 7.200 frame mất 1,96 giây. Một lượt restart tới khi job hoàn thành mất 12,91 giây, gồm chờ lease, khởi động và xử lý. Các công việc kiểm thử có lúc chạy cùng máy. [Video benchmark](examples/phase06/video-benchmark.json) và [recovery benchmark](examples/phase06/recovery-benchmark.json).
+
+## Lỗi đã xử lý và giới hạn
+
+Sửa thời lượng dư do AAC, FPS mux khi trim, frame rate của đầu vào crossfade và trang Mobile bị chiếm chỗ bởi hộp thoại quyền. FFmpeg thăm dò và giải mã đếm frame vì máy chưa có FFprobe. Cảnh báo VFR là heuristic; đầu ra dùng CFR. Source video nguyên bản được giữ. Layout Canvas được giữ ở metadata và chưa được FFmpeg raster hóa đầy đủ. So sánh dùng hai player với điểm khởi phát chung, chưa khóa đồng hồ giữa hai video. ETA và giá Cloud chưa xác định. Tệp tạm do tắt đột ngột có thể cần rà soát. Snapshot nhẹ giữ phạm vi cũ, dùng full backup để di chuyển production.
+
+Đề xuất Phase 07 tập trung kiểm tra chất lượng video và liên tục giữa khung hình bằng dữ liệu Local và bộ ca có nhãn. Mở rộng bước duyệt để đánh dấu lỗi kỹ thuật với chủ đích như fade, ảnh tĩnh hoặc nền đen. Dừng triển khai ở Phase 06.
+
 # Phase 05 • Storyboard và kế hoạch cú máy • 14/12/2026
 
 ## Kết quả

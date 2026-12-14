@@ -43,3 +43,7 @@ Chạy riêng tests/phase04_1.mjs bằng Node với playwright-core theo PROGRES
 ## Phase 05
 
 director và enhance dùng nhóm text. textToImage dùng image. inspect dùng vision. Hộp thoại mở nhóm tương ứng ở tab mới để giữ bản đang chỉnh. Khi chọn Mock, Director gợi ý nhịp, tối ưu văn bản dùng mẫu và ảnh chỉ là minh họa. Chưa có phân tích pixel. Mọi thao tác lập shot thủ công, tạo prompt local, Canvas, duyệt, dự toán, xuất và FFmpeg độc lập khóa.
+
+## Phase 06
+
+Chế độ Cloud gọi guard nhóm video với capability generate trước mọi thay đổi. Hộp thoại dùng thông báo tập trung và mở #video sang tab mới. Không có adapter Cloud thực thi. Khi quay lại cần người dùng chọn lại thao tác. FFmpeg, Mock do người dùng chọn, import, trim, xuất ZIP và Rough Cut không cần khóa.

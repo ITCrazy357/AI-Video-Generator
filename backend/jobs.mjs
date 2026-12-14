@@ -5,12 +5,12 @@ import {target} from './storage.mjs'
 import {check} from './errors.mjs'
 import {invoke,provider,model,authorize} from './providers.mjs'
 const polling=new Set()
-const get=(id,project)=>one('SELECT * FROM generation_jobs WHERE id=? AND project=?',id,project)
+const get=(id,project)=>one('SELECT * FROM generation_jobs WHERE id=? AND project=? AND batch IS NULL',id,project)
 export function recover(){
  run("UPDATE usage_logs SET status='UNKNOWN' WHERE status='GENERATING'")
  tx(()=>{
-  run("UPDATE generation_jobs SET status='UNKNOWN',updated=?,error='Gián đoạn khi gửi. Cần đối soát.' WHERE status='SUBMITTING'",now())
-  run("UPDATE generation_attempts SET result='INTERRUPTED' WHERE result='STARTED'")
+  run("UPDATE generation_jobs SET status='UNKNOWN',updated=?,error='Gián đoạn khi gửi. Cần đối soát.' WHERE status='SUBMITTING' AND batch IS NULL",now())
+  run("UPDATE generation_attempts SET result='INTERRUPTED' WHERE result='STARTED' AND job IN (SELECT id FROM generation_jobs WHERE batch IS NULL)")
  })
 }
 function attempt(id,kind){

@@ -31,3 +31,7 @@ SQLite v3 thêm lịch sử hồ sơ và metadata ảnh. library.html dùng libr
 ## Phase 05 • Schema 4
 
 Trang storyboard.html dùng JavaScript module, Canvas, Web Worker và FFmpeg cục bộ. Đọc [hướng dẫn](docs/STORYBOARD.md). SQLite lưu mỗi lần chỉnh sửa thành một phiên bản nén. Kịch bản, thư viện và ảnh dùng lại các bảng hiện có. Đầu ra cho giai đoạn kế là [manifest 1.0](docs/PRODUCTION_MANIFEST.md). AI Director và tối ưu prompt mới có mô phỏng. Vision và tạo clip thật chưa tích hợp.
+
+## Phase 06 • Schema 5
+
+Video Production nhận manifest đã duyệt, tạo snapshot và chạy job trong SQLite. Local FFmpeg, Manual Import và Mock tạo được MP4 đã kiểm tra, phiên bản take, bản trim và Rough Cut. Giao diện cập nhật hàng đợi bằng SSE và polling. FFmpeg giữ nguồn, sinh phụ phẩm trong storage/project/production. Cloud và model inference local đang ở trạng thái NOT_IMPLEMENTED. Xem [quy trình sản xuất](docs/VIDEO_GENERATION.md).

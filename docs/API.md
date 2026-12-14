@@ -96,3 +96,9 @@ POST /access không cần id dự án. op=list trả entries, shared (tên provi
 JSON cùng origin, id dự án và op. list trả về nguồn, bản duyệt, tài sản, ảnh, lịch sử bảng. get đọc board và version tùy chọn. save nhận rev dự án, seq thư viện và doc có version kỳ vọng, bằng 0 khi tạo. Trả về version mới và boards. HTTP 409 khi xung đột, không tự gửi lại. upload dùng rev, seq và file gồm name và data base64.
 
 ai đi qua guard trước khi thực hiện mô phỏng. animatic khởi tạo bằng board và version, sau đó gửi token, index và frame JPEG base64 theo thứ tự, kết thúc bằng token không có frame để nhận path, width, height, fps, frames, seconds.
+
+## Video Production
+
+POST /production dùng JSON cùng origin, id dự án và op. overview trả về board, capability, cấu hình và video import. plan nhận board/version, manifest tùy chọn, scope, shots, settings và shotSettings. create nhận thêm token UUID, priority, reuse và paused. state nhận batch, board và version. batch nhận action pause, resume hoặc stop. job nhận cancel, retry hoặc resolve sau xác nhận. log trả lượt xử lý nội bộ. review quản lý take. package, mapping, assembly, rough và proxy xử lý các tệp cục bộ.
+
+POST /production-upload/PROJECT nhận application/octet-stream với X-File-Name mã hóa URL. GET /production-events/PROJECT là SSE thông báo cập nhật và heartbeat. Giao diện gọi state khi reconnect và polling. GET video dùng Range và MIME theo loại tệp trong kho.

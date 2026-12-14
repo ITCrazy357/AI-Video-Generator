@@ -56,3 +56,7 @@ Chụp trạng thái ghi thêm library_seq. Sao lưu cả video cũng ghi lịch
 ## Phase 05
 
 Ghi lại board_seq cùng snapshot. Bản đầy đủ và nhân bản chứa lịch sử storyboard nén tới mốc này, các bản kịch bản, thư viện và ảnh. Phục hồi sang ID dự án mới, giữ ID bảng và các liên kết nội bộ theo dự án. Snapshot nhẹ vẫn cần tệp ảnh nguồn. JSON storyboard và manifest không thay thế backup. Lưu riêng video xuất.
+
+## Phase 06
+
+Full backup và nhân bản giữ video nhập, file take, khung tách, thumbnail, proxy nếu có, ZIP, Rough Cut và metadata SQLite. Dữ liệu media kiểm tra SHA-256. Bản copy đổi ID job, batch, take, import, đường dẫn dự án và tham chiếu. Batch phục hồi ở ARCHIVED, job đang chờ hoặc chạy được đóng để tránh thực thi lại. Snapshot nhẹ kiểu cũ chỉ giữ phạm vi tới Phase 05. SQLite backup giữ metadata và cần bản sao kho media để phục hồi đầy đủ.

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; media-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>Sản xuất video • Khung Hình</title>
+<link rel="stylesheet" href="storyboard.css"><link rel="stylesheet" href="video-production.css">
+</head><body>
+<header><a class="brand" href="/">◩ Khung Hình</a><strong>Sản xuất video</strong><select id="projects" aria-label="Dự án"></select><a id="boardLink">Storyboard</a><button id="apiCenter">Quản lý API</button></header>
+<section class="production-toolbar">
+ <div class="row"><label>Bản duyệt<select id="boards"></select></label><label>Batch<select id="batches"></select></label><div id="status" role="status"></div></div>
+ <div class="row">
+  <label>Phạm vi<select id="scope"><option value="all">Toàn bộ storyboard</option><option value="scene">Cảnh hiện tại</option><option value="one">Shot đang xem</option><option value="marked">Shot đã chọn</option><option value="missing">Shot còn thiếu</option><option value="failed">Shot từng lỗi</option></select></label>
+  <label>Ưu tiên<select id="priority"><option value="1">Bình thường</option><option value="2">Cao</option><option value="0">Thấp</option></select></label>
+  <label class="inline"><input id="reuse" type="checkbox"> Tái sử dụng đầu vào trùng</label>
+  <button id="plan">Kiểm tra kế hoạch</button><button id="start" class="gold">Tạo batch</button>
+  <button id="pause">Tạm dừng</button><button id="resume">Tiếp tục</button><button id="stop">Dừng hàng đợi</button>
+ </div>
+</section>
+<main class="production-grid">
+ <details class="production-panel shots" open><summary>Danh sách shot</summary>
+  <input id="search" type="search" aria-label="Tìm shot" placeholder="Tìm tên hoặc mã shot">
+  <select id="filter" aria-label="Trạng thái shot"><option value="">Mọi trạng thái</option></select><div id="shotList"></div>
+ </details>
+ <section class="production-panel monitor">
+  <div class="space"><h1 id="shotTitle">Video Production</h1><button id="compare">So sánh take</button></div>
+  <div class="preview-box"><video id="player" controls playsinline preload="metadata"></video><div id="empty">Chọn take để xem video.</div></div>
+  <div class="row" id="playback"><button id="backFrame" aria-label="Lùi một frame">−1 frame</button><button id="forwardFrame" aria-label="Tiến một frame">+1 frame</button><output id="timecode">00:00:00:00</output><button id="full">Toàn màn hình</button></div>
+  <div id="takes"></div><div id="mediaActions" class="row"></div><div id="frames"></div>
+  <div class="row"><button id="import">Nhập video</button><button id="package">Xuất Shot Package</button><button id="rough">Xuất Rough Cut</button><button id="report">Xuất báo cáo</button></div>
+ </section>
+ <details class="production-panel inspector" open><summary>Cấu hình sản xuất</summary>
+  <label>Áp dụng cho<select id="configScope"><option value="project">Dự án</option><option value="scene">Cảnh hiện tại</option><option value="shot">Shot đang xem</option></select></label>
+  <div id="settings"></div><div class="row"><button id="saveSettings">Lưu cấu hình</button><button id="limits">Giới hạn</button></div>
+  <div id="promptActions"></div><div id="meta"></div>
+ </details>
+</main>
+<details class="production-panel production-queue" open><summary>Hàng đợi và nhật ký</summary><div id="queue"></div></details>
+<dialog id="popup"></dialog><div id="toast" role="status" hidden></div>
+<script type="module" src="video-production.js"></script></body></html>

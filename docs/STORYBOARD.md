@@ -18,3 +18,7 @@ DRAFT và PLANNED là các điểm bắt đầu. Duyệt từng shot, chuyển I
 Khi đổi kịch bản ở tab khác, chọn **So sánh kịch bản → Đọc lại dữ liệu dự án**. OUTDATED là trạng thái tính khi đọc theo ID và nội dung cảnh. So sánh hai phía, duyệt kịch bản mới rồi lập lại cảnh thay đổi thành bảng khác. Cần xử lý shot khóa ở phần bị thay đổi. Phiên bản gốc vẫn truy xuất được.
 
 Xem [chia shot](SHOT_PLANNING.md), [máy quay](CAMERA_SYSTEM.md), [prompt](PROMPT_ENGINE.md), [xem trước](ANIMATIC_PREVIEW.md) và [xuất](STORYBOARD_EXPORT.md).
+
+## Chuyển sang sản xuất
+
+Chọn **Sản xuất video** khi xem storyboard đã duyệt. Trang mới nhận ID dự án, bảng và phiên bản. Kiểm tra lại các cảnh OUTDATED hoặc tài sản khóa nếu Generation Plan báo lỗi. Xem [Video Production](VIDEO_GENERATION.md).

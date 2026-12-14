@@ -1,3 +1,6 @@
+import {receiveVideo} from './backend/video-production.mjs'
+import {productionFile,uuid} from './backend/video-media.mjs'
+import {stream,startScheduler} from './backend/video-queue.mjs'
 import {inspect} from './backend/access.mjs'
 import {serveImage} from './backend/images.mjs'
 import http from 'node:http'
@@ -18,12 +21,18 @@ export const server=http.createServer(async(req,res)=>{
   const path=req.url.slice(1)
   const client=req.headers.cookie?.match(/(?:^|; *)kh31=([a-f0-9-]{36})(?:;|$)/)?.[1]
   if(req.method==='GET'){
-   if(path==='health')return send({hasFF,provider,schema:4,videoMode:inspect(client,'video').mode,textProvider:inspect(client,'text').mode,liveText:process.env.KH_TEXT_LIVE==='1'?'manual':'disabled',imageEnabled:false,videoAIEnabled:false})
+   if(path==='health')return send({hasFF,provider,schema:5,videoMode:inspect(client,'video').mode,textProvider:inspect(client,'text').mode,liveText:process.env.KH_TEXT_LIVE==='1'?'manual':'disabled',imageEnabled:false,videoAIEnabled:false})
+   if(path.startsWith('production-events/')){
+    const id=path.slice('production-events/'.length)
+    check(uuid(id)&&(!req.headers.origin||req.headers.origin===origin))
+    return stream(id,res)
+   }
    if(path.startsWith('reference/'))return serveImage(path,res)
    const name=path.split('?')[0]||'index.html'
-   if(['index.html','studio.html','library.html','api-settings.html','storyboard.html'].includes(name)&&!client)res.setHeader('Set-Cookie','kh31='+crypto.randomUUID()+'; Path=/; HttpOnly; SameSite=Strict')
-   if(!['index.html','ui.js','studio.html','studio.js','studio.css','library.html','library.css','library.js','creative.mjs','ai-contract.mjs','ai-ui.js','ai.css','api-settings.html','api-settings.js','storyboard.html','storyboard.js','storyboard.css','planning.mjs','camera.mjs','production.mjs','board-media.js','board-pdf.js'].includes(name)&&!clip.test(name))return send({},404)
-   const file=clip.test(name)?local(name):resolve(root,name)
+   if(['index.html','studio.html','library.html','api-settings.html','storyboard.html','video-production.html'].includes(name)&&!client)res.setHeader('Set-Cookie','kh31='+crypto.randomUUID()+'; Path=/; HttpOnly; SameSite=Strict')
+   const isMedia=clip.test(name)||productionFile.test(name)
+   if(!['index.html','ui.js','studio.html','studio.js','studio.css','library.html','library.css','library.js','creative.mjs','ai-contract.mjs','ai-ui.js','ai.css','api-settings.html','api-settings.js','storyboard.html','storyboard.js','storyboard.css','planning.mjs','camera.mjs','production.mjs','board-media.js','board-pdf.js','video-production.html','video-production.js','video-production.css'].includes(name)&&!isMedia)return send({},404)
+   const file=isMedia?local(name):resolve(root,name)
    if(!fs.existsSync(file))return send({},404)
    const size=fs.statSync(file).size
    let start=0,end=size-1,status=200
@@ -33,8 +42,13 @@ export const server=http.createServer(async(req,res)=>{
     start=+m[1];if(m[2])end=Math.min(end,+m[2]);if(end<start)return send({},416)
     status=206;res.setHeader('Content-Range','bytes '+start+'-'+end+'/'+size)
    }
-   res.writeHead(status,{'Content-Type':name.endsWith('.html')?'text/html;charset=utf-8':name.endsWith('.css')?'text/css;charset=utf-8':/\.m?js$/.test(name)?'text/javascript;charset=utf-8':'video/mp4','Accept-Ranges':'bytes','Content-Length':end-start+1})
+   res.writeHead(status,{'Content-Type':name.endsWith('.html')?'text/html;charset=utf-8':name.endsWith('.css')?'text/css;charset=utf-8':/\.m?js$/.test(name)?'text/javascript;charset=utf-8':name.endsWith('.jpg')?'image/jpeg':name.endsWith('.zip')?'application/zip':name.endsWith('.webm')?'video/webm':name.endsWith('.mov')?'video/quicktime':name.endsWith('.mkv')?'video/x-matroska':name.endsWith('.avi')?'video/x-msvideo':'video/mp4','Accept-Ranges':'bytes','Content-Length':end-start+1})
    fs.createReadStream(file,{start,end}).on('error',()=>res.destroy()).pipe(res);return
+  }
+  if(req.method==='POST'&&path.startsWith('production-upload/')){
+   const id=path.slice('production-upload/'.length)
+   check(uuid(id)&&req.headers.origin===origin&&req.headers['content-type']==='application/octet-stream','Chỉ cho phép tải tệp cục bộ.')
+   return send(await receiveVideo(id,req))
   }
   check(req.method==='POST'&&req.headers.origin===origin&&req.headers['content-type']==='application/json','Chỉ cho phép giao diện cục bộ.')
   let body='';req.setEncoding('utf8')
@@ -43,6 +57,7 @@ export const server=http.createServer(async(req,res)=>{
  }catch(e){if(e instanceof PublicError)return send({error:e.message,access:e.access},e.status);if(e instanceof SyntaxError)return send({error:'JSON không hợp lệ.'},400);send({error:'Không thể xử lý. Kiểm tra dữ liệu, tệp và quyền ghi.'},500)}
 }).on('error',()=>console.error('Khong mo duoc cong 4286. Kiem tra cua so dang chay.')).listen(port,'127.0.0.1',()=>{
  recover()
+ startScheduler()
  console.log('Khung Hinh  |  '+origin+'  |  Ctrl+C de dung')
  if(process.platform==='win32'&&process.env.KHUNG_HINH_NO_BROWSER!=='1')execFile('explorer.exe',[origin],()=>{})
 })

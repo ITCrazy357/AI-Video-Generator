@@ -4,7 +4,7 @@ import {all,one,run,now} from './database.mjs'
 import {check,conflict} from './errors.mjs'
 import {local,dirs,exists,copy,target} from './storage.mjs'
 import {spec,validate} from './validators.mjs'
-export const active="status IN ('PENDING','SUBMITTING','RUNNING','UNKNOWN')"
+export const active="batch IS NULL AND status IN ('PENDING','SUBMITTING','RUNNING','UNKNOWN')"
 export const pending=id=>all('SELECT * FROM generation_jobs WHERE project=? AND '+active,id)
 export function list(q=''){
  return all('SELECT * FROM projects ORDER BY rowid').filter(p=>p.title.toLowerCase().includes(q.toLowerCase()))
@@ -24,7 +24,7 @@ export function current(b,editable=true){
 }
 export function detail(id){
  const p=read(id)
- p.jobs=all('SELECT id,scene,status,provider,external,error,updated,model,cost,retries FROM generation_jobs WHERE project=? ORDER BY rowid DESC',id)
+ p.jobs=all('SELECT id,scene,status,provider,external,error,updated,model,cost,retries FROM generation_jobs WHERE project=? AND batch IS NULL ORDER BY rowid DESC',id)
  for(const j of pending(id)){
   const s=p.shots.find(s=>s.id===j.scene)
   if(s)s.job=j.id

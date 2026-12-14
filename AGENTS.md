@@ -44,3 +44,8 @@ Hoàn thiện hệ thống trước khi chọn model thật. Từ Phase 04 đế
 - Giữ đường đi Script → Scene → Shot → Asset → Prompt → Storyboard Approval → Production Manifest. Xem docs/STORYBOARD.md và docs/PRODUCTION_MANIFEST.md trước khi sửa.
 - Giữ version kịch bản, thuộc tính khóa và bản đã duyệt. Không gửi manifest hay ảnh ra ngoài. Chạy node tests/phase05.mjs và node tests/benchmark05.mjs trên KH_HOME tạm do harness cấp. Các tệp mẫu trong examples/phase05 được tạo lại khi chạy.
 - Chỉ dùng mock khi người dùng chọn. contentReady không cấp quyền gọi nhà cung cấp.
+
+## Phase 06
+- Kiểm tra Production Manifest từ bản duyệt trong cùng dự án. Giữ snapshot batch, lease và token chống trùng khi sửa scheduler. Phân biệt UNKNOWN và FAILED.
+- Dùng tests/phase06.mjs, tests/phase06-media.mjs và tests/benchmark06.mjs với harness tạm. Giữ Live tắt. Phân biệt số frame giải mã và thời lượng container.
+- Cập nhật tài liệu Sản xuất video khi đổi trạng thái job, định dạng lưu trữ hoặc hợp đồng bàn giao.

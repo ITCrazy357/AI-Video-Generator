@@ -13,7 +13,7 @@ export function tx(fn){
  catch(e){db.exec('ROLLBACK');throw e}
 }
 db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL')
-const migrations=['001.sql','002.sql','003.sql','004.sql']
+const migrations=['001.sql','002.sql','003.sql','004.sql','005.sql']
 const initial=one('PRAGMA user_version').user_version
 if(initial>0&&initial<migrations.length){
  mkdir('data/backups')

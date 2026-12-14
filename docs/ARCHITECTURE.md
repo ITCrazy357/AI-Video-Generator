@@ -60,3 +60,7 @@ ai-contract.mjs dùng chung tên nhóm, capability và phân loại lỗi. backe
 ## Phase 05
 
 storyboard.js điều phối giao diện. planning.mjs tính timeline. camera.mjs dựng thông số và sơ đồ. production.mjs kiểm tra và lập manifest chung cho trình duyệt và Node. board-media.js dựng hình và gửi trang sang board-pdf.js. backend/storyboard.mjs kiểm tra quyền, nguồn, khóa và phiên bản trong transaction. board-store.mjs ghi lịch sử. backend/animatic.mjs chạy FFmpeg ở tiến trình riêng. Chi tiết tại [Storyboard](STORYBOARD.md).
+
+## Phase 06
+
+video-production.js chọn nguồn và điều phối màn hình. video-plan.mjs xác minh manifest với dữ liệu nguồn và lập đồ thị. video-queue.mjs dùng SQLite worker lease, ghi trạng thái và phát SSE. video-providers.mjs công bố adapter có thật, video-media.mjs quản lý FFmpeg, video-package.mjs tạo ZIP offline. video-recovery.mjs phục hồi production sang ID mới. Xem [Sản xuất video](VIDEO_GENERATION.md).
