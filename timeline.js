@@ -1,4 +1,6 @@
-import {clip,dissolve,end,exportSRT,fpsValues,lengthOf,locate,move,ordered,parseSRT,remove,snap,split,timestamp,track,trim,uid,validate} from './timeline-model.mjs'
+import {clip,dissolve,end,exportSRT,lengthOf,locate,move,ordered,parseSRT,remove,snap,split,timestamp,track,trim,uid,validate} from './timeline-model.mjs'
+import {AudioWorkspace} from './audio-workspace.js'
+import {floorFrame,fpsLabel,rateChoices,roles} from './audio-model.mjs'
 import {TimelinePreview} from './timeline-preview.js'
 
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search)
@@ -10,6 +12,8 @@ const qualityNames={READY_FOR_TIMELINE:'Đã duyệt',NEEDS_REVIEW:'Cần xem l�
 let project=params.get('id'),sequence=params.get('sequence'),library,doc,rev,qc={},selected,selectedTrack,jobState=[],savedFingerprint=''
 let undo=[],redo=[],dirty=false,saveTimer,pending,events,jobPending=false,renderKey
 const media=new Map()
+const audio=new AudioWorkspace($('audioWorkspace'),{api,modify,flush,notice,download,setLibrary,media,render:renderWav,mp4:exportDialog,
+ state:()=>({project,sequence,doc,rev,selected,frame:preview.frame}),seek:frame=>{preview.pause();preview.editView();preview.seek(frame)},pause:()=>preview.pause()})
 const trackOrder={subtitle:0,video:1,audio:2}
 const node=(name,cls,...kids)=>{
  const x=document.createElement(name);x.className=cls;x.append(...kids.filter(k=>k!=null));return x
@@ -56,7 +60,7 @@ function download(name,body,mime){
 async function api(op,body={},route='timeline'){
  const res=await fetch('/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:project,op,...body})})
  const result=await res.json()
- if(!res.ok)throw Object.assign(Error(result.error),{status:res.status})
+ if(!res.ok)throw Object.assign(Error(result.error),{status:res.status,access:result.access})
  return result
 }
 const snapshot=()=>JSON.stringify(doc),draftKey=()=>['timeline-draft',project,sequence].join(':')
@@ -132,6 +136,7 @@ function movePlayhead(frame){
  if(el)el.style.left='calc(var(--trackLabel) + '+frame*px()+'px)'
 }
 function limits(asset,timeline=doc){
+ if(asset.kind==='audio'&&asset.samples48)return floorFrame(timeline,asset.samples48)
  return asset.kind==='image'?Infinity:Math.round((asset.frames&&asset.fps?asset.frames/asset.fps:asset.seconds)*timeline.fps)
 }
 function applyField(id,fn){
@@ -147,7 +152,7 @@ function choose(id,trackId){
  selected=id;selectedTrack=trackId
  for(const b of $('timelineContent').querySelectorAll('.timeline-clip'))b.classList.toggle('selected',b.dataset.clip===id)
  for(const h of $('timelineContent').querySelectorAll('.head[data-track]'))h.classList.toggle('active',h.dataset.track===trackId)
- drawInspector();buttons()
+ drawInspector();buttons();audio.draw()
 }
 function addMedia(asset,targetId,at){
  if(!doc)throw Error('Tạo bản dựng trước.')
@@ -157,7 +162,7 @@ function addMedia(asset,targetId,at){
   let target=d.tracks.find(t=>t.id===targetId&&t.kind===kind&&!t.locked)||d.tracks.find(t=>t.kind===kind&&!t.locked)
   if(!target){target=track(kind,modes[kind]);d.tracks.push(target)}
   const start=at===undefined?(kind==='audio'?preview.frame:Math.max(preview.frame,...target.clips.map(end))):at
-  const frames=asset.kind==='image'?3*d.fps:Math.max(1,limits(asset,d))
+  const frames=asset.kind==='image'?Math.round(3*d.fps):Math.max(1,limits(asset,d))
   target.clips.push(clip(asset.kind,start,frames,{id,source:asset.id,shot:asset.shot||null,label:asset.label.slice(0,160)}))
   selectedTrack=target.id;selected=id
  })
@@ -302,6 +307,7 @@ function dragClip(el,e,c,t,space){
 }
 function drawTimeline(){
  const content=$('timelineContent'),keep=$('timelineScroll').scrollLeft
+ audio.wave.reset()
  content.replaceChildren()
  if(!doc){content.append(p('Tạo bản dựng để thêm clip vào timeline.'));return}
  const enough=Math.max(lengthOf(doc)+doc.fps*2,doc.fps*8)
@@ -342,6 +348,7 @@ function drawTimeline(){
    cbtn.dataset.clip=c.id;cbtn.dataset.kind=c.kind;cbtn.style.left=c.start*px()+'px';cbtn.style.width=c.length*px()+'px'
    cbtn.title=(c.label||modes[c.kind])+' · '+c.length+' frame'+(status?' · '+qualityNames[status]:'')
    cbtn.append(node('strong','',c.label||modes[c.kind]),small(c.length+'f'+(status?' · '+qualityNames[status]:'')))
+   if(c.kind==='audio')audio.wave.clip(cbtn,doc,c,media.get(c.source))
    if(c.transition){const shade=div('transition-zone');shade.style.width=c.transition*px()+'px';cbtn.append(shade)}
    for(const [name,which] of [['left','start'],['right','end']]){
     const handle=node('span','trim-handle '+name);handle.dataset.side=which;cbtn.append(handle)
@@ -362,15 +369,17 @@ function renameMarker(marker){
 }
 function buttons(){
  const active=!!doc,a=active&&locate(doc,selected)
+ $('audioToggle').disabled=!active
  for(const id of ['save','history','settings','srt','export','addTrack','mark','play','prev','next','home','end'])$(id).disabled=!active
  for(const id of ['split','delete','ripple'])$(id).disabled=!a||a.track.locked
  $('undo').disabled=!undo.length;$('redo').disabled=!redo.length
 }
 function draw(){
  $('title').textContent=doc?.title||'Timeline Editor'
- $('settingsInfo').textContent=doc?doc.width+' × '+doc.height+' · '+doc.fps+' FPS · '+doc.tracks.length+' track':'Chọn dự án và tạo bản dựng.'
+ $('settingsInfo').textContent=doc?doc.width+' × '+doc.height+' · '+fpsLabel(doc)+' FPS · '+doc.tracks.length+' track':'Chọn dự án và tạo bản dựng.'
  buttons();drawTimeline();drawInspector()
  if(doc)preview.configure(doc,media)
+ audio.draw()
 }
 async function loadSequence(id){
  sequence=id
@@ -404,13 +413,14 @@ async function uploads(files){
 }
 function configure(){
  const name=input('text',doc.title);name.maxLength=160
- const fps=select([...new Set([...fpsValues,doc.fps])].sort((a,b)=>a-b).map(x=>[x,x+' FPS']),doc.fps)
+ const choices=[...rateChoices];if(!choices.some(([n,d])=>n/d===doc.fps))choices.push(doc.fpsRatio||[doc.fps,1])
+ const fps=select(choices.map(([n,d])=>[n+'/'+d,d===1?n+' FPS':n+'/'+d+' FPS']),fpsLabel(doc))
  const width=input('number',doc.width),height=input('number',doc.height)
  modal('Thiết lập bản dựng',label('Tên',name),div('pairs',label('Chiều rộng',width),label('Chiều cao',height),label('FPS',fps)),
   p('Đổi FPS quy đổi các mốc frame theo giây. Nên kiểm tra lại phần trim và chuyển cảnh sau khi đổi.'),
   button('Áp dụng',()=>{
    modify(d=>{
-    const next=+fps.value
+    const ratio=fps.value.split('/').map(Number),next=ratio[0]/ratio[1]
     if(next!==d.fps){
      const scale=x=>Math.round(x*next/d.fps)
      for(const t of d.tracks){
@@ -419,11 +429,18 @@ function configure(){
        const to=scale(end(c))
        c.start=scale(c.start);c.length=to-c.start;c.trim=scale(c.trim)
        c.fadeIn=scale(c.fadeIn);c.fadeOut=scale(c.fadeOut);c.transition=scale(c.transition)
+       if(c.mix)c.mix.automation=c.mix.automation.map(x=>({frame:scale(x.frame),db:x.db}))
       }
      }
      for(const m of d.markers)m.frame=scale(m.frame)
+     for(const c of d.voiceCues||[]){
+      if(c.takes.some(t=>t.locked))throw Error('Mở khóa take trước khi đổi FPS.')
+      c.frames=Math.max(1,scale(c.frames));c.frame=scale(c.frame)
+      for(const t of c.takes){t.in=scale(t.in);t.frames=Math.max(1,scale(t.frames))}
+     }
     }
     d.title=name.value;d.width=+width.value;d.height=+height.value;d.fps=next
+    if(ratio[1]===1)delete d.fpsRatio;else d.fpsRatio=ratio
    })
    $('dialog').close()
   },'accent'))
@@ -490,11 +507,12 @@ function editMarker(){
 function jobAction(id,action){return api('job',{job:id,action}).then(refreshJobs)}
 function jobs(){
  $('jobs').replaceChildren(...(jobState.length?jobState.map(item=>{
-  const r=item.result,previewButton=r&&item.file&&button('Xem MP4',()=>preview.playOutput(item.file))
+  const r=item.result,sound=item.request.audio,previewButton=r&&item.file&&button(sound?'Nghe WAV':'Xem MP4',()=>{audio.stopAudition();preview.playOutput(item.file)})
+  const files=sound&&r?.files?Object.entries(r.files).filter(([role])=>role!=='master').map(([role,stem])=>link(roles[role]||role,stem.file,'Timeline-v'+item.revision+'-'+role+'.wav')):[]
   const status=item.state==='RUNNING'?Object.assign(node('progress',''),{value:item.progress}):null
   return div('job',pill(renderStates[item.state]||item.state),small('v'+item.revision+(item.request.preview?' · Xem trước':'')+' · '+nowText(item.created)),
-   status,r?small(r.width+'×'+r.height+' · '+r.frames+' frame · '+r.seconds+' s'):null,item.error?small(item.error):null,
-   previewButton,item.file?link('Tải MP4',item.file,'Timeline-v'+item.revision+'.mp4'):null,
+   status,r?small(sound?r.samples+' mẫu/kênh · '+(r.loudness?.lufs??'—')+' LUFS · '+(r.loudness?.truePeak??'—')+' dBTP':r.width+'×'+r.height+' · '+r.frames+' frame · '+r.seconds+' s'):null,item.error?small(item.error):null,
+   previewButton,item.file?link(sound?'Tải WAV':'Tải MP4',item.file,'Timeline-v'+item.revision+(sound?'.wav':'.mp4')):null,...files,
    ['PENDING','RUNNING'].includes(item.state)?button('Hủy',()=>jobAction(item.id,'cancel')):null,
    ['FAILED','CANCELLED'].includes(item.state)?button('Thử lại',()=>jobAction(item.id,'retry')):null)
  }):[small('Chưa có tác vụ xuất.')]))
@@ -504,17 +522,27 @@ async function refreshJobs(){
  jobPending=true
  try{jobState=(await api('renders',{sequence})).renders;jobs()}finally{jobPending=false}
 }
+async function renderWav(options){
+ await flush()
+ const settings={sequence,revision:rev,...options}
+ const signature=JSON.stringify(settings)
+ if(renderKey?.signature!==signature)renderKey={signature,token:uid()}
+ await api('render',{...settings,token:renderKey.token})
+ renderKey=null;await refreshJobs()
+ $('jobs').scrollIntoView({block:'nearest'})
+}
 async function exportDialog(){
  const burn=input('checkbox',true),draft=input('checkbox',false),quick=input('checkbox',false)
+ const language=select([['','Tất cả track hiện'],...audio.languages().map(x=>[x,x])],doc.subtitle?.language||'')
  modal('Xuất MP4',p('Đóng băng phiên bản đã lưu để FFmpeg dựng các track theo thứ tự, trộn tiếng và kiểm tra lại số frame.'),
-  node('label','toggle',burn,'Ghi phụ đề lên hình'),node('label','toggle',quick,'Bản xem trước nhẹ'),
+  node('label','toggle',burn,'Ghi phụ đề lên hình'),label('Ngôn ngữ phụ đề',language),node('label','toggle',quick,'Bản xem trước nhẹ'),
   node('label','toggle',draft,'Xác nhận xuất nháp khi còn video thiếu hoặc take chưa duyệt'),
   row(button('Xuất JSON',()=>download('Timeline.json',JSON.stringify(doc,null,2),'application/json')),
    button('Đưa vào hàng đợi',async e=>{
     const click=e.currentTarget;click.disabled=true
     try{
      await flush()
-     const settings={sequence,revision:rev,allowDraft:draft.checked,burnSubtitles:burn.checked,preview:quick.checked}
+     const settings={sequence,revision:rev,allowDraft:draft.checked,burnSubtitles:burn.checked,preview:quick.checked,language:language.value||null}
      const signature=JSON.stringify(settings)
      if(renderKey?.signature!==signature)renderKey={signature,token:uid()}
      await api('render',{...settings,token:renderKey.token})
@@ -544,7 +572,7 @@ async function boot(){
  $('split').onclick=safely(()=>modify(d=>{selected=split(d,selected,preview.frame).id}))
  for(const id of ['delete','ripple'])$(id).onclick=safely(()=>modify(d=>{remove(d,selected,id==='ripple');selected=null}))
  $('zoom').oninput=drawTimeline
- $('play').onclick=()=>preview.toggle();$('prev').onclick=()=>preview.frameStep(-1);$('next').onclick=()=>preview.frameStep(1)
+ $('play').onclick=()=>{audio.stopAudition();preview.toggle()};$('prev').onclick=()=>preview.frameStep(-1);$('next').onclick=()=>preview.frameStep(1)
  $('home').onclick=()=>{preview.pause();preview.seek(0)};$('end').onclick=()=>{preview.pause();preview.seek(preview.total)}
  $('editPreview').onclick=()=>preview.editView()
  $('full').onclick=safely(()=>$('monitor').requestFullscreen())
@@ -561,7 +589,7 @@ async function boot(){
  window.addEventListener('pagehide',()=>events.close())
  window.addEventListener('keydown',e=>{
   if(!doc||$('dialog').open||['INPUT','SELECT','TEXTAREA','BUTTON'].includes(e.target.tagName))return
-  if(e.code==='Space'){e.preventDefault();preview.toggle()}
+  if(e.code==='Space'){e.preventDefault();audio.stopAudition();preview.toggle()}
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();preview.frameStep(e.key==='ArrowLeft'?-1:1)}
   if(e.key.toLowerCase()==='s'&&selected&&!e.ctrlKey)$('split').click()
   if(e.key==='Delete'&&selected)$('delete').click()
@@ -570,5 +598,6 @@ async function boot(){
  })
  if(matchMedia('(max-width:650px)').matches)$('inspectPanel').open=false
  await loadSequence(sequence)
+ if(params.has('audio'))audio.open(true)
 }
 boot().catch(error=>{notice(error.message);buttons()})

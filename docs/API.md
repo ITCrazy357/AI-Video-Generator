@@ -97,3 +97,9 @@ POST /quality dùng id dự án, JSON và cùng origin. overview trả preset, b
 POST /timeline nhận id và op. list trả bản dựng, storyboard duyệt, media. create có thể nhận board/version. get nhận sequence và version tùy chọn; trả doc, revision, lịch sử, QC, media và render. save nhận sequence, revision hiện tại và doc, trả 409 khi xung đột. restore nhận thêm version lịch sử, tạo revision mới. render cố định revision và token, nhận preview, burnSubtitles, allowDraft. renders và job trả tiến độ hoặc hủy/thử lại.
 
 POST /timeline-upload/PROJECT nhận cùng origin, application/octet-stream và X-File-Name mã hóa URL. Video chuyển qua import Phase 06. Âm thanh và ảnh được giải mã rồi lưu riêng. SSE /production-events/PROJECT tiếp tục dùng chung.
+
+
+
+## Audio Phase 09
+`POST /audio` nhận `id` và `op`. Dùng `capabilities`; `waveform` với source, start, duration, bins; `inspect` với source; `extract` với source, stream. Các thao tác `suggest`, `voice`, `manifest`, `verify-manifest` dùng sequence và revision. Voice nhận cue và mode local/mock; chế độ mock cần confirmMock. Tác vụ cloud kiểm tra nhóm TTS, STT, music hoặc lip-sync bằng cơ chế quyền hiện có. `POST /audio-upload/:id` nhận octet-stream, X-File-Name đã mã hóa, X-Audio-Stream (mặc định 0), và X-Voice-Recorded khi người dùng thu âm. Định tuyến dùng loopback Host/Origin chung. `POST /timeline` với op render và audio true tạo WAV; stems true tạo thêm WAV nhóm. MP4 hỗ trợ language và burnSubtitles.
+

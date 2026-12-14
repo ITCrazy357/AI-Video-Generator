@@ -2,13 +2,13 @@
 <html lang="vi"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:">
-<title>Timeline Editor • Khung Hình</title><link rel="stylesheet" href="timeline.css">
+<title>Timeline Editor • Khung Hình</title><link rel="stylesheet" href="timeline.css"><link rel="stylesheet" href="audio-workspace.css">
 </head><body>
 <header class="top"><a class="brand" href="/">◩ Khung Hình</a><strong>Timeline Editor</strong><select id="project" aria-label="Dự án"></select><nav><a id="production">Sản xuất</a><a id="quality">Kiểm tra chất lượng</a></nav></header>
 <div class="toolbar">
  <select id="sequences" aria-label="Bản dựng"></select><button id="new">＋ Bản dựng</button><button id="history">Phiên bản</button>
  <button id="undo">Hoàn tác</button><button id="redo">Làm lại</button><button id="save">Lưu</button><output id="sync" role="status"></output>
- <div class="spacer"></div><button id="settings">Thiết lập</button><button id="srt">Phụ đề</button><button id="export" class="accent">Xuất MP4</button>
+ <div class="spacer"></div><button id="settings">Thiết lập</button><button id="audioToggle" aria-expanded="false" aria-controls="audioWorkspace">Âm thanh &amp; Phụ đề</button><button id="srt">Phụ đề</button><button id="export" class="accent">Xuất MP4</button>
 </div>
 <main id="workspace">
  <section class="panel media-bin">
@@ -26,6 +26,7 @@
  </section>
  <details class="panel inspector" id="inspectPanel" open><summary>Thuộc tính clip</summary><div id="inspector"></div></details>
 </main>
+<section id="audioWorkspace" class="panel audio-workspace" aria-label="Âm thanh và phụ đề" hidden></section>
 <section class="panel edit-area">
  <div class="toolrow"><h2>Timeline</h2><button id="addTrack">＋ Track</button><button id="split">Tách tại playhead</button><button id="delete">Xóa clip</button><button id="ripple">Xóa dồn</button>
   <button id="mark">Đánh dấu</button><label class="toggle"><input type="checkbox" id="snap" checked> Bắt điểm</label>

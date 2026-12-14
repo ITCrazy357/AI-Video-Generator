@@ -57,3 +57,12 @@ Trang quality.html phân tích take/clip bằng FFmpeg, so metadata và pixel, l
 App khởi động qua app.mjs. Backend HTTP có route, request và asset tách riêng; SSE dùng chung, worker có chuẩn lease và giới hạn chung. [Bản đồ tổ chức](docs/REFACTOR_071.md).
 
 Timeline Editor nạp take và trạng thái kiểm tra, giữ revision riêng, nhiều track video/ảnh/tiếng/chữ, trim theo frame, dissolve, marker và lịch sử. Xuất MP4 cục bộ bằng hàng đợi FFmpeg và xác minh lại media. Không thay source, storyboard hay quyết định QC. [Hướng dẫn Timeline](docs/TIMELINE_EDITOR.md).
+
+
+
+## Phase 09 · Âm thanh, giọng đọc và phụ đề
+
+Timeline Editor cung cấp trình ghi/nhập take, lồng tiếng bằng nguồn cục bộ, Windows Speech nếu có giọng phù hợp, trộn nhiều vai, waveform, SRT/WebVTT và WAV tổng/nhóm. FPS phân số và mốc mẫu 48 kHz dùng chung giữa preview và FFmpeg. Giữ SQLite schema 7, revision bất biến và QC do người dùng duyệt. Audio Mix Manifest v1 bàn giao revision, nguồn, checksum, clip/take, kết quả mix và phụ đề. Xem [Audio Workspace](docs/AUDIO_WORKSPACE.md).
+
+AI Cloud audio, nhạc và lip-sync kiểm tra quyền bằng Phase 04.1. Live giữ tắt. Mock sóng thử chọn riêng. Phase 10 chưa triển khai.
+

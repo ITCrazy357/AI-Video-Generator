@@ -217,3 +217,9 @@ erDiagram
 ```
 
 timeline_versions lưu JSON gzip, revision và tên. Media ID trong clip được đối chiếu với take, import video hoặc timeline_media trong cùng dự án. Timeline render có token unique/project, revision, lease, progress, attempts và thông tin tệp xác minh.
+
+
+
+## Mở rộng tương thích Phase 09
+Schema SQLite tiếp tục là 7. `timeline_versions.doc` lưu gzip JSON có tùy chọn `fpsRatio`, `master`, `subtitle`, `voiceCues`, track `language/mixer` và clip `mix/cue/cueStamp`. Bản cũ thiếu các trường dùng giá trị mặc định. Take chứa media ID, nguồn, dấu văn bản, trạng thái duyệt, khóa và khoảng trim. `timeline_media.doc` bổ sung checksum nguồn, đường dẫn tệp gốc và thông số WAV làm việc. `timeline_renders` giữ cùng state machine và bổ sung metadata tệp nhóm/độ lớn trong result. Tệp nhị phân nằm dưới thư mục dự án.
+

@@ -6,6 +6,8 @@ import {clip,defaults,validate,isId} from '../timeline-model.mjs'
 import {getSource,listSources,sourceFrames} from './timeline-media.mjs'
 import {production} from './video-production.mjs'
 import {quality} from './quality.mjs'
+import {clipMix,sourceDemand,baseMix,defaultMixer} from '../audio-model.mjs'
+import {sourceSamples} from './audio-engine.mjs'
 import {signalProject} from './project-events.mjs'
 
 const pack=d=>gzipSync(JSON.stringify(d))
@@ -31,7 +33,11 @@ export function collectSources(project,doc,strict=true){
   check(r,'Nguồn media không thuộc dự án.',404)
   if(!strict)continue
   check(c.kind===r.kind||c.kind==='audio'&&r.audio,'Loại clip khác media.')
-  check(c.trim+c.length<=sourceFrames(r,doc.fps),'Clip vượt thời lượng media: '+(c.label||r.label))
+  if(c.kind==='audio'){
+   const mix=clipMix(c),samples=sourceSamples(r),inPoint=Math.round(c.trim*48000/doc.fps)
+   check(mix.loop?(inPoint<samples&&samples-inPoint<=48000*60):sourceDemand(c,doc)<=samples+(r.samples48==null?Math.ceil(48000/doc.fps):1),
+    'Clip vượt thời lượng media: '+(c.label||r.label))
+  }else check(c.trim+c.length<=sourceFrames(r,doc.fps),'Clip vượt thời lượng media: '+(c.label||r.label))
  }
  return ids
 }
@@ -72,8 +78,15 @@ const keys=(o,list)=>Object.fromEntries(list.map(k=>[k,o[k]]))
 export function sealSequence(raw){
  checked(raw)
  const doc=keys(raw,['schemaVersion','title','fps','width','height'])
+ if(raw.fpsRatio)doc.fpsRatio=raw.fpsRatio
+ if(raw.master)doc.master=keys({...baseMix,...raw.master},Object.keys(baseMix))
+ if(raw.subtitle)doc.subtitle=keys(raw.subtitle,['size','position','safe','language'])
+ if(raw.voiceCues)doc.voiceCues=raw.voiceCues.map(c=>({...keys(c,['id','text','caption','speaker','notes','emotion','lang','voice','pauseMs','stamp','role','timing','frame','frames','shot','picture','take']),takes:c.takes.map(t=>keys(t,['id','media','label','source','stamp','approval','locked','in','frames','created']))}))
  doc.tracks=raw.tracks.map(t=>({...keys(t,['id','kind','label','muted','hidden','locked']),
-  clips:t.clips.map(c=>keys(c,['id','kind','start','length','trim','label','source','shot','text','fit','volume','muted','opacity','fadeIn','fadeOut','transition']))}))
+  ...(t.language?{language:t.language}:{}),...(t.mixer?{mixer:keys({...defaultMixer,...t.mixer},['role','gainDb','pan','solo'])}:{}),
+  clips:t.clips.map(c=>({...keys(c,['id','kind','start','length','trim','label','source','shot','text','fit','volume','muted','opacity','fadeIn','fadeOut','transition']),
+   ...(c.mix?{mix:{...keys(clipMix(c),['gainDb','pan','speed','loop','anchor','picture']),automation:clipMix(c).automation.map(k=>keys(k,['frame','db']))}}:{}),
+   ...(c.cue?{cue:c.cue,cueStamp:c.cueStamp||''}:{})}))}))
  doc.markers=raw.markers.map(m=>keys(m,['id','frame','label']))
  check(!/sk-[\w-]{6,}/i.test(JSON.stringify(doc)),'Timeline chứa dữ liệu giống khóa.')
  return doc
@@ -87,7 +100,19 @@ export function saveSequence(b){
   check(row,'Timeline không thuộc dự án.',404)
   check(row.revision===b.revision,'Timeline đã thay đổi ở tab khác. Tải JSON bản nháp hoặc mở phiên bản mới.',409)
   collectSources(b.id,doc)
+  for(const cue of doc.voiceCues||[])for(const take of cue.takes)check(getSource(b.id,take.media)?.kind==='audio','Take thoại không thuộc dự án.',404)
   const before=getVersion(b.id,b.sequence,row.revision).doc
+  for(const old of before.voiceCues||[]){
+   const locked=old.takes.filter(t=>t.locked)
+   if(!locked.length)continue
+   const cur=(doc.voiceCues||[]).find(c=>c.id===old.id)
+   check(cur,'Câu có take khóa. Mở khóa trước khi xóa.')
+   for(const take of locked){
+    const next=cur.takes.find(t=>t.id===take.id)
+    check(next&&JSON.stringify({...next,locked:false})===JSON.stringify({...take,locked:false}),'Take đang khóa. Mở khóa trước khi sửa.')
+    if(old.take===take.id)check(cur.take===old.take,'Mở khóa take đã chọn trước khi thay.')
+   }
+  }
   for(const t of before.tracks.filter(t=>t.locked)){
    const next=doc.tracks.find(a=>a.id===t.id)
    check(next&&JSON.stringify(next.clips)===JSON.stringify(t.clips),'Mở khóa và lưu track trước khi chỉnh clip.')

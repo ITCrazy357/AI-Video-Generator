@@ -1,6 +1,6 @@
 # Lộ trình Khung Hình
 
-Phase 01–08 đã triển khai và kiểm thử trong phạm vi ngoại tuyến. Các mốc từ Phase 09 là đề xuất theo thứ tự phụ thuộc. Mỗi mốc giữ luồng tự soạn và bộ kiểm thử cục bộ.
+Phase 01–09 đã triển khai lõi ngoại tuyến theo phạm vi từng giai đoạn. Các mốc từ Phase 10 là lộ trình theo thứ tự phụ thuộc. Mỗi mốc giữ luồng tự soạn và bộ kiểm thử cục bộ.
 
 | Phase | Phạm vi | Tiêu chí hoàn thành |
 | --- | --- | --- |
@@ -15,7 +15,7 @@ Phase 01–08 đã triển khai và kiểm thử trong phạm vi ngoại tuyến
 | 07 | Visual Consistency và Quality Control | Giải mã, lấy mẫu, so metadata, bằng chứng, duyệt, sửa theo take và bàn giao. Vision có Mock riêng. Xem [Kiểm tra chất lượng](docs/QUALITY_CONTROL.md) |
 | 07.1 | Tái cấu trúc | Tách HTTP, SSE và cấu hình worker. Sao lưu và chạy 12 bộ hồi quy trước Phase 08 |
 | 08 | Professional Timeline Editor | Bàn giao take và QC, nhiều track, trim, sắp xếp, dissolve, undo/redo, lịch sử, phụ đề và MP4 FFmpeg |
-| 09 | Audio, Voice, Music và Lip-sync | Đồng bộ, trộn âm cục bộ, provider mô phỏng cho tác vụ AI |
+| 09 | Audio, Voice, Dubbing & Subtitles | Mix và thu/take cục bộ, Windows Speech, WAV nhóm, phụ đề SRT/VTT, timeline FPS phân số, bàn giao Audio Mix Manifest. [Hướng dẫn](docs/AUDIO_WORKSPACE.md) |
 | 10 | Rendering và Export | Cấu hình xuất, render FFmpeg, kiểm tra kết quả |
 | 11 | End-to-end Automation | Pipeline từ ý tưởng đến xuất, checkpoint và phục hồi |
 | 12 | UI/UX và Performance Optimization | Đo hiệu năng, tối ưu thư viện lớn và trải nghiệm đa thiết bị |

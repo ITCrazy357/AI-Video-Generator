@@ -9,9 +9,9 @@ import {qualityFile} from '../quality.mjs'
 export const pages=new Set(['index.html','studio.html','library.html','api-settings.html','storyboard.html','video-production.html','quality.html','timeline.html'])
 const scripts=new Set([
  'ui.js','studio.js','library.js','creative.mjs','ai-contract.mjs','ai-ui.js','api-settings.js','storyboard.js',
- 'planning.mjs','camera.mjs','production.mjs','board-media.js','board-pdf.js','video-production.js','quality.js','quality-compare.js','timeline.js','timeline-model.mjs','timeline-preview.js'
+ 'planning.mjs','camera.mjs','production.mjs','board-media.js','board-pdf.js','video-production.js','quality.js','quality-compare.js','timeline.js','timeline-model.mjs','timeline-preview.js','audio-model.mjs','subtitle-model.mjs','audio-workspace.js','audio-waveform.js'
 ])
-const styles=new Set(['studio.css','library.css','ai.css','storyboard.css','video-production.css','quality.css','timeline.css'])
+const styles=new Set(['studio.css','library.css','ai.css','storyboard.css','video-production.css','quality.css','timeline.css','audio-workspace.css'])
 const types={
  '.html':'text/html;charset=utf-8','.css':'text/css;charset=utf-8','.js':'text/javascript;charset=utf-8','.mjs':'text/javascript;charset=utf-8',
  '.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp','.wav':'audio/wav','.mp3':'audio/mpeg','.m4a':'audio/mp4','.aac':'audio/aac','.flac':'audio/flac','.ogg':'audio/ogg','.zip':'application/zip','.webm':'video/webm','.mov':'video/quicktime','.mkv':'video/x-matroska','.avi':'video/x-msvideo','.mp4':'video/mp4'

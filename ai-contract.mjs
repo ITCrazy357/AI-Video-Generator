@@ -3,7 +3,7 @@ export const groups={
  text:['TEXT_AI','AI văn bản',['ideas','direction','outline','screenplay','dialogue','continuity','review','revision','director','enhance']],
  image:['IMAGE_AI','AI hình ảnh',['textToImage','imageToImage']],
  video:['VIDEO_AI','AI video',['generate','poll']],
- audio:['AUDIO_AI','AI giọng nói',['speech']],
+ audio:['AUDIO_AI','AI giọng nói',['speech','transcribe']],
  music:['MUSIC_AI','AI âm nhạc',['music']],
  'lip-sync':['LIP_SYNC_AI','AI đồng bộ khẩu hình',['sync']],
  vision:['VISION_AI','AI phân tích hình ảnh',['inspect']]

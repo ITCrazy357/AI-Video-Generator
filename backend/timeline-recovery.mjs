@@ -11,7 +11,11 @@ export function packTimelines(project,folder){
  const versions=all('SELECT * FROM timeline_versions WHERE project=?',project).map(v=>({...v,doc:Buffer.from(v.doc).toString('base64')}))
  const jobs=all('SELECT * FROM timeline_renders WHERE project=?',project)
  const media=all('SELECT * FROM timeline_media WHERE project=?',project)
- const files=[...new Set([...media.map(m=>m.file),...jobs.filter(j=>j.state==='COMPLETED').map(j=>j.file)])].map((file,i)=>{
+ const files=[...new Set([...media.flatMap(m=>{
+  const d=JSON.parse(m.doc);return [m.file,d.original].filter(Boolean)
+ }),...jobs.filter(j=>j.state==='COMPLETED').flatMap(j=>{
+  const d=JSON.parse(j.result);return [j.file,...Object.values(d?.files||{}).map(x=>x.file)].filter(Boolean)
+ })])].map((file,i)=>{
   check(timelineFileOK(file)&&file.startsWith(timelineDir(project)+'/'),'Thiếu tệp Timeline.')
   const sha=digest(file),name='timeline-'+i+'.bin'
   if(folder){copy(file,folder+'/'+name);check(digest(folder+'/'+name)===sha,'Hash sao lưu Timeline không khớp.')}
@@ -39,7 +43,10 @@ export function restoreTimelines(bundle,id,folder,production){
  }
  for(const m of bundle.media){
   const key=crypto.randomUUID();mediaIds.set(m.id,key)
-  run('INSERT INTO timeline_media VALUES(?,?,?,?,?,?,?)',key,id,m.kind,m.name,paths.get(m.file),m.doc,m.created)
+  const data=JSON.parse(m.doc)
+  if(data.original)data.original=paths.get(data.original)
+  if(data.originalSource)data.originalSource=production?.ids.get(data.originalSource)||null
+  run('INSERT INTO timeline_media VALUES(?,?,?,?,?,?,?)',key,id,m.kind,m.name,paths.get(m.file),JSON.stringify(data),m.created)
  }
  for(const r of bundle.sequences){
   const key=crypto.randomUUID();seqIds.set(r.id,key)
@@ -47,6 +54,10 @@ export function restoreTimelines(bundle,id,folder,production){
  }
  for(const v of bundle.versions){
   const doc=unpack(Buffer.from(v.doc,'base64'))
+  for(const cue of doc.voiceCues||[])for(const take of cue.takes){
+   take.media=mediaIds.get(take.media)||production?.ids.get(take.media)
+   check(take.media,'Bản sao thiếu take giọng.')
+  }
   for(const track of doc.tracks)for(const clip of track.clips)if(clip.source){
    const newId=mediaIds.get(clip.source)||production?.ids.get(clip.source)
    check(newId,'Bản phục hồi Timeline thiếu nguồn media.')
@@ -56,7 +67,7 @@ export function restoreTimelines(bundle,id,folder,production){
  }
  for(const j of bundle.jobs){
   const result=JSON.parse(j.result),file=paths.get(j.file)||null
-  if(result)result.file=file
+  if(result){result.file=file;for(const v of Object.values(result.files||{}))v.file=paths.get(v.file)}
   const state=['COMPLETED','FAILED','CANCELLED'].includes(j.state)?j.state:'CANCELLED'
   run(`INSERT INTO timeline_renders(id,project,sequence,revision,token,request_hash,request,state,
    progress,attempts,created,updated,file,result,error) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,

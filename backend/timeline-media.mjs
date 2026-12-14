@@ -7,7 +7,7 @@ import {local} from './storage.mjs'
 import {upload,fileOK,sha256,ffmpeg,uuid} from './video-media.mjs'
 
 export const timelineDir=id=>'storage/'+id+'/timeline'
-export const timelineFile=/^storage\/[a-f0-9-]{36}\/timeline\/(?:(?:media\/[a-f0-9-]{36}\.(?:wav|mp3|m4a|aac|flac|ogg|png|jpg|jpeg|webp))|(?:exports\/[a-f0-9-]{36}\.mp4))$/
+export const timelineFile=/^storage\/[a-f0-9-]{36}\/timeline\/(?:(?:media\/[a-f0-9-]{36}\.(?:wav|mp3|m4a|aac|flac|ogg|png|jpg|jpeg|webp))|(?:sources\/[a-f0-9-]{36}\.(?:wav|mp3|m4a|aac|flac|ogg|webm|mp4|mov|mkv|avi))|(?:exports\/[a-f0-9-]{36}(?:-(?:original|dialogue|narration|dubbing|music|sfx|ambient))?\.(?:mp4|wav)))$/
 export const timelineFileOK=file=>timelineFile.test(file||'')&&fs.statSync(local(file),{throwIfNoEntry:false})?.size>0
 const videoExtensions=['mp4','webm','mov','mkv','avi']
 const audioExtensions=['wav','mp3','m4a','aac','flac','ogg']

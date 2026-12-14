@@ -6,7 +6,7 @@ import {plan} from '../planning.mjs'
 import {frameSignature} from '../production.mjs'
 
 export const production=(id,op,args={},status=200)=>api('production',{id,op,...args},status)
-export const makeBoard=async(data,options,dependent=false)=>{
+export const makeBoard=async(data,options,dependent=false,customize)=>{
  const doc=plan(data,data.scripts[0],options)
  doc.status='APPROVED'
  for(const shot of doc.shots)shot.status='APPROVED'
@@ -16,6 +16,7 @@ export const makeBoard=async(data,options,dependent=false)=>{
    prev.last='layout';s.first='layout';s.depends={id:prev.id,hash:frameSignature(prev,'last')}
   }
  }
+ customize?.(doc)
  const created=await api('board',{id:data.id,rev:data.rev,seq:data.seq,doc,op:'save'})
  return {id:data.id,board:doc.id,version:created.version,doc}
 }

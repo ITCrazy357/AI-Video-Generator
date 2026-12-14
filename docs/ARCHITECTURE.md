@@ -72,3 +72,9 @@ app.mjs giữ vòng đời. backend/http tách định tuyến, request và ph�
 ## Phase 08
 
 timeline-model.mjs là engine frame dùng chung. Timeline HTML/JS/CSS dùng timeline-preview.js cho playback tương tác. Backend timeline-store.mjs xác thực nguồn và revision. timeline-media.mjs giữ clip nhập đã kiểm tra. timeline-queue.mjs và timeline-render.mjs điều phối render offline. timeline-recovery.mjs tham gia backup. Không thay order của lớp dữ liệu script, storyboard và take.
+
+
+
+## Âm thanh và phụ đề Phase 09
+`audio-model.mjs` tạo kế hoạch mix chia sẻ giữa `timeline-preview.js` và `backend/audio-engine.mjs`. `subtitle-model.mjs` xử lý mốc SRT/VTT và cảnh báo. `backend/audio.mjs` xử lý điều phối, manifest và cue từ storyboard. `backend/audio-media.mjs` nhập, đo, trích luồng và waveform. `backend/audio-voice.mjs` gọi Windows Speech cục bộ hoặc sinh tín hiệu MOCK rõ nhãn. Cả WAV và MP4 chạy qua `backend/timeline-queue.mjs`. `audio-workspace.js` là bảng trong Timeline, dùng cùng snapshot, undo/redo và autosave.
+

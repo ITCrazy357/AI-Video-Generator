@@ -51,3 +51,9 @@ Chế độ Cloud gọi guard nhóm video với capability generate trước m�
 ## Phase 07
 
 Quality Workspace gọi Vision Cloud qua guard vision/inspect. Hộp thoại mở #vision và giữ dữ liệu trang. Vision Mock là lựa chọn riêng, không chạy phân tích pixel và không góp điểm. Kiểm tra FFmpeg, preset, review, backup, sửa local và xuất không dùng khóa.
+
+
+
+## Phase 09
+Âm thanh cục bộ và Windows Speech không cần khóa. TTS/STT Cloud dùng nhóm audio; nhạc Cloud dùng music; đồng bộ môi dùng lip-sync. Khi bị khóa, lời báo và liên kết mở đúng cấu hình dùng giao diện quyền chung. Bảng Timeline, câu đang chọn và playhead giữ trong tab trước. Không tự gọi lại và chưa có adapter AI Cloud cho các tác vụ âm thanh.
+

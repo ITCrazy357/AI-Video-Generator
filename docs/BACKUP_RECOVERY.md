@@ -66,3 +66,9 @@ Full backup, nhân bản và snapshot có QC giữ cấu hình, báo cáo, nhậ
 Trước tái cấu trúc có snapshot DB riêng và hai archive source/media kèm SHA-256 trong data/backups/pre-phase07.1-2026-12-14-9f4f8be5. Xem [đối chiếu và phục hồi](REFACTOR_071.md).
 
 Full Backup giữ timeline media, phiên bản, liên kết take và render đã hoàn thành. Snapshot nhẹ giữ metadata và tham chiếu hash nguồn. Khôi phục/nhân bản chuyển ID clip nguồn theo dự án mới. Các job chưa hoàn tất trong bản sao chuyển CANCELLED. Restart trên cùng DB sẽ phục hồi sau khi lease hết.
+
+
+
+## Phase 09
+Full Backup bao gồm bản làm việc WAV, file nhập gốc, revision/take và từng WAV nhóm đã xuất. Khôi phục ánh xạ lại thư viện, clip và take, giữ checksum. Manifest JSON chỉ đủ để kiểm tra và tái dựng từ cùng thư viện và revision.
+

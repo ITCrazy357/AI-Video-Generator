@@ -19,3 +19,9 @@ Mở Timeline từ trang chủ, Sản xuất video hoặc Kiểm tra chất lư�
 Timeline có thể đặt kích thước/FPS và đổi tên. Revisions là snapshot bất biến, khôi phục bản cũ tạo revision mới. Tắt hiển thị track loại hình và tiếng của track đó khỏi render; mute chỉ loại tiếng. Bản xem trước tương tác dùng HTML media. Bản xem trước đã render dùng cùng FFmpeg với bản xuất, độ phân giải giảm.
 
 Xem [cơ chế render](TIMELINE_RENDER.md) và [bàn giao](TIMELINE_HANDOFF.md).
+
+
+
+## Âm thanh và phụ đề Phase 09
+Nút **Âm thanh & Phụ đề** mở bảng thoại/take, trộn âm, phụ đề và xuất thử trong cùng Timeline. Xem [hướng dẫn thao tác](AUDIO_WORKSPACE.md).
+

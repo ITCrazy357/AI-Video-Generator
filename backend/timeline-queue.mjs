@@ -4,6 +4,9 @@ import {signalProject} from './project-events.mjs'
 import {HEARTBEAT_MS,MAX_MEDIA_WORKERS,leaseExpiry,workersBusy,wakeWorker,watchWorker} from './worker-runtime.mjs'
 import {collectSources,getVersion,sequenceRow,timelineQuality} from './timeline-store.mjs'
 import {available} from './timeline-media.mjs'
+import {audioPlan} from '../audio-model.mjs'
+import {audioTasks} from './audio-media.mjs'
+import {renderAudio} from './audio-engine.mjs'
 import {renderTimeline} from './timeline-render.mjs'
 import {lengthOf} from '../timeline-model.mjs'
 import {hash} from './video-plan.mjs'
@@ -16,7 +19,8 @@ export function renders(id,sequence){
 }
 export function activeTimeline(project){return one("SELECT 1 FROM timeline_renders WHERE project=? AND state IN ('PENDING','RUNNING','CANCEL_REQUESTED') LIMIT 1",project)}
 export async function enqueueRender(b){
- const spec={preview:b.preview===true,burnSubtitles:b.burnSubtitles!==false,allowDraft:b.allowDraft===true}
+ const spec={preview:b.preview===true,burnSubtitles:b.burnSubtitles!==false,allowDraft:b.allowDraft===true,
+  audio:b.audio===true,stems:b.audio===true&&b.stems===true,language:typeof b.language==='string'&&/^[a-zA-Z0-9-]{1,16}$/.test(b.language)?b.language:null}
  const opts=hash([b.sequence,b.revision,spec])
  const previous=()=>one('SELECT id,request_hash FROM timeline_renders WHERE project=? AND token=?',b.id,b.token)
  const result=existing=>{check(existing.request_hash===opts,'Token dùng cho bản render khác.',409);return {id:existing.id,repeated:true}}
@@ -30,11 +34,12 @@ export async function enqueueRender(b){
  check(lengthOf(doc)>0,'Timeline chưa có clip.')
  const visible=activeSources(doc)
  const assets=collectSources(b.id,visible)
- check([...assets.values()].every(available),'Media không còn khả dụng.')
+ const audioIds=new Set(spec.audio?audioPlan(doc,assets).clips.map(c=>c.source):assets.keys())
+ check([...audioIds].every(id=>available(assets.get(id))),'Media không còn khả dụng.')
  const qc=await timelineQuality(b.id,seq,doc)
  const pending=Object.values(qc).filter(q=>q.qualityStatus!=='READY_FOR_TIMELINE')
  const missing=visible.tracks.flatMap(x=>x.clips).filter(c=>c.kind==='placeholder').length
- check((!pending.length&&!missing)||spec.allowDraft,'Có take chưa duyệt, cũ hoặc còn khung thiếu. Xác nhận xuất bản dựng nháp.',409)
+ check(spec.audio||(!pending.length&&!missing)||spec.allowDraft,'Có take chưa duyệt, cũ hoặc còn khung thiếu. Xác nhận xuất bản dựng nháp.',409)
  const id=crypto.randomUUID(),date=now()
  const r=tx(()=>{
   const repeat=previous()
@@ -67,7 +72,7 @@ function schedule(){
  const next=tx(()=>{
   run("UPDATE timeline_renders SET state=CASE state WHEN 'RUNNING' THEN 'PENDING' ELSE 'CANCELLED' END,lease=NULL,expires=NULL,progress=0,updated=? WHERE state IN ('RUNNING','CANCEL_REQUESTED') AND expires<=?",now(),now())
   const claimed=one("SELECT 1 FROM timeline_renders WHERE state IN ('RUNNING','CANCEL_REQUESTED')")
-  if(claimed||workersBusy('video')+workersBusy('quality')>=MAX_MEDIA_WORKERS-1)return
+  if(claimed||workersBusy('video')+workersBusy('quality')+audioTasks()>=MAX_MEDIA_WORKERS-1)return
   const j=one(`SELECT j.* FROM timeline_renders j JOIN projects p ON p.id=j.project
    WHERE j.state='PENDING' AND p.status='ACTIVE' ORDER BY j.created,j.rowid LIMIT 1`)
   if(!j)return
@@ -96,7 +101,8 @@ async function execute(j,controller){
   const {doc}=getVersion(j.project,j.sequence,j.revision)
   const assets=collectSources(j.project,activeSources(doc)),total=lengthOf(doc)
   let last=0
-  const result=await renderTimeline(j.project,j.id,doc,assets,JSON.parse(j.request),{signal,onFrame:n=>{
+  const request=JSON.parse(j.request),render=request.audio?renderAudio:renderTimeline
+  const result=await render(j.project,j.id,doc,assets,request,{signal,onFrame:n=>{
    if(Date.now()-last<350)return
    last=Date.now()
    run('UPDATE timeline_renders SET progress=?,updated=? WHERE id=? AND lease=?',Math.min(.98,n/total),now(),j.id,j.lease)

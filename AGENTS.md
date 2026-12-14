@@ -59,3 +59,11 @@ Hoàn thiện hệ thống trước khi chọn model thật. Từ Phase 04 đế
 - Đọc docs/REFACTOR_071.md và docs/TIMELINE_EDITOR.md. Giữ entrypoint, route cũ, Origin/Host và allowlist đường dẫn. Startup, HTTP, SSE và hàng đợi có trách nhiệm riêng.
 - Timeline dùng frame nguyên, nguồn bất biến, revision/409 và token theo job. Đối chiếu QC khi xuất; xác nhận bản nháp không đổi quyền duyệt. Mọi chỉnh sửa video dùng tham chiếu hoặc tệp đầu ra mới.
 - Chạy node tests/regression.mjs, node tests/phase08.mjs và node tests/phase08-resilience.mjs với kho tạm. Giữ KH_TEXT_LIVE=0 khi chạy ứng dụng. Không chạy kiểm thử Live ngoài harness giả lập.
+
+
+
+## Phase 09
+- Đọc docs/AUDIO_WORKSPACE.md và docs/TIMELINE_HANDOFF.md. Dùng cùng revision và hàng đợi của Timeline, giữ tệp gốc, take đã khóa, ngôn ngữ, nguồn và trạng thái QC.
+- Giữ FPS phân số dạng tử/mẫu. Quy đổi từ mốc frame tuyệt đối ra mẫu 48 kHz, kiểm WAV riêng và đo lại MP4 giải mã. Không lưu PCM hoặc bí mật trong document.
+- Chạy tests/phase09.mjs trên kho tạm. Kiểm micro bằng thiết bị giả lập và kiểm quyền AI qua Phase 04.1. Giữ Live tắt, chi phí bằng không.
+
