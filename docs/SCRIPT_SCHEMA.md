@@ -23,3 +23,11 @@ Scene là đơn vị kể chuyện. Shot là cú máy hoặc clip của luồng 
 - Nháp chỉnh tay có thể chưa khớp tổng mục tiêu. Khi nhận đầu ra model và khi duyệt, kiểm tra cả mục tiêu, giới hạn lời, hành động, số vai và đánh dấu dữ kiện cần kiểm chứng theo từ khóa. Không xác minh nguồn hoặc sự thật tự động.
 - Kiểm tra khóa bằng so sánh toàn cảnh, gồm thời gian. Không chấp nhận AI đổi nội dung khóa, kể cả qua chỉnh sửa toàn bài. Dữ liệu sai giữ nguyên revision hợp lệ.
 - Bản xuất minh họa tại examples/tieng-rao.json. scripts.doc.studio.script giữ kịch bản. scripts.doc.shots vẫn là dữ liệu sản xuất cũ.
+
+## Biên giao tiếp Phase 03.1
+
+Gửi response_format.json_schema strict. Kiểm tra supported_parameters của model và require_parameters. Schema dùng kiểu đơn giản, mọi khóa required, additionalProperties=false, không gửi extension. Scene ID không có khoảng trắng ở hai đầu, dài tối đa 100 ký tự. Chỉ nhận phản hồi stop có nội dung, từ chối refusal, content_filter, length và lỗi JSON. Kiểm tra ngữ nghĩa phía máy chủ trước transaction. Chưa thử toàn bộ schema trên endpoint thật.
+
+## Phase 03.1 • AI văn bản
+
+OpenRouter dùng JSON Schema strict với require_parameters. Kiểm tra kiểu, enum, trường bắt buộc và trường thừa. Chỉ nhận nội dung hoàn chỉnh, loại length, content_filter, refusal, phản hồi trống và JSON lỗi. Kiểm tra ID cảnh không trắng, tối đa 100 ký tự, thời lượng, trục thời gian, tham chiếu vai và thoại. Lỗi không thay bản hợp lệ. Giữ cấu trúc kịch bản hiện có.

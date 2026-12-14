@@ -1,23 +1,18 @@
-# Nhà cung cấp văn bản
+# AI văn bản • Phase 03.1
 
-backend/providers.mjs đăng ký textProviders tách khỏi invoke của video cũ. backend/text/adapters.mjs triển khai hai client Chat Completions với JSON Schema, không dùng SDK. OpenRouter tái sử dụng địa chỉ gốc trong backend/openrouter.mjs. Chưa có provider ảnh. Xưởng biên kịch không gọi luồng video.
+- MockTextProvider dùng fixture-v1, dữ liệu minh họa tiếng Việt và số liệu mô phỏng.
+- OpenRouterTextProvider ưu tiên openai/gpt-4.1-mini, POST https://openrouter.ai/api/v1/chat/completions.
+- OpenAITextProvider trực tiếp dùng gpt-4.1-mini, POST https://api.openai.com/v1/chat/completions. Kiểm tra quyền bằng GET /v1/models/gpt-4.1-mini. Không dùng API quản trị để đọc chi phí.
+- backend/providers.mjs giữ các adapter riêng. backend/config.mjs khóa nhánh video thật. Mock clip và FFmpeg của Phase 01–02 vẫn hoạt động. Chưa có AI ảnh.
 
-| Nhà cung cấp | Model mặc định | Endpoint |
-| --- | --- | --- |
-| MockTextProvider | fixture-v1 | Chạy trong tiến trình, không mạng |
-| OpenAITextProvider | gpt-4.1-mini | POST https://api.openai.com/v1/chat/completions |
-| OpenRouterTextProvider | openai/gpt-4.1-mini | POST https://openrouter.ai/api/v1/chat/completions |
+## Đối chiếu tài liệu công khai
 
-Đã đối chiếu tài liệu [model OpenAI](https://developers.openai.com/api/docs/models/gpt-4.1-mini), [Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create), [model OpenRouter](https://openrouter.ai/openai/gpt-4.1-mini) và [Structured Outputs](https://openrouter.ai/docs/guides/features/structured-outputs). Chưa xác minh quyền truy cập, giá hoặc phản hồi thật.
+[Model](https://openrouter.ai/openai/gpt-4.1-mini) và [danh sách endpoint](https://openrouter.ai/api/v1/models/openai/gpt-4.1-mini/endpoints) xác nhận model có Structured Outputs. Backend đối chiếu [danh mục theo tài khoản](https://openrouter.ai/docs/api-reference/models) qua GET /models/user. Nếu thiếu, tra /models để phân biệt tên sai với quyền bị giới hạn. Kiểm tra cả structured_outputs và response_format. Không đọc endpoint riêng lẻ để suy ra quyền của người dùng.
 
-## Cấu hình
+GET [/key](https://openrouter.ai/docs/api/api-reference/api-keys/get-current-api-key) xác thực và đọc hạn mức khóa. GET [/credits](https://openrouter.ai/docs/api/api-reference/credits/get-remaining-credits) tùy quyền để lấy tổng tín dụng trừ đã dùng. Kiểm tra không gửi Chat Completions.
 
-Trong Xưởng chọn Cấu hình. Model, temperature, timeout, chính sách retry và ngân sách thuộc từng dự án. Ngôn ngữ nằm ở Yêu cầu. Model tùy chỉnh cần hỗ trợ json_schema strict. OpenAI dùng max_completion_tokens, OpenRouter dùng max_tokens và require_parameters. Nhiệt độ −1 bỏ tham số. Với model tùy chỉnh chưa xác minh, adapter bỏ temperature.
+Theo [Structured Outputs](https://openrouter.ai/docs/guides/features/structured-outputs), gửi response_format type json_schema, strict=true, provider.require_parameters=true. Chỉ gửi một model, không có danh sách fallback. Dùng max_completion_tokens nếu model công bố, còn lại max_tokens cho OpenRouter. Chỉ truyền temperature khi được hỗ trợ. Các dịch vụ phía sau cùng model có thể khác nhau. Khi có lỗi, đọc mã và [Retry-After](https://openrouter.ai/docs/api/reference/errors-and-debugging), không in body provider.
 
-Mặc định mock. Chọn nhà cung cấp thật trên giao diện không tự bật kết nối. Máy chủ phải được khởi động riêng với KH_TEXT_LIVE=1 và có OPENAI_API_KEY hoặc OPENROUTER_API_KEY trong môi trường tiến trình. Mỗi lần gọi thật cần xác nhận trên UI. Không dán khóa vào biểu mẫu, mã, log, tệp cấu hình hoặc tài liệu. KH_PROVIDER của luồng video cũ độc lập với KH_TEXT_LIVE.
+## Kiểm chứng
 
-## Mức kiểm chứng
-
-Đã thử tạo payload ngoại tuyến và chặn đường gọi thật trong tests/phase03.mjs. Không gửi request thật. Chỉ sau khi có phê duyệt riêng mới thử một lượt tạo 3 ý tưởng bằng brief giả, đặt requests=1, retries=0, trần token thấp và hạn mức ở nhà cung cấp. Kiểm tra phản hồi, usage, trường cost, lỗi cắt ngắn và lịch sử trước khi thử viết kịch bản.
-
-Mock tạo văn bản mẫu tiếng Việt theo dữ liệu đầu vào, không mô phỏng chất lượng sáng tác hoặc dịch thuật. fault của /studio chỉ có hiệu lực với mock. Các giá trị gồm invalid, missing, duration, timeout, rate, auth, credits, unavailable, partial, duplicate và unknownCost.
+Chỉ kiểm tra ngoại tuyến bằng HTTP giả và hợp đồng JSON. Không xác nhận quyền, giá, độ trễ, chất lượng hoặc hóa đơn tài khoản thật. Xem OPENROUTER_SETUP.md, API_KEY_MANAGEMENT.md, COST_MANAGEMENT.md và LIVE_AI_TESTING.md. Không dùng biến môi trường chứa khóa. KH_TEXT_LIVE=0 dành cho harness cũ để chặn connect. Bật Live luôn cần người dùng xác nhận trong từng phiên.

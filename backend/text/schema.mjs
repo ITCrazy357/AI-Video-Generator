@@ -41,7 +41,7 @@ const same=(x,y)=>Math.abs(x-y)<0.001
 export function screenplay(x,b,strict=true){
  schema(Screenplay,x)
  check(x.title.trim()&&x.scenes.length>0&&x.scenes.length<=500&&unique(x.characters),'Thiếu tiêu đề, cảnh hoặc trùng nhân vật.')
- check(unique(x.scenes.map(s=>s.sceneId)),'Trùng ID cảnh.')
+ check(x.scenes.every(s=>s.sceneId===s.sceneId.trim()&&s.sceneId.length<=100)&&unique(x.scenes.map(s=>s.sceneId)),'Trùng ID cảnh.')
  let t=0
  for(const [i,s] of x.scenes.entries()){
   const tag='Cảnh '+(i+1)+' • '

@@ -16,21 +16,9 @@ Nếu dùng Codex, có thể mở PowerShell trong thư mục này, chạy codex
 
 Dự án Thung lũng thức giấc gồm 3 cảnh hoạt hình vẽ bằng mã, mỗi cảnh 4 giây. Nhấn Ghép MP4 rồi tải bản hoàn chỉnh. Nhấn Tải phụ đề SRT để có phụ đề rời. Dự án mẫu không chứng minh chất lượng đầu ra của Veo. Tạo dự án mới để làm nội dung khác. Muốn tự viết kịch bản, chọn Tự soạn từng cảnh, mở Chỉnh prompt và điền mô tả cho từng cảnh. Bản này không có mô hình chạy trên máy để dựng video mới miễn phí.
 
-3. Tích hợp API cũ (chỉ áp dụng nếu đã bật riêng OpenRouter, mặc định Phase 02 dùng mô phỏng và ẩn chức năng trả phí)
+3. AI văn bản trong Xưởng biên kịch
 
-Tạo khóa riêng ở https://openrouter.ai/settings/keys và đặt giới hạn chi tiêu. Kiểm tra số dư, quyền truy cập và giá hiện tại cho cả hai model. Dán khóa vào ô Khóa OpenRouter trên trang cục bộ, không gửi trong chat. Ứng dụng không ghi khóa vào dự án, localStorage hay tệp. Nội dung gửi để viết hoặc dựng phim sẽ đi qua OpenRouter tới nhà cung cấp mô hình. Chỉ sử dụng nội dung được phép chia sẻ.
-
-Bấm Dự án mới. Đặt tên, chọn 9:16 hoặc 16:9, số cảnh từ 1 đến 30 và 4, 6 hoặc 8 giây cho mỗi cảnh. Viết ý tưởng hoặc dán kịch bản. Nếu chưa có ý tưởng, có thể để trống và chọn Gợi ý 3 ý tưởng. Ví dụ:
-
-• Quảng cáo cà phê rang xay. Ba cảnh cận, gam nâu ấm, cùng một chiếc ly trắng, kết bằng hơi nước.
-• Video khoa học minh họa vòng tuần hoàn nước. Bốn cảnh, hình khối 3D tối giản, lời đọc phù hợp học sinh.
-• Phim ngắn hài về hai robot giao nhầm bưu kiện. Năm cảnh, cùng hành lang, ánh sáng xanh dịu, không thoại.
-
-Bấm Viết kịch bản và chia cảnh. GPT-4o mini tạo mô tả, lời đọc và prompt. Kiểm tra dữ liệu thực tế, thứ tự cảnh và quy tắc hình ảnh chung. Sửa prompt để thay đổi nội dung hình ảnh. Lời đọc chỉ xuất sang SRT. Tùy chọn âm thanh môi trường không tự lồng tiếng Việt.
-
-Thử Dựng cảnh này cho cảnh đầu. Nếu phù hợp, bấm Dựng các cảnh còn thiếu. Ứng dụng gửi từng cảnh theo thứ tự và lưu mã tác vụ. Dừng chờ ngăn gửi cảnh mới sau cảnh hiện tại. Lệnh đã gửi vẫn có thể bị tính phí. Nếu tải lại trang, nhập khóa và bấm Kiểm tra tác vụ để tiếp tục. Trước khi thử lại yêu cầu bị mất kết nối, kiểm tra https://openrouter.ai/activity để tránh tính phí hai lần.
-
-Duyệt từng clip, dựng lại riêng cảnh chưa đạt rồi ghép MP4. Thao tác sửa prompt không tự thay đổi clip đã có. Mỗi lần dựng lại có thể phát sinh phí. Kiểm tra cài đặt trước khi chọn dựng hàng loạt. Một phút gồm 15 cảnh x 4 giây hoặc 10 cảnh x 6 giây. Giá tạo video phụ thuộc thời lượng, model, chế độ âm thanh và số lần dựng.
+Mặc định là Mock. Xem docs/OPENROUTER_SETUP.md trước khi nhập khóa trong Cấu hình → Kết nối AI văn bản. Chỉ xác nhận tạo nội dung khi chấp nhận chi phí và được phép gửi dữ liệu cho nhà cung cấp. Xem docs/LIVE_AI_TESTING.md để thử từng bước.
 
 4. Sao lưu
 
@@ -38,11 +26,10 @@ Các dự án lưu trong SQLite. Lần mở đầu tự nhập khung-1 nếu tr�
 
 5. Giới hạn
 
-Phiên bản này tạo video từ mô tả văn bản và dùng quy tắc hình ảnh chung. Chưa có ảnh tham chiếu, bảo đảm đồng nhất nhân vật, đồng bộ khẩu hình, tổng hợp giọng hoặc nhập clip bên ngoài. Để hoàn thiện, có thể đưa MP4 và SRT vào trình chỉnh sửa riêng. Mọi hình mẫu đều là ví dụ. Không có dự án yêu cầu nhân vật cố định.
+Ảnh và video AI đang tắt. Dựng thử dùng clip mẫu. Chưa có ảnh tham chiếu, bảo đảm đồng nhất nhân vật, đồng bộ khẩu hình, tổng hợp giọng hoặc nhập clip bên ngoài. Để hoàn thiện, có thể đưa MP4 và SRT vào trình chỉnh sửa riêng. Mọi hình mẫu đều là ví dụ. Không có dự án yêu cầu nhân vật cố định.
 
-Phase 01 đã kiểm tra trên Windows với Node.js 22.23.2, Chrome và FFmpeg 7.1. Mo-ung-dung.cmd thử Node trong PATH trước, sau đó tìm bản phù hợp trong thư mục cài đặt NVM của Author Software. Nếu lệnh node chưa hoạt động, dùng Mo-ung-dung.cmd. Kết quả kiểm thử và giới hạn xem PROGRESS.md. Kiểm thử API mô phỏng chỉ được ghi nhận trong tài liệu Linux trước đây. Phase 01 chưa gọi dịch vụ AI.
+Phase 01 đã kiểm tra trên Windows với Node.js 22.23.2, Chrome và FFmpeg 7.1. Mo-ung-dung.cmd thử Node trong PATH trước, sau đó tìm bản phù hợp trong thư mục cài đặt NVM của Author Software. Nếu lệnh node chưa hoạt động, dùng Mo-ung-dung.cmd. Kết quả kiểm thử và giới hạn xem PROGRESS.md. Phase 01 chưa gọi dịch vụ AI.
 
 Tài liệu
-https://openrouter.ai/openai/gpt-4o-mini
-https://openrouter.ai/google/veo-3.1-lite
-https://openrouter.ai/docs/api/api-reference/video-generation/create-videos
+docs/AI_PROVIDERS.md
+docs/API_KEY_MANAGEMENT.md

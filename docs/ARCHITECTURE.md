@@ -25,7 +25,7 @@ Trình duyệt debounce 450 ms, tuần tự hóa request, đẩy thay đổi tr�
 
 Gửi có token UUID. Ghi SUBMITTING và attempt SUBMIT trước I/O. Khi nhận mã chuyển RUNNING. Poll chỉ dùng external đã có. Mỗi lần kiểm tra được ghi riêng. Hoàn thành ghi phiên bản có video, model, request, thời gian, chi phí nếu biết và liên kết asset trong một transaction. Tác vụ không rõ kết quả gửi chuyển UNKNOWN. Khởi động lại không phát sinh request AI. Người dùng cần đối soát trước khi gắn mã ngoài hoặc xác nhận chưa gửi. Dựng lại cần thao tác mới và token mới. Không tự retry generation. PENDING được schema dự phòng, luồng trực tiếp bắt đầu ở SUBMITTING.
 
-Mặc định dùng mock, sao chép demo ngang 4 giây và báo chi phí 0. Không đánh giá chất lượng hình, âm thanh, tỷ lệ hoặc thời lượng theo prompt. Bộ OpenRouter Phase 01 vẫn nằm sau lựa chọn KH_PROVIDER=openrouter, chưa kiểm thử với dịch vụ thật. Khóa chỉ qua header cho các thao tác AI. Không ghi header vào DB hay log. Tránh dán bí mật vào trường nội dung.
+Mặc định dùng mock, sao chép demo ngang 4 giây và báo chi phí 0. Không đánh giá chất lượng hình, âm thanh, tỷ lệ hoặc thời lượng theo prompt. Nhánh video OpenRouter cũ bị tắt từ Phase 03.1. Khóa chỉ qua header cho các thao tác AI. Không ghi header vào DB hay log. Tránh dán bí mật vào trường nội dung.
 
 ## Phạm vi
 
@@ -40,3 +40,11 @@ studio.html?id=UUID phục vụ giao diện biệt lập. POST /studio đi qua c
 studio.script.scenes đại diện phân cảnh kể chuyện độc lập với scenes/scene_versions của clip Phase 02. Đổi thứ tự trong xưởng không sửa hoặc tạo clip. Bảng scripts giữ lịch sử chung cho hai màn hình. Trình dựng không ghi đè studio khi lưu form cũ. Thao tác chọn revision toàn dự án trong trình dựng phục hồi cả tài liệu ở thời điểm đó. Để chỉ phục hồi biên kịch, dùng tab Phiên bản trong xưởng.
 
 Các mô-đun và giới hạn gọi thật xem AI_PROVIDERS.md. Quy tắc kiểm tra xem SCRIPT_SCHEMA.md. Hướng dẫn sử dụng xem SCRIPT_WORKFLOW.md.
+
+## Phase 03.1 • Phiên kết nối
+
+studio.js quản lý lựa chọn kiểm tra tách khỏi model đang chạy. app.mjs cấp cookie phiên HttpOnly, kiểm tra Origin và chuyển ID phiên cho workflow. session.mjs lưu Map theo dự án và phiên cùng bộ hủy tác vụ. adapters.mjs dùng host cố định và AbortSignal, kiểm tra phản hồi và chỉ trả lỗi đã chuẩn hóa. workflow.mjs kiểm tra điều kiện phiên, provider, model, xác nhận và ngân sách trước khi gửi. Không tự chuyển model hoặc chạy mock khi lỗi. Chỉ tải lại trang không tự phát sinh yêu cầu AI. Không thay schema SQLite.
+
+## Phase 03.1 • AI văn bản
+
+studio.js tách lựa chọn đang kiểm tra khỏi chế độ đang chạy. app.mjs kiểm tra Origin và dùng cookie kh31 HttpOnly, SameSite=Strict. backend/text/session.mjs giữ khóa và trạng thái trong RAM theo phiên trình duyệt và dự án. adapters.mjs cố định máy chủ, hỗ trợ hủy qua AbortSignal và lọc lỗi. workflow.mjs kiểm tra phiên, rev, model, xác nhận và ngân sách trước khi tạo nội dung. Kiểm tra kết nối chỉ dùng GET phía nhà cung cấp. Không tự đổi model hoặc trả kết quả Mock khi Live lỗi.

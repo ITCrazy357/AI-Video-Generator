@@ -1,0 +1,72 @@
+[
+  {
+    "test": "01",
+    "title": "Ba ý tưởng hài",
+    "idea": "Đề xuất 3 ý tưởng phim ngắn hài Việt Nam khác nhau về một người cố tỏ ra bận rộn trong ngày nghỉ. Quay ở một địa điểm, tối đa hai vai. Mỗi ý tưởng có hook, tình huống trớ trêu và cú chốt nhìn thấy được. Không dùng lời xúc phạm.",
+    "step": "ideas",
+    "criteria": "Ba ý tưởng khác nhau về tình huống và cú chốt, logline riêng và có thể quay.",
+    "duration": 30,
+    "actualCostUSD": null,
+    "requestId": null
+  },
+  {
+    "test": "02",
+    "title": "Kịch bản 30 giây",
+    "idea": "Viết phim hài tiếng Việt 30 giây. Một người đang giả vờ họp trực tuyến thì phát hiện mình quên tắt bộ lọc hình ảnh. Hai nhân vật, tối đa một địa điểm, ba cảnh, câu thoại ngắn. Ưu tiên cú chốt bằng hình ảnh.",
+    "step": "screenplay",
+    "criteria": "Đúng 30 giây, ba cảnh liền nhau, không dư vai, cách xưng hô nhất quán.",
+    "duration": 30,
+    "actualCostUSD": null,
+    "requestId": null
+  },
+  {
+    "test": "03",
+    "title": "Viết lại một cảnh",
+    "idea": "Viết lại hành động ở cảnh 2 để tăng độ bất ngờ bằng một chi tiết nhìn thấy được. Giữ nguyên ID, thời lượng, nhân vật và mọi trường ngoài cảnh 2.",
+    "step": "revision",
+    "criteria": "Xem trước chỉ thay đổi cảnh 2. Từ chối giữ nguyên, áp dụng tạo phiên bản mới.",
+    "duration": 30,
+    "actualCostUSD": null,
+    "requestId": null
+  },
+  {
+    "test": "04",
+    "title": "Bảo vệ cảnh đã khóa",
+    "idea": "Khóa cảnh 1. Yêu cầu sửa cảnh 2 để nối tự nhiên với cảnh 1, giữ nguyên thời gian và toàn bộ dữ liệu của cảnh 1.",
+    "step": "revision",
+    "criteria": "Thao tác trên cảnh khóa bị chặn cục bộ. So sánh bản sửa cảnh 2 với bản gốc, cảnh 1 giống hệt.",
+    "duration": 30,
+    "actualCostUSD": null,
+    "requestId": null
+  },
+  {
+    "test": "05",
+    "title": "Đánh giá kịch bản",
+    "idea": "Dùng kết quả Test 02 hoặc bản đã áp dụng ở Test 04. Xem nhận xét về tính hài, hook, nhịp kể, độ tự nhiên của lời thoại và khả năng thực hiện.",
+    "step": "review",
+    "criteria": "Điểm 0–100, nhận xét có bằng chứng, đề xuất khả thi, đúng ID cảnh, không tự sửa.",
+    "duration": 30,
+    "actualCostUSD": null,
+    "requestId": null
+  },
+  {
+    "test": "06",
+    "title": "Quảng cáo sản phẩm",
+    "idea": "Viết quảng cáo 20 giây cho bình nước tái sử dụng giả định. Tập trung vào việc dễ mang theo khi đi làm. Có tình huống, minh họa bằng hành động và lời kêu gọi nhẹ nhàng. Không bịa chứng nhận, số liệu hay cam kết sức khỏe.",
+    "step": "screenplay",
+    "criteria": "Đúng 20 giây, lợi ích nhìn thấy được, CTA rõ, không có tuyên bố không căn cứ.",
+    "duration": 20,
+    "actualCostUSD": null,
+    "requestId": null
+  },
+  {
+    "test": "07",
+    "title": "Khoa học có lời dẫn",
+    "idea": "Giải thích vì sao có giọt nước bên ngoài một cốc lạnh cho học sinh tiểu học, bằng tiếng Việt trong 45 giây. Dùng quan sát, minh họa và lời dẫn. Không nhân vật, không thoại, không bịa nguồn. Liệt kê dữ kiện cần kiểm chứng.",
+    "step": "screenplay",
+    "criteria": "Đúng 45 giây, chỉ có lời dẫn, nguồn hơi nước từ không khí, factChecks có nội dung.",
+    "duration": 45,
+    "actualCostUSD": null,
+    "requestId": null
+  }
+]

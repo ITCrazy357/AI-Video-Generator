@@ -1,0 +1,11 @@
+// Entrypoint only for Phase 03.1 integration tests. Never forwards to the network.
+import assert from 'node:assert/strict'
+const fixture=process.argv[2]
+assert.match(fixture,/^http:\/\/127\.0\.0\.1:\d+$/)
+const transport=globalThis.fetch
+globalThis.fetch=(url,opts)=>{
+ const u=new URL(url)
+ assert(['openrouter.ai','api.openai.com'].includes(u.hostname))
+ return transport(fixture+u.pathname,opts)
+}
+await import('../app.mjs')

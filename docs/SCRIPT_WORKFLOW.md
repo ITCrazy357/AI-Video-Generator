@@ -11,3 +11,11 @@ Chọn dự án đang làm trên trang chính, nhấn Xưởng biên kịch. Xư
 7. Xuất kịch bản JSON trong xưởng để lấy nội dung hiện tại. Nút JSON ở trang dựng vẫn dùng định dạng cũ. Để di chuyển đầy đủ lịch sử dùng sao lưu dự án.
 
 Điểm do AI đánh giá có tính chủ quan. Mock trả điểm cố định 80 để kiểm tra giao diện. Mẫu Tiếng rao cuối phố do người viết chuẩn bị và biên tập trên dữ liệu mock, không phải đầu ra từ dịch vụ AI thật.
+
+## Thao tác văn bản thật
+
+Xem OPENROUTER_SETUP.md. Dùng Cấu hình → Thử riêng từng bước để chạy từng thao tác. Viết lại riêng cảnh chỉ xuất hiện khi có cảnh chưa khóa. Khi Live, nút tiếp tục của cả ba quy trình dừng sau một bước, cần xác nhận lại cho bước kế tiếp. Kết nối không kích hoạt quy trình. Nội dung trước đây có thể là mock, xem nguồn từng bước và nhật ký. Xem LIVE_AI_TESTING.md để thực hiện lần đầu.
+
+## Phase 03.1 • AI văn bản
+
+Trong Cấu hình → Thử riêng từng bước, chọn một thao tác rồi kiểm tra kết quả trước khi tiếp tục. Viết lại riêng cảnh cần có kịch bản và cảnh chưa khóa. Quick, Standard và Professional vẫn có sẵn. Khi Live mỗi lần xác nhận chỉ chạy một bước. Kết nối không tự khởi chạy quy trình. Kiểm tra nguồn từng kết quả vì nội dung cũ có thể được tạo ở Mock.

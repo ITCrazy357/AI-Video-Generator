@@ -11,3 +11,9 @@ Từ trang chủ, chọn dự án đang làm và mở Xưởng biên kịch. stu
 Schema SQLite v2, scripts.doc.studio lưu yêu cầu sáng tạo, ý tưởng, dàn ý, kịch bản, đánh giá, khóa, cấu hình và kết quả từng bước. usage_logs lưu cả tác vụ video cũ lẫn lượt văn bản. Có sao lưu trước khi nâng cấp từ v1. Dùng Node.js 22.23.2 đã kiểm chứng.
 
 Mặc định MockTextProvider. OpenAITextProvider và OpenRouterTextProvider được triển khai theo tài liệu, chỉ thử payload và chặn gọi thật. Không có ảnh, video AI mới hoặc hồ sơ nhân vật Phase 04. Đọc docs/SCRIPT_WORKFLOW.md, SCRIPT_SCHEMA.md, AI_PROVIDERS.md, PROMPT_MANAGEMENT.md, COST_MANAGEMENT.md trước thay đổi tiếp theo.
+
+## Phase 03.1 • Kết nối văn bản
+
+Xưởng → Cấu hình → Kết nối AI văn bản. OpenRouter là lựa chọn ưu tiên, model openai/gpt-4.1-mini. Chế độ mặc định vẫn là mock. Không tự bật Live hoặc khôi phục khóa sau restart. Chỉ lưu khóa trong bộ nhớ backend theo dự án và phiên. Không cần .env. Mọi yêu cầu tạo nội dung thật cần xác nhận. Video AI bị tắt.
+
+Đọc docs/OPENROUTER_SETUP.md, docs/API_KEY_MANAGEMENT.md, docs/LIVE_AI_TESTING.md và docs/COST_MANAGEMENT.md. Thư mục examples/live/ có dữ liệu thử. Chưa có kết quả AI thật. Không triển khai Phase 04.

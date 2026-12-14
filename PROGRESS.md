@@ -1,3 +1,13 @@
+# Phase 03.1 • Đã kiểm thử ngoại tuyến ngày 14/12/2026
+
+Đã khởi động lại máy chủ và mở [Cấu hình Test 01](http://127.0.0.1:4286/studio.html?id=8906421f-2498-4f87-9981-7c6009eb4dd9#settings). Health trả mock cho cả hai provider, liveText manual, ảnh và video AI tắt. Chưa bật Live trên ứng dụng chính, chưa dùng khóa thật, chưa phát sinh yêu cầu AI trả phí.
+
+- Đã triển khai kết nối OpenRouter, kiểm tra quyền và model, khóa phiên RAM, thao tác đơn, xác nhận Live, hủy, kiểm tra schema, nhật ký token và chi phí. Đã cập nhật 8 prompt.
+- Hồi quy đạt Phase 01 gồm JSON, SRT và MP4 12 giây 288 khung, Phase 02 đạt 26/26, Phase 03 đạt 15/15. Phase 03.1 đạt 8/8 nhóm với HTTP giả trên loopback và dữ liệu tách biệt. Chạy riêng tests/phase031.mjs bằng Node với PW như bên dưới.
+- Đã kiểm tra [desktop 1366×940](examples/live/desktop.png) và [mobile 390×844](examples/live/mobile.png) trên Chrome, không tràn ngang. Đã đổi ID nút gây cuộn sai khi mở #settings.
+- [Cách kết nối](docs/OPENROUTER_SETUP.md), [bảo vệ khóa](docs/API_KEY_MANAGEMENT.md), [bảy bài thử](docs/LIVE_AI_TESTING.md) và [dữ liệu](examples/live/cases.json). Chưa chạy tests/live-openrouter.mjs. Không chạy script này cùng regression.
+- Tiếp theo người dùng có thể thử riêng bài 01, kiểm tra chất lượng, request và chi phí trước khi quyết định tiếp tục. Cả 7 bài đều chưa có kết quả hoặc giá thực tế. Quyền tài khoản, khả năng chấp nhận schema và hóa đơn thật chưa được xác minh. Hạn mức cục bộ không bảo đảm chặn phí phía nhà cung cấp. Phase 04 chưa bắt đầu.
+
 # Phase 03 • Hoàn thành ngoại tuyến ngày 14/12/2026
 
 Đã khởi động lại Mo-ung-dung.cmd, mở trang chủ bằng Chrome và vào Xưởng biên kịch qua nút trên trang. http://127.0.0.1:4286/health báo hasFF=true, provider=mock, textProvider=mock, schema=2. Database chính integrity_check=ok, foreign_key_check rỗng. Đã kiểm tra SHA-256 bản sao trước migration trong data/backups. Không dùng API key, không gọi AI thật, không tạo ảnh hay video AI. FFmpeg chỉ chạy trên clip mẫu trong kiểm thử hồi quy.

@@ -40,3 +40,11 @@ Kiểm tra danh sách, video và lịch sử trước khi tiếp tục. Khi dùn
 Việc nâng schema 1 lên 2 tạo pre-v1-UUID.sqlite kèm checksum trước transaction. Giữ bản đó riêng nếu cần mở lại bằng mã Phase 02. Sao lưu đầy đủ hiện chứa cả scripts.doc.studio và textUsage. Khi phục hồi, các lượt văn bản có ID mới và ghi copiedFrom, lượt dở chuyển UNKNOWN. Các gói cũ thiếu textUsage vẫn đọc được. Snapshot nhẹ lấy lại lịch sử văn bản tới mốc chụp từ database hiện tại. Không phát lại yêu cầu mô hình trong quá trình phục hồi.
 
 Xuất kịch bản JSON từ xưởng dùng để đọc và trao đổi. Muốn giữ toàn bộ phiên bản, ý tưởng và nhật ký cần sao lưu dự án. Không dùng Mở JSON của trang dựng để khôi phục tệp xuất từ xưởng.
+
+## Phase 03.1
+
+Backup lưu cấu hình văn bản, lịch sử, nguồn đầu ra và chi phí, không chứa cookie hay khóa kết nối. Sau restore hoặc restart, nếu provider là OpenRouter hoặc OpenAI, giao diện báo đã ngắt. Phải kiểm tra và kích hoạt lại hoặc chủ động chọn mock. Lượt UNKNOWN không phát lại. Dữ liệu dự phòng cũ vẫn đọc được.
+
+## Phase 03.1 • AI văn bản
+
+Backup không chứa khóa và cookie phiên. Sau khi khôi phục sang ID mới hoặc khởi động lại, kiểm tra kết nối rồi xác nhận lại nếu muốn chạy Live. Nếu có lượt UNKNOWN, đối soát Activity trước khi thử tiếp. Không tự gửi lại.

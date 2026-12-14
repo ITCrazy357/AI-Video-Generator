@@ -18,8 +18,9 @@ export const routes=new Map([
  ['snapshots',b=>snapshots(b.id)],['snapshot',b=>snapshot(b,false)],['backup',b=>snapshot(b,true)],
  ['recover',restore],['database-backup',databaseBackup]
 ])
-export function dispatch(path,b,key){
+export function dispatch(path,b,key,client){
  check(routes.has(path)&&b&&typeof b==='object','Yêu cầu không hợp lệ.')
  if(!['list','create','migrate','database-backup','ideas','write'].includes(path))check(typeof b.id==='string')
+ if(path==='studio')return studio(b,client,b.op==='connect'?key:undefined)
  return routes.get(path)(b,key)
 }

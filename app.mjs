@@ -14,9 +14,11 @@ export const server=http.createServer(async(req,res)=>{
   check(req.headers.host===address,'Sai địa chỉ.')
   res.setHeader('X-Frame-Options','DENY');res.setHeader('Cache-Control','no-store')
   const path=req.url.slice(1)
+  const client=req.headers.cookie?.match(/(?:^|; *)kh31=([a-f0-9-]{36})(?:;|$)/)?.[1]
   if(req.method==='GET'){
-   if(path==='health')return send({hasFF,provider,schema:2,textProvider:"mock"})
+   if(path==='health')return send({hasFF,provider,schema:2,textProvider:"mock",liveText:"manual",imageEnabled:false,videoAIEnabled:false})
    const name=path.split('?')[0]||'index.html'
+   if(name==='studio.html'&&!client)res.setHeader('Set-Cookie','kh31='+crypto.randomUUID()+'; Path=/; HttpOnly; SameSite=Strict')
    if(!['index.html','ui.js','studio.html','studio.js','studio.css'].includes(name)&&!clip.test(name))return send({},404)
    const file=clip.test(name)?local(name):resolve(root,name)
    if(!fs.existsSync(file))return send({},404)
@@ -34,7 +36,7 @@ export const server=http.createServer(async(req,res)=>{
   check(req.method==='POST'&&req.headers.origin===origin&&req.headers['content-type']==='application/json','Chỉ cho phép giao diện cục bộ.')
   let body='';req.setEncoding('utf8')
   for await(const chunk of req){body+=chunk;check(body.length<16000000,'Dữ liệu quá dài.')}
-  send(await dispatch(path,JSON.parse(body),req.headers['x-key']))
+  send(await dispatch(path,JSON.parse(body),req.headers['x-key'],client))
  }catch(e){if(e instanceof PublicError)return send({error:e.message},e.status);if(e instanceof SyntaxError)return send({error:'JSON không hợp lệ.'},400);send({error:'Không thể xử lý. Kiểm tra dữ liệu, tệp và quyền ghi.'},500)}
 }).on('error',()=>console.error('Khong mo duoc cong 4286. Kiem tra cua so dang chay.')).listen(port,'127.0.0.1',()=>{
  recover()

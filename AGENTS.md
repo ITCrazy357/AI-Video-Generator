@@ -21,3 +21,8 @@
 - Đọc docs/SCRIPT_WORKFLOW.md, SCRIPT_SCHEMA.md, AI_PROVIDERS.md, PROMPT_MANAGEMENT.md và COST_MANAGEMENT.md trong docs khi thay đổi xưởng.
 - Tách cảnh nội dung trong studio.script.scenes khỏi shots của trình dựng. Giữ nguyên bản duyệt, khóa cảnh và kiểm tra JSON trước khi commit. Nếu đổi schema, xuất lại docs/script-schemas.json.
 - Tôn trọng giới hạn lượt, ngân sách, token chống trùng và trạng thái UNKNOWN. Không coi điểm mock, token mô phỏng hoặc đầu ra mẫu là số liệu provider thật. Không tự triển khai Phase 04.
+
+## Phase 03.1
+- Xem docs/OPENROUTER_SETUP.md, docs/API_KEY_MANAGEMENT.md và docs/LIVE_AI_TESTING.md. Không tìm khóa, không yêu cầu khóa trong chat, không tự bật Live, không tạo ảnh hoặc video AI.
+- Chạy thêm tests/phase031.mjs bằng HTTP giả trên loopback. KH_TEXT_LIVE=0 khóa kết nối ở ba bộ cũ. Bộ 03.1 dùng tiến trình riêng có chặn toàn bộ fetch của adapter, chỉ gửi tới máy chủ giả.
+- Không dùng wildcard để chạy test. tests/live-openrouter.mjs là script thủ công riêng có thể tốn tiền, không chạy cùng regression. Không lưu request header, khóa hay body thô của provider. Không tự đổi model hoặc lặp lệnh thật.

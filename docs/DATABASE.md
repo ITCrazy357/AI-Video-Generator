@@ -120,3 +120,11 @@ erDiagram
 Giữ 10 bảng. Không sửa 001.sql. Trước khi nâng database v1, sao lưu SQLite dưới data/backups/pre-v1-UUID.sqlite và kiểm tra integrity_check, foreign_key_check cùng SHA-256. Quá trình chuyển bảng usage_logs nằm trong transaction. Job video cũ giữ nguyên id, số tiền và thời gian. Dòng văn bản có job NULL, khóa chính id là UUID yêu cầu. Chỉ mục theo project và operation, tối đa một lượt GENERATING mỗi dự án. Bản ghi có thể FAILED hoặc UNKNOWN mà không tạo revision mới.
 
 Trường scripts.doc.studio tái sử dụng lịch sử hiện có. Mỗi lần thay đổi ghi parent, created và reason. Lần gọi mô hình ghi thêm cấu hình, model, provider, promptVersion và request. Tra cứu usage_logs theo request để xem token, cost và thời gian. Tài liệu cũ thiếu studio được khởi tạo trong bộ nhớ tới lần ghi đầu tiên. Không tạo lại ID cảnh video để biểu diễn cảnh nội dung.
+
+## Phase 03.1
+
+Không migration mới. usage_logs.estimate dùng cho dự toán theo giá provider khi biết, meta.hold ghi phần dự phòng và meta.price lưu đơn giá tại thời điểm kiểm tra. Dữ liệu trước 03.1 không có hold, estimate cũ được xem là dự phòng. Không ghi API key hoặc cookie vào DB. studio.origins ghi provider, model và mã request theo bước mới nhất. Trạng thái kích hoạt Live chỉ có trong bộ nhớ, khác với cấu hình provider của dự án.
+
+## Phase 03.1 • AI văn bản
+
+Giữ SQLite schema 2. usage_logs.estimate ghi ước tính nếu có giá. meta.hold ghi khoản dự phòng, meta.price lưu thông tin giá. Bản cũ dùng estimate làm dự phòng khi thiếu hold. Xem nguồn từng bước trong origins. Cấu hình provider được lưu trong dự án, khóa và cookie không được ghi vào SQLite. Khởi động lại cần kết nối và kích hoạt lại.

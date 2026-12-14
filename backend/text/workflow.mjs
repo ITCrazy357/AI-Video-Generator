@@ -9,6 +9,7 @@ import {schema,schemas,screenplay,brief,locks,review} from './schema.mjs'
 import {defaults,config,models} from './config.mjs'
 import {prompt} from './prompts.mjs'
 
+import {testConnection,sessionFor,status,drop,startRequest,cancel} from './session.mjs'
 const json=JSON.stringify
 const uuid=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x)
 function initial(p){
@@ -35,10 +36,22 @@ function record(p,s,reason,extra={}){
  return view(result)
 }
 const log=id=>all('SELECT * FROM usage_logs WHERE project=? AND job IS NULL ORDER BY rowid DESC',id)
-const spent=rows=>rows.reduce((sum,r)=>sum+(r.cost??r.estimate??0),0)
+const hold=r=>JSON.parse(r.meta||'{}').hold??r.estimate??0
+const spent=rows=>rows.reduce((sum,r)=>sum+(r.cost??hold(r)),0)
+function accounting(usage,budget){
+ const totals={requests:usage.length,input:0,output:0,total:0,elapsed:0,actual:0,estimated:0,reserved:0,unknown:0,unpriced:0}
+ for(const r of usage){
+  totals.input+=r.input_tokens??0;totals.output+=r.output_tokens??0;totals.total+=r.total_tokens??0
+  totals.elapsed+=r.elapsed_ms??0
+  if(r.cost===null){totals.unknown++;totals.reserved+=hold(r)}else totals.actual+=r.cost
+  if(r.estimate===null||JSON.parse(r.meta||'{}').hold==null)totals.unpriced++;else totals.estimated+=r.estimate
+ }
+ totals.remaining=budget-spent(usage)
+ return totals
+}
 function view(p){
  const s=p.studio||initial(p),usage=log(p.id)
- return {id:p.id,rev:p.rev,title:p.title,studio:s,models,usage,state:usage.some(r=>r.status==='GENERATING')?'GENERATING':s.status,spent:spent(usage),warning:spent(usage)>=s.config.budget*s.config.threshold/100,
+ return {id:p.id,rev:p.rev,title:p.title,studio:s,models,usage,accounting:accounting(usage,s.config.budget),state:usage.some(r=>r.status==='GENERATING')?'GENERATING':s.status,spent:spent(usage),warning:spent(usage)>=s.config.budget*s.config.threshold/100,
  versions:all(`SELECT rev,created,json_extract(doc,'$.studio.status') status,json_extract(doc,'$.studio.meta.reason') reason
  FROM scripts WHERE project=? AND json_type(doc,'$.studio')='object' ORDER BY rev DESC`,p.id)}
 }
@@ -170,58 +183,99 @@ function integrate(s,step,x,c){
  }
  s.stages[step]='DONE'
 }
-function reserve(b){
+function reserve(b,client){
  const p=current(b),s=p.studio||initial(p),cfg=config(s.config)
  check(uuid(b.token)&&uuid(b.operation),'Thiếu ID yêu cầu.')
  check(!s.proposal,'Xử lý bản sửa trước khi tạo tiếp.')
  check(!one('SELECT id FROM usage_logs WHERE id=?',b.token),'Yêu cầu trùng.',409)
- check(cfg.provider==='mock'||process.env.KH_TEXT_LIVE==='1'&&b.confirm===true,'Chỉ bật MOCK MODE.')
+ const session=cfg.provider==='mock'?null:sessionFor(p.id,client)
+ if(cfg.provider!=='mock'){
+  check(session?.active&&status(p.id,client,cfg).active&&b.confirm===true,'Live chưa bật hoặc đã ngắt. Hãy kiểm tra kết nối.')
+  check(b.expectedModel===cfg.model&&b.expectedProvider===cfg.provider,'Model đã thay đổi. Xác nhận lại.')
+ }
+ if(b.expectedProvider)check(b.expectedProvider===cfg.provider,'Chế độ đã thay đổi. Tải lại trang.')
  const rows=log(p.id)
  check(!rows.some(r=>r.status==='GENERATING'),'Đang tạo nội dung.',409)
  check(!rows.some(r=>r.status==='UNKNOWN'&&r.provider!=='mock'&&r.step===b.step),'Tác vụ chưa rõ kết quả. Đối soát trước.')
  check(rows.filter(r=>r.operation===b.operation).length<cfg.requests,'Đã hết lượt của thao tác.')
  if(b.step==='revision')check(rows.filter(r=>r.step==='revision').length<cfg.revisions,'Đã hết lượt sửa của dự án.')
- check(spent(rows)+cfg.reserve<=cfg.budget,'Vượt ngân sách đã đặt.')
  const ctx=context(s,b),t=prompt(b.step,ctx)
- const meta={provider:cfg.provider,model:cfg.model,prompt:t.name,promptVersion:t.version,config:cfg,brief:s.brief,selected:s.selected,task:ctx.task}
+ const price=session?.info.price
+ const inputGuess=Math.ceil((json(t.messages).length+json(t.schema).length)/4)
+ const estimate=price?price.input*inputGuess+price.output*cfg.maxTokens:null
+ const hold=Math.max(cfg.reserve,estimate??0)
+ check(spent(rows)+hold<=cfg.budget+1e-10,'Vượt ngân sách đã đặt.')
+ const meta={hold,price,provider:cfg.provider,model:cfg.model,prompt:t.name,promptVersion:t.version,config:cfg,brief:s.brief,selected:s.selected,task:ctx.task}
  run(`INSERT INTO usage_logs(id,project,rev,operation,step,provider,model,status,estimate,created,meta)
- VALUES(?,?,?,?,?,?,?,'GENERATING',?,?,?)`,b.token,p.id,p.rev,b.operation,b.step,cfg.provider,cfg.model,cfg.reserve,now(),json(meta))
- return {p,s,ctx,t,meta,cfg}
+ VALUES(?,?,?,?,?,?,?,'GENERATING',?,?,?)`,b.token,p.id,p.rev,b.operation,b.step,cfg.provider,cfg.model,estimate,now(),json(meta))
+ return {p,s,ctx,t,meta,cfg,session}
 }
 const metric=x=>Number.isFinite(x)&&x>=0?x:null
-async function generate(b){
- const {p,s,ctx,t,meta,cfg}=tx(()=>reserve(b)),started=Date.now()
+async function generate(b,client){
+ const {p,s,ctx,t,meta,cfg,session}=tx(()=>reserve(b,client)),started=Date.now()
+ const task=startRequest(b.id,client,b.token,cfg.timeout)
  let usage={}
  function finish(status,rev){
   run(`UPDATE usage_logs SET status=?,rev=?,input_tokens=?,output_tokens=?,total_tokens=?,cost=?,elapsed_ms=? WHERE id=?`,
    status,rev,metric(usage.prompt_tokens),metric(usage.completion_tokens),metric(usage.total_tokens),metric(usage.cost),Date.now()-started,b.token)
  }
  try{
-  const result=await textProviders[cfg.provider].generate({config:cfg,prompt:t,step:b.step,ctx,fault:cfg.provider==='mock'?b.fault:undefined})
+  const result=await textProviders[cfg.provider].generate({config:cfg,session,signal:task.signal,prompt:t,step:b.step,ctx,fault:cfg.provider==='mock'?b.fault:undefined})
   usage=result.usage
+  task.signal.throwIfAborted()
   const output=schema(schemas[t.output],JSON.parse(result.content))
   integrate(s,b.step,output,ctx)
   return tx(()=>{
    current(b)
+   s.origins={...s.origins,[b.step]:{provider:cfg.provider,model:cfg.model,request:b.token}}
    const v=record(p,s,b.step,{...meta,request:b.token})
    finish('DONE',v.rev)
    return view(read(p.id))
   })
  }catch(e){
-  usage=e.usage||usage
+  usage=cfg.provider==='mock'?{...usage,cost:0}:e.usage||usage
+  if(session&&e.message.startsWith('Khóa API không hợp lệ'))drop(b.id,client)
   finish(e.unknown||!(e instanceof PublicError||e instanceof SyntaxError)?'UNKNOWN':'FAILED',p.rev)
   throw e instanceof PublicError?e:new PublicError('Phản hồi lỗi hoặc không đủ JSON. Đã giữ phiên bản trước.',422)
- }
+ }finally{task.close()}
 }
-export async function studio(b){
+async function action(b,client){
  if(b.op==='get')return view(read(b.id))
  if(b.op!=='generate')return tx(()=>local(b))
- const max=read(b.id).studio?.config.retries||0
+ const cfg=read(b.id).studio?.config
+ const max=cfg?.provider==='mock'?cfg.retries:0
  for(let i=0;;i++){
-  try{return await generate(b)}
+  try{return await generate(b,client)}
   catch(e){
    if(i>=max||!['MOCK • rate','MOCK • unavailable'].includes(e.message))throw e
    b={...b,token:uid()}
   }
  }
+}
+
+export async function studio(b,client,key){
+ if(b.op==='cancel')return cancel(b.id,client,b.token)
+ if(b.op==='connect'){
+  check(process.env.KH_TEXT_LIVE!=='0','Thử kết nối đã bị tắt trên máy chủ thử nghiệm.')
+  const p=current(b)
+  await testConnection(p,b,client,key)
+  return studio({op:'get',id:p.id},client)
+ }
+ if(b.op==='disconnect'){
+  drop(b.id,client)
+  return studio({op:'get',id:b.id},client)
+ }
+ if(b.op==='activate'||b.op==='mock'){
+  const p=current(b),cfg=p.studio?.config||defaults,session=sessionFor(p.id,client)
+  const activate=b.op==='activate'
+  if(activate)check(session?.info.ready&&session.key&&b.confirm===true&&session.model===b.model&&session.provider===b.provider,'Kiểm tra kết nối trước khi bật Live.')
+  const next=activate?{...cfg,provider:session.provider,model:session.model,retries:0,requests:1}:{...cfg,provider:'mock',model:models.mock}
+  tx(()=>local({...b,op:'save',config:next}))
+  if(activate)session.active=true
+  else drop(b.id,client)
+  return studio({op:'get',id:p.id},client)
+ }
+ const result=await action(b,client)
+ result.connection=status(b.id,client,result.studio.config)
+ return result
 }
