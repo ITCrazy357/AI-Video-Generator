@@ -1,0 +1,27 @@
+/data/
+/storage/
+/output/
+/ffmpeg.exe
+/node_modules/
+*.sqlite*
+.env
+.env.*
+!.env.example
+
+# Giữ dữ liệu mẫu và fixture cần để chạy kiểm thử.
+/examples/**
+!/examples/**/
+!/examples/sample.mjs
+!/examples/tieng-rao.json
+!/examples/tieng-rao.md
+!/examples/live/cases.json
+!/examples/live/test-01.json
+!/examples/live/test-02.json
+!/examples/live/test-06.json
+!/examples/live/test-07.json
+!/examples/phase05/sketch.png
+!/examples/phase05/Storyboard.png
+!/examples/phase06/Rough-Cut-12s.mp4
+!/examples/phase06/Rough-Cut-5m.mp4
+!/examples/phase06/Trim-13s.mp4
+
