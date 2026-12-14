@@ -1,8 +1,6 @@
-import fs from 'node:fs'
 import {spawn,execFile} from 'node:child_process'
 import {promisify} from 'node:util'
-import {join} from 'node:path'
-import {ff,root,home} from './config.mjs'
+import {ff,config,home} from './config.mjs'
 import {local} from './storage.mjs'
 import {inspectVideo,ffmpeg,atomic,sha256} from './video-media.mjs'
 import {check} from './errors.mjs'
@@ -10,7 +8,7 @@ import {check} from './errors.mjs'
 export const detectorVersion='local-rgb-1.0'
 const w=96,h=54,pixels=w*h,bytes=pixels*3
 const safeInput=['-protocol_whitelist','file','-format_whitelist','mov,matroska,webm,avi','-max_pixels','16777216','-threads','2']
-const probe=process.env.KH_FFPROBE||(fs.existsSync(join(root,'ffprobe.exe'))?join(root,'ffprobe.exe'):'ffprobe')
+const probe=config.ffprobe
 const rational=v=>{
  const [x,y]=String(v||'').split('/').map(Number)
  return Number.isFinite(x/y)&&y?x/y:null
@@ -25,7 +23,7 @@ export async function inspectMedia(file,signal){
   const data=JSON.parse(r.stdout)
   format=data.format;video=data.streams.find(s=>s.codec_type==='video');audio=data.streams.find(s=>s.codec_type==='audio')
   if(video)method='ffprobe+ffmpeg'
- }catch(error){signal?.throwIfAborted();if(error.code!=='ENOENT'&&process.env.KH_QC_DEBUG)console.error('Probe unavailable:',error.code)}
+ }catch(error){signal?.throwIfAborted();if(error.code!=='ENOENT'&&config.qcDebug)console.error('Probe unavailable:',error.code)}
  if(!video){
   const {log}=await ffmpeg(['-v','info',...safeInput,'-i',file,'-map','0:v:0','-frames:v','1','-f','null','-'],{signal})
   const info=log.split('Stream mapping:')[0]

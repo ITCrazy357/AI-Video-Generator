@@ -32,23 +32,23 @@ export function validateSettings(value={}){
  check(settings.weights&&typeof settings.weights==='object'&&Object.entries(settings.weights).every(([k,v])=>groups.includes(k)&&typeof v==='number'&&v>=0&&v<=10))
  return {...settings,checks:[...new Set(settings.checks)],weights:{...defaults.weights,...settings.weights}}
 }
-export function projectPreset(project){
- const row=one('SELECT name,settings FROM quality_presets WHERE project=? AND active=1',project)
+export async function projectPreset(project){
+ const row=await one('SELECT name,settings FROM quality_presets WHERE project=? AND active=1',project)
  return row?{name:row.name,settings:validateSettings(JSON.parse(row.settings))}:{name:'Cinematic',settings:presets.Cinematic}
 }
 const warn=(type,category,actual,expected,action,severity='WARNING',source='TECHNICAL')=>({type,category,actual,expected,action,severity,source,method:source==='TECHNICAL'?'Metadata và giải mã':'Đối chiếu dữ liệu sản xuất'})
 const tech=(...a)=>warn(a[0],'TECHNICAL',...a.slice(1))
 const stableRef=(a)=>({id:a.id,version:a.version,observed:a.observed,fields:{...a.fields,...a.over},image:a.image})
-function continuity(target,project){
+async function continuity(target,project){
  if(!target.take||!target.board)return {checked:[],issues:[],tag:null,references:[]}
- const d=getBoard(project,target.board,target.version)
- const data=load(project),v=data.scripts.find(s=>s.rev===d?.script)
+ const d=await getBoard(project,target.board,target.version)
+ const data=await load(project),v=data.scripts.find(s=>s.rev===d?.script)
  const i=d?.shots.findIndex(s=>s.id===target.shot)??-1
  if(!v||i<0)return {checked:[],issues:[warn('SOURCE_MISSING','METADATA',null,target.board,'Chọn bản storyboard hợp lệ.','ERROR','METADATA')],tag:null,references:[]}
- const shot=d.shots[i],previous=d.shots[i-1],p=read(project)
- const row=one('SELECT doc FROM video_versions WHERE project=? AND id=?',project,target.take)
+ const shot=d.shots[i],previous=d.shots[i-1],p=await read(project)
+ const row=await one('SELECT doc FROM video_versions WHERE project=? AND id=?',project,target.take)
  const video=row&&JSON.parse(row.doc)
- const neighbors=previous&&one('SELECT id,doc FROM video_versions WHERE project=? AND board=? AND version=? AND shot=? AND selected=1 AND archived=0',project,target.board,target.version,previous.id)
+ const neighbors=previous&&await one('SELECT id,doc FROM video_versions WHERE project=? AND board=? AND version=? AND shot=? AND selected=1 AND archived=0',project,target.board,target.version,previous.id)
  const neighbor=neighbors&&JSON.parse(neighbors.doc)
  const examined=new Set(shot.assets.map(a=>a.id))
  const differentScene=previous?.scene!==shot.scene
@@ -68,14 +68,14 @@ function continuity(target,project){
   }
  }
  if(video?.parentTake){
-  const parent=one('SELECT id,doc FROM video_versions WHERE project=? AND board=? AND version=? AND shot=? AND selected=1 AND archived=0',project,target.board,target.version,video.parentShot)
+  const parent=await one('SELECT id,doc FROM video_versions WHERE project=? AND board=? AND version=? AND shot=? AND selected=1 AND archived=0',project,target.board,target.version,video.parentShot)
   if(parent?.id!==video.parentTake)issues.push(warn('DEPENDENCY_OUTDATED','CINEMATIC',parent?.id??null,video.parentTake,'Xem lại take phụ thuộc khi thay take nguồn.','ERROR','METADATA'))
  }
  if(previous&&!differentScene&&previous.camera?.size==='Extreme Wide Shot'&&shot.camera?.size==='Extreme Close-up'){
   issues.push(warn('SHOT_SIZE_JUMP','CINEMATIC',shot.camera.size,previous.camera.size,'Xem điểm nối và diễn tiến thị giác.','INFO','METADATA'))
  }
  const links=[...new Set([shot.first,shot.last,...shot.refs,...shot.assets.map(a=>a.image)].filter(x=>x&&x!=='layout'))]
- const refs=images(project).filter(r=>links.includes(r.image))
+ const refs=(await images(project)).filter(r=>links.includes(r.image))
  const pixels=refs.map(r=>({...r,ok:data.images.some(x=>x.id===r.image&&x.ok)}))
  const tag=hash({shot,previous:previous&&{scene:previous.scene,assets:previous.assets,camera:previous.camera,layout:previous.layout,time:previous.time,lighting:previous.lighting},
   currentAssets:data.items.filter(a=>examined.has(a.id)).map(stableRef),issues,
@@ -83,13 +83,13 @@ function continuity(target,project){
  const compareVisual=!differentScene&&previous&&previous.time===shot.time&&previous.lighting===shot.lighting&&previous.weather===shot.weather
  return {checked:['metadata',...(previous?['cinematic']:[])],issues,tag,references:pixels,neighbor:compareVisual?neighbor?.last:null,expectedFirst:shot.first,expectedLast:shot.last}
 }
-export function currentTag(target,project){return continuity(target,project).tag}
+export async function currentTag(target,project){return (await continuity(target,project)).tag}
 const typeCheck={BLACK:'black',WHITE:'white',UNDEREXPOSURE:'exposure',OVEREXPOSURE:'exposure',BRIGHTNESS_JUMP:'exposure',FREEZE:'freeze',BLUR:'blur',
  COLOR_SHIFT:'color',SCENE_CUT:'motion',MOTION_JUMP:'motion',FLICKER:'flicker',FADE_CANDIDATE:'black'}
 export async function analysisInput(project,target,preset,signal){
- const meta=preset.checks.includes('continuity')?continuity(target,project):{tag:null,checked:[],issues:[],references:[]}
- const neighbors=preset.checks.includes('duplicate')?one(`SELECT max(rowid) position FROM quality_items WHERE project=? AND state='COMPLETED'
-  AND report IS NOT NULL AND json_extract(target,'$.file') IS NOT ?`,project,target.file)?.position:null
+ const meta=preset.checks.includes('continuity')?await continuity(target,project):{tag:null,checked:[],issues:[],references:[]}
+ const neighbors=preset.checks.includes('duplicate')?(await one(`SELECT max(rowid) position FROM quality_items WHERE project=? AND state='COMPLETED'
+  AND report IS NOT NULL AND json_extract(target,'$.file') IS NOT ?`,project,target.file))?.position:null
  const exists=fileOK(target.file)
  const sha=exists?await sha256(target.file):null
  signal?.throwIfAborted()
@@ -162,7 +162,7 @@ export async function analyze(project,target,preset,input,signal,progress){
   coverage.cinematic.push('adjacent frames')
  }
  if(preset.checks.includes('duplicate')){
-  const peers=all("SELECT id,report,target FROM quality_items WHERE project=? AND state='COMPLETED' AND report IS NOT NULL ORDER BY updated DESC LIMIT 50",project)
+  const peers=await all("SELECT id,report,target FROM quality_items WHERE project=? AND state='COMPLETED' AND report IS NOT NULL ORDER BY updated DESC LIMIT 50",project)
   const parsed=peers.map(p=>({p,r:JSON.parse(p.report),t:JSON.parse(p.target)})).filter(x=>x.t.file!==target.file&&x.r.sha&&x.r.meta)
   if(parsed.length)coverage.temporal.push('multi-frame duplicate')
   const exact=parsed.find(x=>x.r.sha===report.sha)

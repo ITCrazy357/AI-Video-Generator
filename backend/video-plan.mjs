@@ -14,8 +14,8 @@ export const hash=value=>createHash('sha256').update(JSON.stringify(value)).dige
 export const json=JSON.stringify
 export const defaults={mode:'LOCAL_RENDER',height:360,speed:1,hold:false,fit:'pad',effect:'static',transition:'cut',fade:false,scenario:'success',delay:0}
 export const controls={local:2,mock:3,total:3,attempts:3,shotBudget:null,batchBudget:null,projectBudget:null}
-export function preferences(id){
- const row=one('SELECT doc FROM production_preferences WHERE project=?',id)
+export async function preferences(id){
+ const row=await one('SELECT doc FROM production_preferences WHERE project=?',id)
  return row?JSON.parse(row.doc):{project:{},scenes:{},shots:{},limits:controls}
 }
 const number=(x,min,max)=>typeof x==='number'&&Number.isFinite(x)&&x>=min&&x<=max
@@ -51,25 +51,25 @@ export function checkedPreferences(value){
  }
  return {project:overrides(value.project),scenes:group(value.scenes||{}),shots:group(value.shots||{}),limits}
 }
-export const importRow=(id,key)=>{
- const row=one('SELECT * FROM video_imports WHERE project=? AND id=?',id,key||'')
+export const importRow=async (id,key)=>{
+ const row=await one('SELECT * FROM video_imports WHERE project=? AND id=?',id,key||'')
  return row&&{...row,meta:JSON.parse(row.meta)}
 }
-export function boardChoices(id){
+export async function boardChoices(id){
  const distinct=new Map()
- for(const r of listBoards(id)){
+ for(const r of await listBoards(id)){
   if(['APPROVED','READY_FOR_GENERATION'].includes(r.status)){
    const key=r.board+':'+r.version;distinct.set(key,r)
   }
  }
  return [...distinct.values()]
 }
-export function canonical(id,board,version,submitted){
- const p=read(id)
+export async function canonical(id,board,version,submitted){
+ const p=await read(id)
  check(p.status==='ACTIVE','Dự án chưa hoạt động.')
- const d=getBoard(id,board,version)
+ const d=await getBoard(id,board,version)
  check(d,'Phiên bản storyboard không tồn tại.',404)
- const data=load(id),v=data.scripts.find(x=>x.rev===d.script)
+ const data=await load(id),v=data.scripts.find(x=>x.rev===d.script)
  check(v,'Bản kịch bản đã duyệt không còn.')
  let m
  try{
@@ -99,7 +99,7 @@ export function dependencyOrder(items){
  for(const item of items)visit(item)
  return order
 }
-export const selectedTake=(id,m,shot)=>one('SELECT * FROM video_versions WHERE project=? AND board=? AND version=? AND shot=? AND selected=1 AND archived=0',id,m.storyboardId,m.storyboardVersion,shot)
+export const selectedTake=async (id,m,shot)=>await one('SELECT * FROM video_versions WHERE project=? AND board=? AND version=? AND shot=? AND selected=1 AND archived=0',id,m.storyboardId,m.storyboardVersion,shot)
 export function isOutdated(row,m,picked,seen=new Set()){
  if(!row)return true
  if(seen.has(row.id))return true
@@ -109,19 +109,19 @@ export function isOutdated(row,m,picked,seen=new Set()){
  const source=picked.get(d.parentShot)
  return !source||source.id!==d.parentTake||isOutdated(source,m,picked,seen)
 }
-export function makePlan(b){
+export async function makePlan(b){
  check(uuid(b.id)&&uuid(b.board)&&integer(b.version,1,1e9))
- const m=canonical(b.id,b.board,b.version,b.manifest),prefs=preferences(b.id)
+ const m=await canonical(b.id,b.board,b.version,b.manifest),prefs=await preferences(b.id)
  const errors=m.validation.filter(w=>['ERROR','BLOCKING'].includes(w.level)||w.msg.startsWith('Prompt cũ')).map(w=>({shot:w.id||null,message:w.msg+(w.detail?' · '+w.detail:'')}))
  if(!m.contentReady)errors.push({message:'Bản nội dung chưa sẵn sàng. Kiểm tra lại duyệt và dữ liệu nguồn.'})
  let order=[]
  try{order=dependencyOrder(m.shots)}catch(e){errors.push({message:e.message})}
- const picked=new Map(all('SELECT * FROM video_versions WHERE project=? AND board=? AND version=? AND selected=1',b.id,b.board,b.version).map(row=>[row.shot,row]))
+ const picked=new Map((await all('SELECT * FROM video_versions WHERE project=? AND board=? AND version=? AND selected=1',b.id,b.board,b.version)).map(row=>[row.shot,row]))
  const requested=overrides(b.settings),shotOptions=b.shotSettings||{}
  check(typeof shotOptions==='object'&&!Array.isArray(shotOptions)&&Object.keys(shotOptions).length<=2000)
  const ids=b.shots
  check(ids===undefined||Array.isArray(ids)&&ids.every(id=>m.shots.some(s=>s.id===id)),'Danh sách shot không hợp lệ.')
- const failed=new Set(b.scope==='failed'?all("SELECT shot FROM generation_jobs WHERE project=? AND status='FAILED' AND batch IN (SELECT id FROM generation_batches WHERE board=? AND version=?)",b.id,b.board,b.version).map(j=>j.shot):[])
+ const failed=new Set(b.scope==='failed'?(await all("SELECT shot FROM generation_jobs WHERE project=? AND status='FAILED' AND batch IN (SELECT id FROM generation_batches WHERE board=? AND version=?)",b.id,b.board,b.version)).map(j=>j.shot):[])
  const compatible=new Set(m.shots.filter(s=>!isOutdated(picked.get(s.id),m,picked)&&fileOK(JSON.parse(picked.get(s.id).doc).trimmed)).map(s=>s.id))
  const candidates=m.shots.filter(s=>
   (!ids||ids.includes(s.id))&&(!b.scene||s.scene===b.scene)&&
@@ -137,7 +137,7 @@ export function makePlan(b){
    check(o.mode==='MANUAL_IMPORT'||o.trimOut===undefined,'Trim Out tùy chọn áp dụng cho video nhập.')
    check(s.frames<=14400&&s.timing.generation<=14400,'Shot vượt 14.400 frame.')
    if(!o.withoutDependency&&s.depends)check(chosen.has(s.depends.id)||compatible.has(s.depends.id),'Shot nguồn chưa có take hợp lệ. Chọn cả shot nguồn hoặc bỏ phụ thuộc có chủ đích.')
-   const input=o.importId?(imports.get(o.importId)||importRow(b.id,o.importId)):undefined
+   const input=o.importId?(imports.get(o.importId)||await importRow(b.id,o.importId)):undefined
    if(input)imports.set(o.importId,input)
    const cfg={...o,width:w,fps:m.output.fps,frames:s.frames,generation:s.timing.generation,trimIn:o.trimIn??s.timing.trimIn,
     sceneNumber:sceneNumbers.get(s.scene),dependency:o.withoutDependency?null:s.depends?.id??null,

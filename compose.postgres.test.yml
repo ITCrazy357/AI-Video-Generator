@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: khung_hinh_test
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${KH_TEST_PG_PASSWORD:?set KH_TEST_PG_PASSWORD}
+    ports:
+      - "127.0.0.1:${KH_TEST_PG_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "khung_hinh_test"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+    volumes:
+      - phase091-test-db:/var/lib/postgresql/data
+volumes:
+  phase091-test-db:

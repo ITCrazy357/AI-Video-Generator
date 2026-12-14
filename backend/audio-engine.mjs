@@ -126,6 +126,7 @@ export async function measurePlan(doc,sources,inputs,path,options,silence=0){
  if(!doc.master)return null
  const supported=(await audioCapabilities()).loudnorm
  if(!supported){check(!master.normalize,'FFmpeg chưa có loudnorm.');return null}
+ if(!audioPlan(doc,sources).clips.length)return loudness('')
  const plan=mixGraph(doc,sources,{silence,measure:true})
  fs.writeFileSync(local(path),plan.lines.join(';\n'),{flag:'wx'})
  try{
@@ -189,7 +190,7 @@ export async function renderAudio(project,job,doc,assets,request,{signal,onFrame
    }finally{fs.rmSync(local(filter),{force:true})}
   }
   result.file=result.files.master.file
-  result.loudness=await measureAudio(result.file,options)
+  result.loudness=clips.length?await measureAudio(result.file,options):{...loudness(''),available:(await audioCapabilities()).loudnorm}
   return result
  }catch(error){
   for(const p of final)fs.rmSync(local(p),{force:true})

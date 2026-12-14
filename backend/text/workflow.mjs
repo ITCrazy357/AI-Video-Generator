@@ -1,6 +1,7 @@
 import {randomUUID as uid} from 'node:crypto'
 import {isDeepStrictEqual as equal} from 'node:util'
 import {all,one,run,tx,now} from '../database.mjs'
+import {config as environment} from '../config.mjs'
 import {commit,current,read} from '../repository.mjs'
 import {check,PublicError} from '../errors.mjs'
 import {text} from '../validators.mjs'
@@ -32,12 +33,12 @@ function edited(s){
  // Continuing from an edited screenplay must never regenerate the upstream outline.
  s.stages={direction:s.direction?'DONE':'SKIPPED',outline:s.outline?'DONE':'SKIPPED',screenplay:'DONE',dialogue:'SKIPPED'}
 }
-function record(p,s,reason,extra={}){
+async function record(p,s,reason,extra={}){
  s.meta={parent:p.rev,created:now(),reason,...extra}
- const result=commit(p.id,{...p,studio:s})
- return view(result)
+ const result=await commit(p.id,{...p,studio:s})
+ return await view(result)
 }
-const log=id=>all('SELECT * FROM usage_logs WHERE project=? AND job IS NULL ORDER BY rowid DESC',id)
+const log=async id=>await all('SELECT * FROM usage_logs WHERE project=? AND job IS NULL ORDER BY rowid DESC',id)
 const hold=r=>JSON.parse(r.meta||'{}').hold??r.estimate??0
 const spent=rows=>rows.reduce((sum,r)=>sum+(r.cost??hold(r)),0)
 function accounting(usage,budget){
@@ -51,14 +52,14 @@ function accounting(usage,budget){
  totals.remaining=budget-spent(usage)
  return totals
 }
-function view(p){
- const s=p.studio||initial(p),usage=log(p.id)
+async function view(p){
+ const s=p.studio||initial(p),usage=await log(p.id)
  return {id:p.id,rev:p.rev,title:p.title,studio:s,models,usage,accounting:accounting(usage,s.config.budget),state:usage.some(r=>r.status==='GENERATING')?'GENERATING':s.status,spent:spent(usage),warning:spent(usage)>=s.config.budget*s.config.threshold/100,
- versions:all(`SELECT rev,created,json_extract(doc,'$.studio.status') status,json_extract(doc,'$.studio.meta.reason') reason
+ versions:await all(`SELECT rev,created,json_extract(doc,'$.studio.status') status,json_extract(doc,'$.studio.meta.reason') reason
  FROM scripts WHERE project=? AND json_type(doc,'$.studio')='object' ORDER BY rev DESC`,p.id)}
 }
-function local(b){
- const p=current(b),s=p.studio||initial(p)
+async function local(b){
+ const p=await current(b),s=p.studio||initial(p)
  const {op}=b
  if(op==='save'){
   if(b.config)s.config=config(b.config)
@@ -97,7 +98,7 @@ function local(b){
   s.decisions[b.name+'-'+b.index]=b.choice
  }else if(op==='reconcile'){
   check(b.confirmed===true&&uuid(b.request),'Cần đối soát riêng.')
-  const result=run("UPDATE usage_logs SET status='FAILED' WHERE project=? AND id=? AND job IS NULL AND status='UNKNOWN'",p.id,b.request)
+  const result=await run("UPDATE usage_logs SET status='FAILED' WHERE project=? AND id=? AND job IS NULL AND status='UNKNOWN'",p.id,b.request)
   check(result.changes===1,'Không tìm thấy tác vụ chưa rõ.')
  }else if(op==='approve'){
   screenplay(s.script,s.brief)
@@ -111,16 +112,16 @@ function local(b){
    s.script=screenplay(s.proposal.script,s.brief)
    const reason=s.proposal.reason
    edited(s)
-   return record(p,s,reason,{source:p.rev})
+   return await record(p,s,reason,{source:p.rev})
   }
   s.status=s.beforeProposal||'DRAFT';delete s.proposal
  }else if(op==='restore'){
   check(Number.isInteger(b.version))
-  const old=read(p.id,b.version).studio
+  const old=(await read(p.id,b.version)).studio
   check(old,'Bản cũ chưa có kịch bản.')
-  return record(p,{...old,config:s.config,status:'DRAFT'},'Khôi phục #'+b.version)
+  return await record(p,{...old,config:s.config,status:'DRAFT'},'Khôi phục #'+b.version)
  }else check(false)
- return record(p,s,op)
+ return await record(p,s,op)
 }
 function context(s,b){
  const selected=s.ideas.filter(i=>s.selected.includes(i.id))
@@ -185,22 +186,22 @@ function integrate(s,step,x,c){
  }
  s.stages[step]='DONE'
 }
-function reserve(b,client){
+async function reserve(b,client){
  const access=guard(client,'text',b.step)
- const p=current(b),s=p.studio||initial(p)
+ const p=await current(b),s=p.studio||initial(p)
  const live=access.state==='READY'
  check(live||s.config.provider==='mock'||b.expectedProvider==='mock','Chọn rõ chế độ MOCK trước khi tạo.')
  const cfg=config({...s.config,provider:access.provider,model:access.model,...(live?{requests:1,retries:0}:{})})
  check(uuid(b.token)&&uuid(b.operation),'Thiếu ID yêu cầu.')
  check(!s.proposal,'Xử lý bản sửa trước khi tạo tiếp.')
- check(!one('SELECT id FROM usage_logs WHERE id=?',b.token),'Yêu cầu trùng.',409)
+ check(!await one('SELECT id FROM usage_logs WHERE id=?',b.token),'Yêu cầu trùng.',409)
  const session=cfg.provider==='mock'?null:sessionFor('text',client)
  if(cfg.provider!=='mock'){
   check(session?.info.ready&&b.confirm===true,'Live chưa bật hoặc đã ngắt. Hãy kiểm tra kết nối.')
   check(b.expectedModel===cfg.model&&b.expectedProvider===cfg.provider,'Model đã thay đổi. Xác nhận lại.')
  }
  if(b.expectedProvider)check(b.expectedProvider===cfg.provider,'Chế độ đã thay đổi. Tải lại trang.')
- const rows=log(p.id)
+ const rows=await log(p.id)
  check(!rows.some(r=>r.status==='GENERATING'),'Đang tạo nội dung.',409)
  check(!rows.some(r=>r.status==='UNKNOWN'&&r.provider!=='mock'&&r.step===b.step),'Tác vụ chưa rõ kết quả. Đối soát trước.')
  check(rows.filter(r=>r.operation===b.operation).length<cfg.requests,'Đã hết lượt của thao tác.')
@@ -212,17 +213,17 @@ function reserve(b,client){
  const hold=Math.max(cfg.reserve,estimate??0)
  check(spent(rows)+hold<=cfg.budget+1e-10,'Vượt ngân sách đã đặt.')
  const meta={hold,price,provider:cfg.provider,model:cfg.model,prompt:t.name,promptVersion:t.version,config:cfg,brief:s.brief,selected:s.selected,task:ctx.task}
- run(`INSERT INTO usage_logs(id,project,rev,operation,step,provider,model,status,estimate,created,meta)
+ await run(`INSERT INTO usage_logs(id,project,rev,operation,step,provider,model,status,estimate,created,meta)
  VALUES(?,?,?,?,?,?,?,'GENERATING',?,?,?)`,b.token,p.id,p.rev,b.operation,b.step,cfg.provider,cfg.model,estimate,now(),json(meta))
  return {p,s,ctx,t,meta,cfg,session}
 }
 const metric=x=>Number.isFinite(x)&&x>=0?x:null
 async function generate(b,client){
- const {p,s,ctx,t,meta,cfg,session}=tx(()=>reserve(b,client)),started=Date.now()
+ const {p,s,ctx,t,meta,cfg,session}=await tx(async ()=>await reserve(b,client)),started=Date.now()
  const task=startRequest(b.id,client,b.token,cfg.timeout)
  let usage={}
- function finish(status,rev){
-  run(`UPDATE usage_logs SET status=?,rev=?,input_tokens=?,output_tokens=?,total_tokens=?,cost=?,elapsed_ms=? WHERE id=?`,
+ async function finish(status,rev){
+  await run(`UPDATE usage_logs SET status=?,rev=?,input_tokens=?,output_tokens=?,total_tokens=?,cost=?,elapsed_ms=? WHERE id=?`,
    status,rev,metric(usage.prompt_tokens),metric(usage.completion_tokens),metric(usage.total_tokens),metric(usage.cost),Date.now()-started,b.token)
  }
  try{
@@ -232,12 +233,12 @@ async function generate(b,client){
   signal.throwIfAborted()
   const output=schema(schemas[t.output],JSON.parse(result.content))
   integrate(s,b.step,output,ctx)
-  return tx(()=>{
-   current(b)
+  return await tx(async ()=>{
+   await current(b)
    s.origins={...s.origins,[b.step]:{provider:cfg.provider,model:cfg.model,request:b.token}}
-   const v=record(p,s,b.step,{...meta,request:b.token})
-   finish('DONE',v.rev)
-   return view(read(p.id))
+   const v=await record(p,s,b.step,{...meta,request:b.token})
+   await finish('DONE',v.rev)
+   return await view(await read(p.id))
   })
  }catch(e){
   usage=cfg.provider==='mock'?{...usage,cost:0}:e.usage||usage
@@ -248,14 +249,14 @@ async function generate(b,client){
     session.info.ready=false;session.info.state=e.state;session.info.error=e.access.reason;session.key=''
    }
   }
-  finish(e.unknown||!(e instanceof PublicError||e instanceof SyntaxError)?'UNKNOWN':'FAILED',p.rev)
+  await finish(e.unknown||!(e instanceof PublicError||e instanceof SyntaxError)?'UNKNOWN':'FAILED',p.rev)
   throw e instanceof PublicError?e:new PublicError('Phản hồi lỗi hoặc không đủ JSON. Đã giữ phiên bản trước.',422)
  }finally{task.close()}
 }
 async function action(b,client){
- if(b.op==='get')return view(read(b.id))
- if(b.op!=='generate')return tx(()=>local(b))
- const cfg=read(b.id).studio?.config
+ if(b.op==='get')return await view(await read(b.id))
+ if(b.op!=='generate')return await tx(async ()=>await local(b))
+ const cfg=(await read(b.id)).studio?.config
  const max=inspect(client,'text').state==='MOCK'&&cfg?.provider==='mock'?cfg.retries:0
  for(let i=0;;i++){
   try{return await generate(b,client)}
@@ -269,7 +270,7 @@ async function action(b,client){
 export async function studio(b,client,key){
  if(b.op==='cancel')return cancel(b.id,client,b.token)
  if(['activate','connect','mock','disconnect'].includes(b.op)){
-  const p=current(b)
+  const p=await current(b)
   if(b.op==='connect')await manage({...b,op:'test',group:'text',mode:'cloud'},key,client)
   if(b.op==='disconnect')await manage({op:'disconnect',group:'text'},null,client)
   if(b.op==='mock')await manage({op:'save',group:'text',mode:'mock',provider:'mock'},null,client)
@@ -277,12 +278,12 @@ export async function studio(b,client,key){
    const a=inspect(client,'text')
    check(b.op==='mock'||a.state==='READY'&&b.confirm===true&&a.model===b.model&&a.provider===b.provider,'Kiểm tra kết nối trước khi bật Live.')
    const next={...(p.studio?.config||defaults),provider:a.provider,model:a.model,requests:1,retries:0}
-   tx(()=>local({...b,op:'save',config:next}))
+   await tx(async ()=>await local({...b,op:'save',config:next}))
   }
   return studio({op:'get',id:p.id},client)
  }
  const result=await action(b,client)
- result.offline=process.env.KH_TEXT_LIVE!=='1'
+ result.offline=!environment.live
  result.access=inspect(client,'text')
  const session=sessionFor('text',client)
  result.connection={ready:false,...session?.info,active:result.access.state==='READY'&&result.studio.config.provider===result.access.provider&&result.studio.config.model===result.access.model}

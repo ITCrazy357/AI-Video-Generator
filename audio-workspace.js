@@ -54,7 +54,7 @@ export class AudioWorkspace {
   this.toggle.setAttribute('aria-expanded',String(value))
   if(value){
    this.draw()
-   if(!this.cap)this.api('capabilities').then(c=>{this.cap=c;if(!this.host.hidden&&this.tab==='voice'&&!document.activeElement?.matches('#audioWorkspace input,#audioWorkspace textarea,#audioWorkspace select'))this.draw()})
+   if(!this.cap)this.api('capabilities').then(c=>{this.cap=c;if(!this.capture&&!this.host.hidden&&this.tab==='voice'&&!document.activeElement?.matches('#audioWorkspace input,#audioWorkspace textarea,#audioWorkspace select'))this.draw()})
     .catch(e=>this.hooks.notice(e.message))
   }else {this.captureStop();this.stopAudition();this.host.replaceChildren()}
  }

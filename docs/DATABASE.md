@@ -223,3 +223,9 @@ timeline_versions lưu JSON gzip, revision và tên. Media ID trong clip đượ
 ## Mở rộng tương thích Phase 09
 Schema SQLite tiếp tục là 7. `timeline_versions.doc` lưu gzip JSON có tùy chọn `fpsRatio`, `master`, `subtitle`, `voiceCues`, track `language/mixer` và clip `mix/cue/cueStamp`. Bản cũ thiếu các trường dùng giá trị mặc định. Take chứa media ID, nguồn, dấu văn bản, trạng thái duyệt, khóa và khoảng trim. `timeline_media.doc` bổ sung checksum nguồn, đường dẫn tệp gốc và thông số WAV làm việc. `timeline_renders` giữ cùng state machine và bổ sung metadata tệp nhóm/độ lớn trong result. Tệp nhị phân nằm dưới thư mục dự án.
 
+
+
+
+## Nền PostgreSQL Phase 09.1
+
+SQLite tiếp tục schema 7. PostgreSQL ánh xạ toàn bộ 25 bảng, kiểm migration bằng checksum và thêm FK `projects.owner_user_id` nullable. Các tệp dự án và dữ liệu lịch sử giữ dạng tương thích. [Chi tiết PostgreSQL](POSTGRESQL_SETUP.md) · [Cách chuyển dữ liệu](DATABASE_MIGRATION.md)

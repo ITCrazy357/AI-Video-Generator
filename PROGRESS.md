@@ -1,3 +1,13 @@
+# Phase 09.1 · Production Readiness và Database Migration · 15/12/2026
+
+- Rà kiến trúc Windows, SQL, browser storage, workers, khóa AI, media và quyền truy cập. Giữ giao diện và SQLite schema 7. Production chỉ mở health/readiness trước khi có xác thực và luồng B2 bền vững. [Audit](docs/PRODUCTION_READINESS.md)
+- Dùng Node HTTP với lớp database bất đồng bộ. Có profile development/test/production, Docker Linux, FFmpeg, cấu hình PostgreSQL TLS và ownership nullable. Không tạo tài khoản hoặc gán bản ghi cũ. [Cấu hình](docs/ENVIRONMENT_SETUP.md) · [PostgreSQL](docs/POSTGRESQL_SETUP.md)
+- PostgreSQL 17 chạy trong Docker riêng. Dry run và migration từ bản sao SQLite hiện tại đối chiếu 25 bảng và 254 dòng theo checksum. Chạy lại trả verified-existing. pg_dump và pg_restore sang database thử mới cho cùng checksum. Kiểm thử cưỡng bức lỗi giữa lô đã rollback. [Migration](docs/DATABASE_MIGRATION.md) · [Đối chiếu nhập](output/phase091/source-migration.json) · [Đối chiếu khôi phục](output/phase091/postgres-restore.json)
+- Tích hợp SQLite/PostgreSQL kiểm xung đột revision, backup/restore media, hủy ngoại lệ trong transaction và phục hồi lease của job WAV 5 phút sau restart. [Kết quả tích hợp](output/phase091/integration.json)
+- Docker 512 MiB và 0,1 CPU. 100 lượt readiness với 5 luồng kiểm thử đo p95 99,7 ms. PostgreSQL thương lượng TLS 1.3, và kiểm thử từ chối hostname sai. FFmpeg Linux mã hóa 288 frame ở 320×180 thành 12 giây trong 32,8 giây, đỉnh bộ nhớ container khoảng 88,8 MiB. Số liệu đo local, không đại diện cho tải nhiều người dùng. [Probe](output/phase091/docker-probe.json) · [FFmpeg](output/phase091/docker-ffmpeg.json)
+- Hồi quy SQLite đạt 16/16 bộ Phase 01–09. Hai bộ Phase 09 cũng đạt khi chạy riêng trên mã sửa lỗi. Đã sửa phản hồi danh sách giọng đến muộn làm gián đoạn micro và bỏ lượt phân tích loudness khi timeline hoàn toàn im lặng. PostgreSQL 17 đạt Phase 06, 07, 08, 09 và bài tích hợp 09.1. FFmpeg Linux ghi phụ đề tiếng Việt làm thay đổi khung hình ở mốc thử. [Tổng hợp kiểm thử](output/phase091/verification.json) · [Audit theo tệp](output/phase091/source-audit.json)
+- Chưa gọi Neon, B2 hoặc AI thật. Live tắt. Không push, không deploy Render. [Kế hoạch triển khai](docs/DEPLOYMENT_PLAN.md)
+
 # Phase 09 · Âm thanh, lồng tiếng và phụ đề · 14/12/2026
 
 - Checkpoint [source, SQLite và media](data/backups/pre-phase09-2157a705/manifest.json) tạo trước sửa. Đã giải nén bản sao thử, đối chiếu dữ liệu 25 bảng, integrity, khóa ngoại và SHA-256 của bản xuất Timeline cũ. Schema SQLite tiếp tục là 7.

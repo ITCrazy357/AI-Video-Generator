@@ -3,7 +3,7 @@ import {pipeline} from 'node:stream/promises'
 import {Transform} from 'node:stream'
 import {spawn} from 'node:child_process'
 import {createHash,randomUUID} from 'node:crypto'
-import {ff,home,hasFF} from './config.mjs'
+import {config,ff,home,hasFF} from './config.mjs'
 import {check} from './errors.mjs'
 import {local,mkdir} from './storage.mjs'
 
@@ -59,7 +59,7 @@ export function ffmpeg(args,{signal,onFrame,timeout=600000}={}){
   proc.once('close',code=>{
    clearTimeout(timer);signal?.removeEventListener('abort',abort)
    if(code!==0||exitReason){
-    if(process.env.KH_VIDEO_DEBUG==='1')console.error(log.slice(-3000))
+    if(config.videoDebug)console.error(log.slice(-3000))
     reject(Error(exitReason||'FFmpeg không giải mã hoặc xử lý được tệp.'))
    }
    else resolve({log,frames})

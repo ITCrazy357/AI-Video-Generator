@@ -5,11 +5,11 @@ import {check} from './errors.mjs'
 import {currentTag} from './quality-analysis.mjs'
 
 const pathFormat=/^storage\/[a-f0-9-]{36}\/quality\/evidence\/[a-f0-9-]{36}\/\d+\.jpg$/
-export function packQuality(project,folder){
- const runs=all('SELECT * FROM quality_runs WHERE project=?',project)
- const items=all('SELECT * FROM quality_items WHERE project=?',project)
- const issues=all('SELECT i.* FROM quality_issues i JOIN quality_items q ON i.item=q.id WHERE q.project=?',project)
- const presets=all('SELECT * FROM quality_presets WHERE project=?',project)
+export async function packQuality(project,folder){
+ const runs=await all('SELECT * FROM quality_runs WHERE project=?',project)
+ const items=await all('SELECT * FROM quality_items WHERE project=?',project)
+ const issues=await all('SELECT i.* FROM quality_issues i JOIN quality_items q ON i.item=q.id WHERE q.project=?',project)
+ const presets=await all('SELECT * FROM quality_presets WHERE project=?',project)
  const evidence=[...new Map(issues.filter(i=>i.evidence).map(i=>{const ev=JSON.parse(i.evidence);return [ev.file,ev]})).values()]
  const files=evidence.map((ev,i)=>{
   const {file,sha}=ev,name='quality-'+i+'.jpg'
@@ -28,7 +28,7 @@ export function verifyQuality(bundle,folder,project){
  }
  return bundle.files.length
 }
-export function restoreQuality(bundle,project,folder,production){
+export async function restoreQuality(bundle,project,folder,production){
  if(!bundle)return
  const map=new Map(),fileMap=new Map(),presets=new Map()
  for(const row of [...bundle.runs,...bundle.items,...bundle.issues])map.set(row.id,uid())
@@ -45,7 +45,7 @@ export function restoreQuality(bundle,project,folder,production){
  }
  for(const r of bundle.runs){
   presets.set(r.id,JSON.parse(r.preset))
-  run('INSERT INTO quality_runs VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',map.get(r.id),project,r.board,r.version,ids.get(r.batch)||null,r.scope,uid(),r.request_hash,r.preset,'ARCHIVED',r.priority,r.created)
+  await run('INSERT INTO quality_runs VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',map.get(r.id),project,r.board,r.version,ids.get(r.batch)||null,r.scope,uid(),r.request_hash,r.preset,'ARCHIVED',r.priority,r.created)
  }
  for(const r of bundle.items){
   const t=JSON.parse(r.target),report=JSON.parse(r.report)
@@ -56,9 +56,9 @@ export function restoreQuality(bundle,project,folder,production){
   if(report){
    const settings=presets.get(r.run).settings
    if(report.cacheFrom)report.cacheFrom=map.get(report.cacheFrom)||null
-   if(t.take&&settings.checks.includes('continuity'))report.tag=currentTag(t,project)
+   if(t.take&&settings.checks.includes('continuity'))report.tag=await currentTag(t,project)
   }
-  run(`INSERT INTO quality_items(id,project,run,position,target,state,updated,attempts,progress,report,error,duration_ms,approval,review)
+  await run(`INSERT INTO quality_items(id,project,run,position,target,state,updated,attempts,progress,report,error,duration_ms,approval,review)
    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,map.get(r.id),project,map.get(r.run),r.position,JSON.stringify(t),
    ['RUNNING','PENDING','CANCEL_REQUESTED'].includes(r.state)?'CANCELLED':r.state,r.updated,r.attempts,r.progress,report&&JSON.stringify(report),r.error,r.duration_ms,keep?r.approval:'NEEDS_REVIEW',r.review)
  }
@@ -70,7 +70,7 @@ export function restoreQuality(bundle,project,folder,production){
   }
   if(issue.type==='EXACT_DUPLICATE')issue.actual=map.get(issue.actual)||null
   if(issue.type==='NEAR_DUPLICATE'&&issue.actual?.item)issue.actual.item=map.get(issue.actual.item)||null
-  run('INSERT INTO quality_issues VALUES(?,?,?,?,?,?,?,?)',map.get(r.id),map.get(r.item),JSON.stringify(issue),r.status,r.notes,r.intent,r.updated,ev?.file?JSON.stringify(ev):null)
+  await run('INSERT INTO quality_issues VALUES(?,?,?,?,?,?,?,?)',map.get(r.id),map.get(r.item),JSON.stringify(issue),r.status,r.notes,r.intent,r.updated,ev?.file?JSON.stringify(ev):null)
  }
- for(const r of bundle.presets)run('INSERT INTO quality_presets VALUES(?,?,?,?)',project,r.name,r.settings,r.active)
+ for(const r of bundle.presets)await run('INSERT INTO quality_presets VALUES(?,?,?,?)',project,r.name,r.settings,r.active)
 }

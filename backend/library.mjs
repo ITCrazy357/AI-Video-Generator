@@ -6,10 +6,10 @@ import {text} from './validators.mjs'
 import {blank,kinds,views,related,find,same} from '../creative.mjs'
 
 const uuid=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x)
-export function load(id){
- const p=read(id)
- const rows=all('SELECT seq,doc,created,changed FROM library_versions WHERE project=? ORDER BY seq',id)
- const scripts=all("SELECT rev,json_extract(doc,'$.studio.script') body FROM scripts WHERE project=? AND json_extract(doc,'$.studio.status')='APPROVED' ORDER BY rev DESC",id)
+export async function load(id){
+ const p=await read(id)
+ const rows=await all('SELECT seq,doc,created,changed FROM library_versions WHERE project=? ORDER BY seq',id)
+ const scripts=(await all("SELECT rev,json_extract(doc,'$.studio.script') body FROM scripts WHERE project=? AND json_extract(doc,'$.studio.status')='APPROVED' ORDER BY rev DESC",id))
  .filter(r=>r.body).map(r=>({rev:r.rev,script:JSON.parse(r.body)}))
  const history={}
  let items=[]
@@ -21,7 +21,7 @@ export function load(id){
   if(i<0)items.push(a);else items[i]=a
  }
  return {id,title:p.title,rev:p.rev,seq:rows.at(-1)?.seq||0,scripts,items,history,
-  images:images(id).map(r=>({...r,id:r.image,ok:validImage(r)}))}
+  images:(await images(id)).map(r=>({...r,id:r.image,ok:validImage(r)}))}
 }
 function fields(obj,data,a){
  check(obj&&Object.getPrototypeOf(obj)===Object.prototype&&Object.keys(obj).length<=150)
@@ -58,16 +58,16 @@ function validate(a,old,data){
  }
  for(const p of a.prompts)check(text(p.text).trim()&&Array.isArray(p.sources))
 }
-export function library(b){
- if(b.op==='get')return load(b.id)
+export async function library(b){
+ if(b.op==='get')return await load(b.id)
  const photo=b.op==='upload'?decode(b.file):null
- return tx(()=>{
-  current(b)
-  const data=load(b.id)
+ return await tx(async ()=>{
+  await current(b)
+  const data=await load(b.id)
   check(b.seq===data.seq,conflict,409)
   if(b.op==='reuse'){
    check(uuid(b.from)&&b.from!==b.id&&uuid(b.profile))
-   const other=load(b.from),src=find(other.items,b.profile)
+   const other=await load(b.from),src=find(other.items,b.profile)
    check(src&&!src.archived&&src.version===b.version,'Hồ sơ nguồn đã thay đổi.',409)
    const a=blank(src.type,src.name)
    a.fields=Object.fromEntries(Object.entries(src.fields).filter(([k])=>!Object.hasOwn(related,k)))
@@ -80,9 +80,9 @@ export function library(b){
     a.refs.push({...r,id:image})
     return {...img,image,seq:data.seq+1}
    })
-   run('INSERT INTO library_versions VALUES(?,?,?,?,?)',b.id,data.seq+1,now(),a.id,JSON.stringify(a))
-   for(const img of copies)writeImage(b.id,img,img.path)
-   return load(b.id)
+   await run('INSERT INTO library_versions VALUES(?,?,?,?,?)',b.id,data.seq+1,now(),a.id,JSON.stringify(a))
+   for(const img of copies)await writeImage(b.id,img,img.path)
+   return await load(b.id)
   }
   check(['save','upload'].includes(b.op))
   const a=b.item,old=find(data.items,a?.id)
@@ -99,13 +99,13 @@ export function library(b){
    data.images.push({id:ref.id})
   }
   validate(a,old,data)
-  const record=x=>{
+  const record=async x=>{
    x.version=(x.version||0)+1
-   run('INSERT INTO library_versions VALUES(?,?,?,?,?)',b.id,++data.seq,now(),x.id,JSON.stringify(x))
+   await run('INSERT INTO library_versions VALUES(?,?,?,?,?)',b.id,++data.seq,now(),x.id,JSON.stringify(x))
   }
-  if(a.primary)for(const x of data.items)if(x.primary&&x.id!==a.id){x.primary=false;record(x)}
-  record(a)
-  if(photo)writeImage(b.id,{...photo,seq:data.seq})
-  return load(b.id)
+  if(a.primary)for(const x of data.items)if(x.primary&&x.id!==a.id){x.primary=false;await record(x)}
+  await record(a)
+  if(photo)await writeImage(b.id,{...photo,seq:data.seq})
+  return await load(b.id)
  })
 }

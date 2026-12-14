@@ -12,11 +12,11 @@ const samples=[
  ['Vòng nước',[],['Mặt hồ','Tầng mây'],'Watercolor','Giọt nước',['Nước bốc hơi dưới ánh nắng.','Hơi nước ngưng tụ thành giọt nhỏ.']]
 ]
 const empty=schema=>Object.fromEntries(Object.keys(schema.properties).map(k=>[k,'']))
-export function sample({index}){
+export async function sample({index}){
  check(Number.isInteger(index)&&samples[index])
- return tx(()=>{
+ return await tx(async ()=>{
   const [title,characters,places,style,prop,actions]=samples[index]
-  const p=create({title:'Mẫu • '+title,style,ratio:'16:9',secs:4,count:places.length,audio:false,shots:[]})
+  const p=await create({title:'Mẫu • '+title,style,ratio:'16:9',secs:4,count:places.length,audio:false,shots:[]})
   const s=initial(p)
   Object.assign(s.brief,{duration:places.length*6,characters:characters.length})
   s.script=screenplay({...empty(schemas.Screenplay),title,characters,locations:[...new Set(places)],totalDuration:s.brief.duration,
@@ -27,7 +27,7 @@ export function sample({index}){
     dialogue:[],narration:{text:index===4?actions[i]:''},soundEffects:[]
    }))},s.brief)
   s.status='APPROVED';s.meta={reason:'Mẫu cục bộ',created:now(),parent:1}
-  const {rev}=commit(p.id,{...p,studio:s})
+  const {rev}=await commit(p.id,{...p,studio:s})
   const items=analyze({rev,script:s.script})
   const obj=blank('prop',prop,rev);obj.fields['Trạng thái']='Nguyên vẹn'
   obj.links=s.script.scenes.map(x=>context(rev,x))
@@ -38,7 +38,7 @@ export function sample({index}){
    Object.assign(a.fields,{'Loại chủ thể':index===2?'Động vật':'Người','Trang phục':c.id,'Màu chính':'#1b4652','Màu phụ':'#f6cb88','Dấu hiệu':'Khăn len đỏ gạch'})
    a.locks=['Màu chính'];items.push(c)
   }
-  items.forEach((a,i)=>run('INSERT INTO library_versions VALUES(?,?,?,?,?)',p.id,i+1,now(),a.id,JSON.stringify({...a,version:1})))
+  for(const [i,a] of items.entries())await run('INSERT INTO library_versions VALUES(?,?,?,?,?)',p.id,i+1,now(),a.id,JSON.stringify({...a,version:1}))
   return {id:p.id}
  })
 }

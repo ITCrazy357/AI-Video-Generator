@@ -12,23 +12,23 @@ import {signalProject} from './project-events.mjs'
 
 const pack=d=>gzipSync(JSON.stringify(d))
 export const unpack=data=>JSON.parse(gunzipSync(data))
-export const sequenceRow=(project,id)=>one('SELECT * FROM timeline_sequences WHERE project=? AND id=?',project,id)
-export function getVersion(project,sequence,revision){
- const row=one('SELECT * FROM timeline_versions WHERE project=? AND sequence=? AND (? IS NULL OR revision=?) ORDER BY revision DESC LIMIT 1',project,sequence,revision??null,revision??null)
+export const sequenceRow=async (project,id)=>await one('SELECT * FROM timeline_sequences WHERE project=? AND id=?',project,id)
+export async function getVersion(project,sequence,revision){
+ const row=await one('SELECT * FROM timeline_versions WHERE project=? AND sequence=? AND (CAST(? AS BIGINT) IS NULL OR revision=?) ORDER BY revision DESC LIMIT 1',project,sequence,revision??null,revision??null)
  return row&&{revision:row.revision,created:row.created,doc:unpack(row.doc)}
 }
-export function listing(project){
- return all(`SELECT s.*,v.title FROM timeline_sequences s JOIN timeline_versions v ON v.project=s.project AND v.sequence=s.id AND v.revision=s.revision
+export async function listing(project){
+ return await all(`SELECT s.*,v.title FROM timeline_sequences s JOIN timeline_versions v ON v.project=s.project AND v.sequence=s.id AND v.revision=s.revision
  WHERE s.project=? ORDER BY s.updated DESC`,project)
 }
 export function checked(doc){
  try{return validate(doc)}catch(e){throw new PublicError(e.message)}
 }
-export function collectSources(project,doc,strict=true){
+export async function collectSources(project,doc,strict=true){
  const ids=new Map()
  for(const track of doc.tracks)for(const c of track.clips){
   if(!c.source)continue
-  if(!ids.has(c.source))ids.set(c.source,getSource(project,c.source))
+  if(!ids.has(c.source))ids.set(c.source,await getSource(project,c.source))
   const r=ids.get(c.source)
   check(r,'Nguồn media không thuộc dự án.',404)
   if(!strict)continue
@@ -41,13 +41,13 @@ export function collectSources(project,doc,strict=true){
  }
  return ids
 }
-const insertVersion=(id,sequence,rev,doc,date)=>run('INSERT INTO timeline_versions VALUES(?,?,?,?,?,?)',id,sequence,rev,date,doc.title,pack(doc))
-const activeProject=id=>one("SELECT 1 FROM projects WHERE id=? AND status='ACTIVE'",id)
+const insertVersion=async (id,sequence,rev,doc,date)=>await run('INSERT INTO timeline_versions VALUES(?,?,?,?,?,?)',id,sequence,rev,date,doc.title,pack(doc))
+const activeProject=async id=>await one("SELECT 1 FROM projects WHERE id=? AND status='ACTIVE'",id)
 export async function newSequence(b){
  let doc=defaults(b.title||'Bản dựng mới')
  let sourceBoard=null,sourceVersion=null
  if(b.board){
-  const storyboard=getBoard(b.id,b.board,b.version)
+  const storyboard=await getBoard(b.id,b.board,b.version)
   check(storyboard&&['APPROVED','READY_FOR_GENERATION'].includes(storyboard.status),'Chọn bản storyboard đã duyệt.')
   const args={id:b.id,board:b.board,version:storyboard.version}
   const assembly=await production({...args,op:'assembly'})
@@ -64,12 +64,12 @@ export async function newSequence(b){
   }
   sourceBoard=b.board;sourceVersion=storyboard.version
  }
- checked(doc);collectSources(b.id,doc)
+ checked(doc);await collectSources(b.id,doc)
  const id=crypto.randomUUID(),date=now()
- tx(()=>{
-  check(activeProject(b.id),'Dự án chưa hoạt động.')
-  run('INSERT INTO timeline_sequences VALUES(?,?,?,?,?,?,1)',id,b.id,sourceBoard,sourceVersion,date,date)
-  insertVersion(b.id,id,1,doc,date)
+ await tx(async ()=>{
+  check(await activeProject(b.id),'Dự án chưa hoạt động.')
+  await run('INSERT INTO timeline_sequences VALUES(?,?,?,?,?,?,1)',id,b.id,sourceBoard,sourceVersion,date,date)
+  await insertVersion(b.id,id,1,doc,date)
  })
  signalProject(b.id)
  return {id,revision:1,doc}
@@ -91,17 +91,17 @@ export function sealSequence(raw){
  check(!/sk-[\w-]{6,}/i.test(JSON.stringify(doc)),'Timeline chứa dữ liệu giống khóa.')
  return doc
 }
-export function saveSequence(b){
+export async function saveSequence(b){
  check(isId(b.sequence)&&Number.isInteger(b.revision)&&b.revision>0)
  const doc=sealSequence(b.doc)
- const date=now(),rev=tx(()=>{
-  check(activeProject(b.id),'Dự án chưa hoạt động.')
-  const row=sequenceRow(b.id,b.sequence)
+ const date=now(),rev=await tx(async ()=>{
+  check(await activeProject(b.id),'Dự án chưa hoạt động.')
+  const row=await sequenceRow(b.id,b.sequence)
   check(row,'Timeline không thuộc dự án.',404)
   check(row.revision===b.revision,'Timeline đã thay đổi ở tab khác. Tải JSON bản nháp hoặc mở phiên bản mới.',409)
-  collectSources(b.id,doc)
-  for(const cue of doc.voiceCues||[])for(const take of cue.takes)check(getSource(b.id,take.media)?.kind==='audio','Take thoại không thuộc dự án.',404)
-  const before=getVersion(b.id,b.sequence,row.revision).doc
+  await collectSources(b.id,doc)
+  for(const cue of doc.voiceCues||[])for(const take of cue.takes)check((await getSource(b.id,take.media))?.kind==='audio','Take thoại không thuộc dự án.',404)
+  const before=(await getVersion(b.id,b.sequence,row.revision)).doc
   for(const old of before.voiceCues||[]){
    const locked=old.takes.filter(t=>t.locked)
    if(!locked.length)continue
@@ -118,8 +118,8 @@ export function saveSequence(b){
    check(next&&JSON.stringify(next.clips)===JSON.stringify(t.clips),'Mở khóa và lưu track trước khi chỉnh clip.')
   }
   if(JSON.stringify(before)===JSON.stringify(doc))return row.revision
-  insertVersion(b.id,b.sequence,row.revision+1,doc,date)
-  run('UPDATE timeline_sequences SET revision=?,updated=? WHERE project=? AND id=?',row.revision+1,date,b.id,b.sequence)
+  await insertVersion(b.id,b.sequence,row.revision+1,doc,date)
+  await run('UPDATE timeline_sequences SET revision=?,updated=? WHERE project=? AND id=?',row.revision+1,date,b.id,b.sequence)
   return row.revision+1
  })
  signalProject(b.id)
@@ -138,16 +138,16 @@ export async function timelineQuality(project,row,doc){
  }
  return result
 }
-export function sources(project,row){
- const library=listSources(project,row?.board,row?.board_version)
+export async function sources(project,row){
+ const library=await listSources(project,row?.board,row?.board_version)
  if(!row?.board)return library
- const doc=getBoard(project,row.board,row.board_version)
+ const doc=await getBoard(project,row.board,row.board_version)
  const shots=new Map(doc?.shots.map((shot,i)=>[shot.id,[shot.title,i+1]])||[])
  return library.map(r=>{
   const s=shots.get(r.shot)
   return s?{...r,label:String(s[1]).padStart(3,'0')+' · '+s[0]+(r.selected?' · Take chính':' · '+r.id.slice(0,6))}:r
  })
 }
-export function history(project,sequence){
- return all('SELECT revision,created,title FROM timeline_versions WHERE project=? AND sequence=? ORDER BY revision DESC LIMIT 100',project,sequence)
+export async function history(project,sequence){
+ return await all('SELECT revision,created,title FROM timeline_versions WHERE project=? AND sequence=? ORDER BY revision DESC LIMIT 100',project,sequence)
 }

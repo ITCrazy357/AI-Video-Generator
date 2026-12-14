@@ -19,11 +19,11 @@ export function isVideoUpload(req){
  try{name=decodeURIComponent(req.headers['x-file-name']||'')}catch{}
  return videoExtensions.includes(name.split('.').at(-1).toLowerCase())
 }
-export const listSources=(project,board,version)=>{
- const takes=all(`SELECT id,board,version,shot,doc,selected FROM video_versions WHERE project=? AND archived=0
+export const listSources=async (project,board,version)=>{
+ const takes=await all(`SELECT id,board,version,shot,doc,selected FROM video_versions WHERE project=? AND archived=0
  ORDER BY selected DESC,created DESC LIMIT 1000`,project)
- const imports=all('SELECT id,name,file,meta FROM video_imports WHERE project=? ORDER BY created DESC LIMIT 500',project)
- const media=all('SELECT id,name,kind,file,doc FROM timeline_media WHERE project=? ORDER BY created DESC LIMIT 500',project)
+ const imports=await all('SELECT id,name,file,meta FROM video_imports WHERE project=? ORDER BY created DESC LIMIT 500',project)
+ const media=await all('SELECT id,name,kind,file,doc FROM timeline_media WHERE project=? ORDER BY created DESC LIMIT 500',project)
  const takeCard=row=>{
   const t=JSON.parse(row.doc)
   return {id:row.id,origin:'take',kind:'video',board:row.board,version:row.version,shot:row.shot,selected:!!row.selected,
@@ -33,17 +33,17 @@ export const listSources=(project,board,version)=>{
   ...imports.map(r=>({id:r.id,kind:'video',origin:'import',label:r.name,path:r.file,...JSON.parse(r.meta)})),
   ...media.map(r=>({id:r.id,kind:r.kind,origin:'timeline',label:r.name,path:r.file,...JSON.parse(r.doc)}))]
 }
-export function getSource(project,id){
+export async function getSource(project,id){
  if(!uuid(id))return null
- const r=one('SELECT * FROM video_versions WHERE project=? AND id=?',project,id)
+ const r=await one('SELECT * FROM video_versions WHERE project=? AND id=?',project,id)
  if(r){
   const d=JSON.parse(r.doc)
   return {id,origin:'take',kind:'video',shot:r.shot,board:r.board,version:r.version,selected:!!r.selected,archived:!!r.archived,
    label:'Take '+id.slice(0,8),path:d.trimmed,thumb:d.thumbnail,...d.processed}
  }
- const imported=one('SELECT * FROM video_imports WHERE project=? AND id=?',project,id)
+ const imported=await one('SELECT * FROM video_imports WHERE project=? AND id=?',project,id)
  if(imported)return {id,origin:'import',kind:'video',label:imported.name,path:imported.file,...JSON.parse(imported.meta)}
- const own=one('SELECT * FROM timeline_media WHERE project=? AND id=?',project,id)
+ const own=await one('SELECT * FROM timeline_media WHERE project=? AND id=?',project,id)
  if(own)return {id,kind:own.kind,origin:'timeline',label:own.name,path:own.file,...JSON.parse(own.doc)}
  return null
 }
@@ -54,7 +54,7 @@ export const sourceFrames=(s,fps)=>{
  return Math.round(s.seconds*fps)
 }
 export async function receiveTimeline(id,req){
- check(read(id).status==='ACTIVE','Dự án chưa hoạt động.')
+ check((await read(id)).status==='ACTIVE','Dự án chưa hoạt động.')
  let name
  try{name=decodeURIComponent(req.headers['x-file-name']||'')}catch{throw new PublicError('Tên tệp không hợp lệ.')}
  check(name.length>0&&name.length<=250&&!/[\\/\x00-\x1f]/.test(name),'Tên tệp không hợp lệ.')
@@ -76,8 +76,8 @@ export async function receiveTimeline(id,req){
   check(isImage?dimensions:seconds>0,'Không đọc được hình hoặc âm thanh.')
   const meta={bytes:fs.statSync(local(file)).size,sha:await sha256(file),type:browserType,audio:!isImage,seconds:isImage?null:seconds,
    ...(dimensions?{width:+dimensions[1],height:+dimensions[2]}:{})}
-  check(read(id).status==='ACTIVE','Dự án đã đổi.')
-  run('INSERT INTO timeline_media VALUES(?,?,?,?,?,?,?)',key,id,isImage?'image':'audio',name,file,JSON.stringify(meta),now())
+  check((await read(id)).status==='ACTIVE','Dự án đã đổi.')
+  await run('INSERT INTO timeline_media VALUES(?,?,?,?,?,?,?)',key,id,isImage?'image':'audio',name,file,JSON.stringify(meta),now())
   return {id:key,kind:isImage?'image':'audio',label:name,path:file,...meta}
  }catch(e){
   fs.rmSync(local(file),{force:true});throw new PublicError(e.message||'Tệp không giải mã được.')

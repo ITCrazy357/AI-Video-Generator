@@ -46,7 +46,7 @@ export function fileStem(m,shot){
  return 'Scene_'+numbered(m.scenes.findIndex(s=>s.sceneId===shot.scene)+1)+'_Shot_'+numbered(m.shots.filter(x=>x.scene===shot.scene&&x.number<=shot.number).length)
 }
 export async function shotPackage(m,ids,configs){
- const references=all('SELECT r.image,r.mime,a.path FROM reference_images r JOIN assets a ON a.id=r.asset WHERE r.project=?',m.projectId)
+ const references=await all('SELECT r.image,r.mime,a.path FROM reference_images r JOIN assets a ON a.id=r.asset WHERE r.project=?',m.projectId)
  const map=new Map(references.map(x=>[x.image,x]))
  const shots=m.shots.filter(s=>!ids||ids.includes(s.id))
  check(shots.length>0&&shots.length<=150,'Chọn 1–150 shot cho mỗi gói.')

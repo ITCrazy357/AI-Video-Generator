@@ -78,3 +78,9 @@ timeline-model.mjs là engine frame dùng chung. Timeline HTML/JS/CSS dùng time
 ## Âm thanh và phụ đề Phase 09
 `audio-model.mjs` tạo kế hoạch mix chia sẻ giữa `timeline-preview.js` và `backend/audio-engine.mjs`. `subtitle-model.mjs` xử lý mốc SRT/VTT và cảnh báo. `backend/audio.mjs` xử lý điều phối, manifest và cue từ storyboard. `backend/audio-media.mjs` nhập, đo, trích luồng và waveform. `backend/audio-voice.mjs` gọi Windows Speech cục bộ hoặc sinh tín hiệu MOCK rõ nhãn. Cả WAV và MP4 chạy qua `backend/timeline-queue.mjs`. `audio-workspace.js` là bảng trong Timeline, dùng cùng snapshot, undo/redo và autosave.
 
+
+
+
+## Phase 09.1 · Lớp database và runtime
+
+`backend/database.mjs` định tuyến one/all/run/tx. `backend/db/sqlite.mjs` bọc SQLite và tuần tự hóa truy vấn ngoài transaction. `backend/db/postgres.mjs` bọc pg pool, cú pháp khác biệt và advisory locks. Các repository, controller và worker await thao tác dữ liệu. SSE phát thay đổi sau commit. Image Linux giữ frontend và phân quyền cục bộ hiện có trong profile test. Profile production khóa API/media/SSE trong giai đoạn chuẩn bị. [Cấu hình](ENVIRONMENT_SETUP.md) · [PostgreSQL](POSTGRESQL_SETUP.md)

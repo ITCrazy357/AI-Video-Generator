@@ -18,14 +18,14 @@ const uuidFor=value=>{
  const h=fingerprint(value)
  return h.slice(0,8)+'-'+h.slice(8,12)+'-4'+h.slice(13,16)+'-8'+h.slice(17,20)+'-'+h.slice(20,32)
 }
-function saved(b){
- const seq=sequenceRow(b.id,b.sequence)
- const old=seq&&getVersion(b.id,b.sequence,b.revision)
+async function saved(b){
+ const seq=await sequenceRow(b.id,b.sequence)
+ const old=seq&&await getVersion(b.id,b.sequence,b.revision)
  check(old,'Không tìm thấy phiên bản Timeline.',404)
  return {seq,...old}
 }
-function suggestions(id,seq,doc,lang){
- const board=seq.board&&getBoard(id,seq.board,seq.board_version)
+async function suggestions(id,seq,doc,lang){
+ const board=seq.board&&await getBoard(id,seq.board,seq.board_version)
  if(!board)return []
  const shots=new Map(board.shots.map(s=>[s.id,s]))
  return doc.tracks.filter(t=>t.kind==='video'&&!t.hidden).flatMap(t=>t.clips.flatMap(c=>{
@@ -48,8 +48,8 @@ function suggestions(id,seq,doc,lang){
 }
 async function manifest(b,snapshot,verify=false){
  const {revision,doc,seq}=snapshot
- const assets=collectSources(b.id,doc,false)
- for(const c of doc.voiceCues||[])for(const t of c.takes)if(!assets.has(t.media))assets.set(t.media,getSource(b.id,t.media))
+ const assets=await collectSources(b.id,doc,false)
+ for(const c of doc.voiceCues||[])for(const t of c.takes)if(!assets.has(t.media))assets.set(t.media,await getSource(b.id,t.media))
  const sources=await Promise.all([...assets].map(async ([id,a])=>{
   if(!a)return {id,missing:true}
   const missing=!available(a),intact=verify&&!missing?(await sha256(a.path))===a.sha:null
@@ -57,7 +57,7 @@ async function manifest(b,snapshot,verify=false){
   return {id,kind:a.kind,label:a.label,shot:a.shot??null,board:a.board??null,boardVersion:a.version??null,sha256:a.sha,path:a.path,original:a.original??null,originalSha:a.originalSha??null,
    originalSource:a.originalSource??null,origin:a.origin??null,samples48:a.audio?sourceSamples(a):null,missing,intact,originalIntact}
  }))
- const output=renders(b.id,b.sequence).filter(r=>r.revision===revision&&r.state==='COMPLETED').map(r=>({
+ const output=(await renders(b.id,b.sequence)).filter(r=>r.revision===revision&&r.state==='COMPLETED').map(r=>({
   id:r.id,request:r.request,file:r.file,metadata:r.result
  }))
  return {format:'khung-hinh-audio-v1',project:b.id,sequence:seq.id,revision,created:snapshot.created,fingerprint:fingerprint(doc),
@@ -66,19 +66,19 @@ async function manifest(b,snapshot,verify=false){
   handoff:{board:seq.board,version:seq.board_version,qc:await timelineQuality(b.id,seq,doc)}}
 }
 export async function audio(b,client){
- const project=read(b.id)
+ const project=await read(b.id)
  if(b.op==='capabilities')return {rate,voices:await localVoices(),filters:await audioCapabilities(),network:false,offline:true}
  if(b.op==='cloud')return cloudVoice(client,b.operation)
- if(b.op==='waveform')return waveform(b)
+ if(b.op==='waveform')return await waveform(b)
  if(b.op==='inspect')return inspectAudio(b)
  if(b.op==='extract'){
   check(project.status==='ACTIVE','Dự án chưa hoạt động.')
   return extractAudio(b)
  }
- const snapshot=saved(b)
+ const snapshot=await saved(b)
  if(b.op==='suggest'){
   const lang=typeof b.lang==='string'&&/^[a-zA-Z0-9-]{1,16}$/.test(b.lang)?b.lang:'vi'
-  return {cues:suggestions(b.id,snapshot.seq,snapshot.doc,lang)}
+  return {cues:await suggestions(b.id,snapshot.seq,snapshot.doc,lang)}
  }
  if(b.op==='manifest')return manifest(b,snapshot)
  if(b.op==='verify-manifest'){

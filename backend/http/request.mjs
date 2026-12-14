@@ -1,3 +1,4 @@
+import {config} from '../config.mjs'
 import {PublicError,check} from '../errors.mjs'
 
 export const session=req=>req.headers.cookie?.match(/(?:^|; *)kh31=([a-f0-9-]{36})(?:;|$)/)?.[1]
@@ -8,13 +9,15 @@ export function sendJSON(res,value,status=200){
  res.end(body)
 }
 export async function readJSON(req){
- let body=''
- req.setEncoding('utf8')
+ check(!req.headers['content-length']||Number(req.headers['content-length'])<=config.jsonLimit,'Dữ liệu quá dài.',413)
+ const chunks=[]
+ let bytes=0
  for await(const chunk of req){
-  body+=chunk
-  check(body.length<16000000,'Dữ liệu quá dài.')
+  bytes+=chunk.length
+  check(bytes<=config.jsonLimit,'Dữ liệu quá dài.',413)
+  chunks.push(chunk)
  }
- return JSON.parse(body)
+ return JSON.parse(Buffer.concat(chunks,bytes).toString('utf8'))
 }
 export function handleError(res,error){
  if(res.headersSent){res.destroy();return}

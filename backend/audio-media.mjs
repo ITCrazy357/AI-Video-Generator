@@ -19,7 +19,8 @@ const whitelist='wav,mp3,mov,aac,flac,ogg,matroska,webm,avi'
 const hot=new Map(),inspectCache=new Map()
 let active=0
 export async function audioSlot(fn){
- check(active<2&&workersBusy('video')+workersBusy('quality')+timelineBusy()+active<MAX_MEDIA_WORKERS,'Đang xử lý âm thanh. Thử lại sau.',429)
+ const used=await workersBusy('video')+await workersBusy('quality')+await timelineBusy()
+ check(active<2&&used+active<MAX_MEDIA_WORKERS,'Đang xử lý âm thanh. Thử lại sau.',429)
  active++
  try{return await fn()}finally{active--}
 }
@@ -28,14 +29,14 @@ export async function registerAudio(id,label,output,provenance,mediaId=randomUUI
  const info=wavInfo(output),doc={sha:await sha256(output),bytes:fs.statSync(local(output)).size,type:'audio/wav',audio:true,
   seconds:info.seconds,samples48:Math.round(info.seconds*rate),channels:info.channels,rate:info.rate,bitDepth:info.bitDepth,...provenance}
  check(info.samples>0,'Bản âm thanh trống.')
- check(read(id).status==='ACTIVE','Dự án chưa hoạt động.')
- run('INSERT INTO timeline_media VALUES(?,?,?,?,?,?,?)',mediaId,id,'audio',label,output,JSON.stringify(doc),now())
+ check((await read(id)).status==='ACTIVE','Dự án chưa hoạt động.')
+ await run('INSERT INTO timeline_media VALUES(?,?,?,?,?,?,?)',mediaId,id,'audio',label,output,JSON.stringify(doc),now())
  signalProject(id)
  return {id:mediaId,kind:'audio',label,path:output,...doc}
 }
 const audioLines=log=>[...log.split('Stream mapping:')[0].matchAll(/Stream #0:(\d+)[^\r\n]*?Audio: ([^\r\n]+)/g)].map(m=>({index:+m[1],info:m[2].trim()}))
 export async function receiveAudio(project,req){
- check(read(project).status==='ACTIVE','Dự án chưa hoạt động.')
+ check((await read(project)).status==='ACTIVE','Dự án chưa hoạt động.')
  let label
  try{label=decodeURIComponent(req.headers['x-file-name']||'')}catch{throw new PublicError('Tên tệp không hợp lệ.')}
  check(label&&label.length<=250&&!/[\\/\x00-\x1f]/.test(label),'Tên tệp không hợp lệ.')
@@ -67,7 +68,7 @@ export async function receiveAudio(project,req){
  })
 }
 export async function extractAudio(b){
- const source=getSource(b.id,b.source)
+ const source=await getSource(b.id,b.source)
  check(source?.kind==='video'&&source.audio&&available(source),'Video không có luồng âm thanh khả dụng.')
  const index=Number(b.stream||0)
  check(Number.isInteger(index)&&index>=0&&index<=15,'Luồng âm thanh không hợp lệ.')
@@ -116,8 +117,8 @@ function cache(map,key,fn,limit){
  if(map.size>limit)map.delete(map.keys().next().value)
  return promise
 }
-export function waveform(b){
- const a=getSource(b.id,b.source)
+export async function waveform(b){
+ const a=await getSource(b.id,b.source)
  check(a?.audio&&available(a),'Nguồn âm thanh không khả dụng.',404)
  const file=fs.statSync(local(a.path)),length=sourceSamples(a)/rate
  const start=Number(b.start??0),duration=Number(b.duration??Math.min(length,300)),bins=Number(b.bins??160)
@@ -126,7 +127,7 @@ export function waveform(b){
  return cache(hot,key,()=>audioSlot(async()=>({id:a.id,sha:a.sha,start,duration:window,values:await peaks(a,start,window,bins),sampleRate:8000})),192)
 }
 export async function inspectAudio(b){
- const a=getSource(b.id,b.source)
+ const a=await getSource(b.id,b.source)
  check(a?.audio&&available(a),'Nguồn âm thanh không khả dụng.',404)
  const file=fs.statSync(local(a.path)),key=[b.id,a.id,a.sha,file.mtimeMs,file.size].join(':')
  return cache(inspectCache,key,()=>audioSlot(async()=>{

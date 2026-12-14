@@ -1,6 +1,6 @@
 # Lộ trình Khung Hình
 
-Phase 01–09 đã triển khai lõi ngoại tuyến theo phạm vi từng giai đoạn. Các mốc từ Phase 10 là lộ trình theo thứ tự phụ thuộc. Mỗi mốc giữ luồng tự soạn và bộ kiểm thử cục bộ.
+Phase 01–09 đã triển khai lõi ngoại tuyến theo phạm vi từng giai đoạn. Phase 09.1 chuẩn bị hạ tầng cục bộ. Phase 09.2 và các mốc sau là lộ trình theo thứ tự phụ thuộc. Mỗi mốc giữ luồng tự soạn và bộ kiểm thử cục bộ.
 
 | Phase | Phạm vi | Tiêu chí hoàn thành |
 | --- | --- | --- |
@@ -16,6 +16,8 @@ Phase 01–09 đã triển khai lõi ngoại tuyến theo phạm vi từng giai 
 | 07.1 | Tái cấu trúc | Tách HTTP, SSE và cấu hình worker. Sao lưu và chạy 12 bộ hồi quy trước Phase 08 |
 | 08 | Professional Timeline Editor | Bàn giao take và QC, nhiều track, trim, sắp xếp, dissolve, undo/redo, lịch sử, phụ đề và MP4 FFmpeg |
 | 09 | Audio, Voice, Dubbing & Subtitles | Mix và thu/take cục bộ, Windows Speech, WAV nhóm, phụ đề SRT/VTT, timeline FPS phân số, bàn giao Audio Mix Manifest. [Hướng dẫn](docs/AUDIO_WORKSPACE.md) |
+| 09.1 | Production Readiness & Database Migration | Audit Windows/Render, cấu hình môi trường, Docker, SQLite/PostgreSQL, migration có checksum và rollback. [Audit](docs/PRODUCTION_READINESS.md) |
+| 09.2 | Xác thực và quyền sở hữu | Cách ly dữ liệu theo tài khoản và kiểm quyền API, media, SSE, job. |
 | 10 | Rendering và Export | Cấu hình xuất, render FFmpeg, kiểm tra kết quả |
 | 11 | End-to-end Automation | Pipeline từ ý tưởng đến xuất, checkpoint và phục hồi |
 | 12 | UI/UX và Performance Optimization | Đo hiệu năng, tối ưu thư viện lớn và trải nghiệm đa thiết bị |

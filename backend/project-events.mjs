@@ -1,11 +1,13 @@
-import {one} from './database.mjs'
+import {afterCommit,one} from './database.mjs'
 import {check} from './errors.mjs'
 const observed=new Map()
 export function signalProject(project){
- for(const res of observed.get(project)||[])res.write('event: update\ndata: {}\n\n')
+ afterCommit(project,()=>{
+  for(const res of observed.get(project)||[])res.write('event: update\ndata: {}\n\n')
+ })
 }
-export function stream(project,res){
- check(one('SELECT 1 FROM projects WHERE id=?',project),'Không tìm thấy dự án.',404)
+export async function stream(project,res){
+ check(await one('SELECT 1 FROM projects WHERE id=?',project),'Không tìm thấy dự án.',404)
  const set=observed.get(project)||new Set()
  check(set.size<12,'Quá nhiều thẻ đang theo dõi.',429)
  observed.set(project,set);set.add(res)

@@ -2,12 +2,13 @@ import {probeLocal} from './local-access.mjs'
 import {groups,decision} from '../ai-contract.mjs'
 import {check,PublicError} from './errors.mjs'
 import {all} from './database.mjs'
+import {config} from './config.mjs'
 import {drop,sessionFor,testConnection} from './text/session.mjs'
 
 
 const clients=new Map()
-const testMock=process.env.KH_AI_MODE==='mock'
-const enabled=process.env.KH_TEXT_LIVE==='1'
+const testMock=config.aiMode==='mock'
+const enabled=config.live
 const available=group=>group==='text'
 const mockModels={text:'fixture-v1',image:'canvas',video:'demo-4s'}
 function scope(client){
@@ -44,20 +45,20 @@ export function guard(client,group,capability){
  if(!access.allowed)throw Object.assign(new PublicError(access.message,403),{access})
  return access
 }
-function overview(client){
+async function overview(client){
  const user=scope(client)
  const entries=Object.keys(groups).map(group=>{
   const cfg=user.configs.get(group),info=sessionFor(group,client)?.info
   return {...inspect(client,group),implemented:available(group),shared:!!cfg?.shared,hasKey:!!(cfg?.shared?user.shared.get(cfg.provider):cfg?.key),credits:info?.credits??null,limit:info?.limit??null}
  })
- const usage=all("SELECT provider,model,count(*) requests,sum(cost) cost,count(*)-count(cost) unknown FROM usage_logs WHERE json_extract(meta,'$.copiedFrom') IS NULL GROUP BY provider,model")
+ const usage=await all("SELECT provider,model,count(*) requests,sum(cost) cost,count(*)-count(cost) unknown FROM usage_logs WHERE json_extract(meta,'$.copiedFrom') IS NULL GROUP BY provider,model")
  return {entries,usage,enabled,shared:[...user.shared.keys()]}
 }
 export async function manage(b,key,client){
  const {op,group}=b
  if(op==='check')return inspect(client,group,b.capability)
  check(client,'Tải lại trang để khởi tạo phiên.')
- if(op==='list')return overview(client)
+ if(op==='list')return await overview(client)
  check(Object.hasOwn(groups,group)&&['disconnect','save','test'].includes(op))
  const user=scope(client),old=user.configs.get(group)
  check(!user.busy.size,'Đang kiểm tra kết nối.',409)
@@ -69,7 +70,7 @@ export async function manage(b,key,client){
   if(old?.shared&&(b.revoke===true||![...user.configs].some(([g,c])=>g!==group&&c.shared&&c.provider===old.provider)))revoke(old.provider)
   drop(group,client)
   user.configs.set(group,{mode:'cloud',provider:'',model:''})
-  return overview(client)
+  return await overview(client)
  }
  const {mode,provider,model}=b
  check(['cloud','mock','local'].includes(mode))
@@ -103,5 +104,5 @@ export async function manage(b,key,client){
    throw e
   }finally{user.busy.delete(group)}
  }
- return overview(client)
+ return await overview(client)
 }

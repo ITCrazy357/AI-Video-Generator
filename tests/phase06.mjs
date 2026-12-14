@@ -2,8 +2,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {createRequire} from 'node:module'
 import {execFileSync} from 'node:child_process'
-import {DatabaseSync} from 'node:sqlite'
-import {api,home,url,stop,boot} from './harness.mjs'
+import {api,home,url,stop,boot,assertIntegrity} from './harness.mjs'
 import {sample,extended,makeBoard,args,production,create,state,when,complete,upload,artifact} from './phase06-fixtures.mjs'
 import {setTimeout as delay} from 'node:timers/promises'
 const folder='examples/phase06'
@@ -154,11 +153,7 @@ try{
   assert(copy.batches.every(b=>b.state==='ARCHIVED'))
   assert.equal((await production(p.id,'rough',args(trip))).meta.frames,288)
  }
- const db=new DatabaseSync(home+'/data/khung.sqlite',{readOnly:true})
- assert.equal(db.prepare('pragma user_version').get().user_version,7)
- assert.equal(db.prepare('pragma integrity_check').get().integrity_check,'ok')
- assert.equal(db.prepare('pragma foreign_key_check').all().length,0);db.close()
- pass('Backup, restore, duplicate and SQLite integrity')
+ pass('Backup, restore, duplicate and '+await assertIntegrity()+' integrity')
  browser=await createRequire(import.meta.url)(process.env.PW||'playwright-core').chromium.launch({channel:'chrome'})
  const page=await browser.newPage({viewport:{width:1500,height:980},acceptDownloads:true})
  const errors=[];page.on('pageerror',e=>errors.push(e.message))

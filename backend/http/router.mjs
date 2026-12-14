@@ -1,8 +1,8 @@
 import {randomUUID} from 'node:crypto'
 import {inspect} from '../access.mjs'
 import {serveImage} from '../images.mjs'
-import {address,origin,hasFF} from '../config.mjs'
-import {schemaVersion} from '../database.mjs'
+import {config,address,origin,hasFF} from '../config.mjs'
+import {schemaVersion,databaseDriver,one} from '../database.mjs'
 import {check} from '../errors.mjs'
 import {dispatch} from '../controllers.mjs'
 import {provider} from '../providers.mjs'
@@ -16,25 +16,36 @@ import {handleError,readJSON,sendJSON,session} from './request.mjs'
 
 function health(client){
  return {hasFF,provider,schema:schemaVersion,videoMode:inspect(client,'video').mode,textProvider:inspect(client,'text').mode,
-  liveText:process.env.KH_TEXT_LIVE==='1'?'manual':'disabled',imageEnabled:false,videoAIEnabled:false}
+  liveText:config.live?'manual':'disabled',imageEnabled:false,videoAIEnabled:false}
 }
 export async function handleRequest(req,res){
  const send=(value,status)=>sendJSON(res,value,status)
  try{
-  check(req.headers.host===address,'Sai địa chỉ.')
   res.setHeader('X-Frame-Options','DENY')
   res.setHeader('Cache-Control','no-store')
   res.setHeader('X-Content-Type-Options','nosniff')
-  const [path]=req.url.slice(1).split('?'),client=session(req)
+  const [path]=req.url.slice(1).split('?')
+  if(config.production){
+   if(!['GET','HEAD'].includes(req.method)||!['health','ready'].includes(path))return send({error:'Dịch vụ đang ở chế độ kiểm tra triển khai.'},503)
+   if(path==='health')return send({ok:true})
+   try{await one('SELECT 1 AS ok');return send({ok:true,database:databaseDriver})}
+   catch{return send({ok:false},503)}
+  }
+  check(req.headers.host===address,'Sai địa chỉ.')
+  const client=session(req)
+  if(['GET','HEAD'].includes(req.method)&&path==='ready'){
+   try{await one('SELECT 1 AS ok');return send({ok:true,database:databaseDriver})}
+   catch{return send({ok:false},503)}
+  }
   if(req.method==='GET'||req.method==='HEAD'){
    if(req.method==='GET'){
     if(path==='health')return send(health(client))
     if(path.startsWith('production-events/')){
      const id=path.slice('production-events/'.length)
      check(uuid(id)&&(!req.headers.origin||req.headers.origin===origin))
-     return stream(id,res)
+     return await stream(id,res)
     }
-    if(path.startsWith('reference/'))return serveImage(path,res)
+    if(path.startsWith('reference/'))return await serveImage(path,res)
    }
    const name=path||'index.html'
    if(pages.has(name)&&!client)res.setHeader('Set-Cookie','kh31='+randomUUID()+'; Path=/; HttpOnly; SameSite=Strict')

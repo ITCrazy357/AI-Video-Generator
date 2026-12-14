@@ -190,6 +190,14 @@ try{
    const s=report.sync[name]
    const page=await browser.newPage({viewport:{width:1536,height:960}})
    const errors=[];page.on('pageerror',e=>errors.push(e.message))
+   let releaseCapabilities
+   if(name==='short'){
+    const pendingCapabilities=new Promise(resolve=>{releaseCapabilities=resolve})
+    await page.route('**/audio',async route=>{
+     if(route.request().postDataJSON()?.op==='capabilities')await pendingCapabilities
+     await route.continue()
+    })
+   }
    await page.goto(url+'/timeline.html?id='+s.id+'&sequence='+s.sequence+'&audio=1')
    await page.locator('#audioWorkspace').waitFor()
    const ruler=page.locator('.ruler')
@@ -217,6 +225,7 @@ try{
     await page.getByRole('button',{name:'Lời thoại & take',exact:true}).click()
     await page.getByRole('button',{name:'＋ Câu thoại',exact:true}).click()
     await page.getByRole('button',{name:'Bật micro và thu'}).click()
+    releaseCapabilities()
     await page.getByText('Đang thu âm',{exact:true}).waitFor()
     await page.waitForTimeout(650)
     await page.getByRole('button',{name:'Dừng thu',exact:true}).click()

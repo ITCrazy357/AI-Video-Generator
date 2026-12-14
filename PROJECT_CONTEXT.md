@@ -66,3 +66,9 @@ Timeline Editor cung cấp trình ghi/nhập take, lồng tiếng bằng nguồn
 
 AI Cloud audio, nhạc và lip-sync kiểm tra quyền bằng Phase 04.1. Live giữ tắt. Mock sóng thử chọn riêng. Phase 10 chưa triển khai.
 
+
+
+
+## Phase 09.1 · Chuẩn bị vận hành
+
+Giữ Node HTTP và frontend tĩnh. Facade database có SQLite cho local và PostgreSQL thử qua Docker. Schema PostgreSQL giữ dữ liệu Phase 01–09 và thêm cấu trúc owner nullable, registry migration và registry nhập dữ liệu. Cấu hình tập trung qua môi trường. Image Linux đóng gói Node, FFmpeg, FFprobe và font. Profile production chỉ kiểm tra health/readiness đến khi có xác thực, phân quyền và luồng media bền vững. Xem [Audit](docs/PRODUCTION_READINESS.md) · [Deployment Plan](docs/DEPLOYMENT_PLAN.md).

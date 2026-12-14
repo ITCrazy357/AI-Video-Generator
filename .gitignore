@@ -6,6 +6,11 @@
 *.sqlite*
 .env
 .env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.pgdump
 !.env.example
 
 # Giữ dữ liệu mẫu và fixture cần để chạy kiểm thử.

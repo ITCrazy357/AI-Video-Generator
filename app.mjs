@@ -1,22 +1,52 @@
 import http from 'node:http'
 import {execFile} from 'node:child_process'
-import {port,origin} from './backend/config.mjs'
-import {handleRequest} from './backend/http/router.mjs'
-import {recover} from './backend/jobs.mjs'
-import {startScheduler} from './backend/video-queue.mjs'
-import {startTimeline} from './backend/timeline-queue.mjs'
-import {startQuality} from './backend/quality-queue.mjs'
 
-export const server=http.createServer(handleRequest)
-server.on('error',()=>console.error('Không mở được cổng '+port+'. Kiểm tra tiến trình đang sử dụng.'))
-server.listen(port,'127.0.0.1',()=>{
- recover()
- const stopVideo=startScheduler(),stopQuality=startQuality(),stopTimeline=startTimeline()
- server.once('close',()=>{stopVideo();stopQuality();stopTimeline()})
- console.log('Khung Hinh  |  '+origin+'  |  Ctrl+C de dung')
- if(process.platform==='win32'&&process.env.KHUNG_HINH_NO_BROWSER!=='1')execFile('explorer.exe',[origin],()=>{})
+async function start(){
+ const {config}=await import('./backend/config.mjs')
+ const {handleRequest}=await import('./backend/http/router.mjs')
+ const {closeDatabase}=await import('./backend/database.mjs')
+ const stops=[]
+ if(config.workers){
+  const {recover}=await import('./backend/jobs.mjs')
+  const {startScheduler}=await import('./backend/video-queue.mjs')
+  const {startQuality}=await import('./backend/quality-queue.mjs')
+  const {startTimeline}=await import('./backend/timeline-queue.mjs')
+  await recover()
+  stops.push(startScheduler(),startQuality(),startTimeline())
+ }
+ const server=http.createServer({requestTimeout:120000,headersTimeout:10000,maxHeaderSize:16384},handleRequest)
+ try{
+  await new Promise((resolve,reject)=>{
+   server.once('error',reject)
+   server.listen(config.port,config.host,resolve)
+  })
+ }catch(error){
+  for(const stop of stops)stop()
+  await closeDatabase()
+  throw error
+ }
+ let stopping=false
+ function shutdown(){
+  if(stopping)return
+  stopping=true
+  for(const stop of stops)stop()
+  const deadline=setTimeout(()=>server.closeAllConnections(),5000)
+  deadline.unref()
+  server.close(async()=>{
+   try{await closeDatabase()}catch{process.exitCode=1}
+   finally{clearTimeout(deadline)}
+  })
+ }
+ process.once('SIGINT',shutdown)
+ process.once('SIGTERM',shutdown)
+ console.log('Khung Hinh  |  '+config.origin+'  |  Ctrl+C de dung')
+ if(process.platform==='win32'&&config.autoBrowser)execFile('explorer.exe',[config.origin],()=>{})
+ return server
+}
+export const server=await start().catch(error=>{
+ const safe=String(error.message).startsWith('Cấu hình không hợp lệ: ')?
+  error.message:'Không thể khởi động. Kiểm tra cấu hình, cổng và trạng thái migration.'
+ console.error(safe)
+ process.exitCode=1
+ return null
 })
-
-
-
-

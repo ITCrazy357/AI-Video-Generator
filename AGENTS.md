@@ -67,3 +67,10 @@ Hoàn thiện hệ thống trước khi chọn model thật. Từ Phase 04 đế
 - Giữ FPS phân số dạng tử/mẫu. Quy đổi từ mốc frame tuyệt đối ra mẫu 48 kHz, kiểm WAV riêng và đo lại MP4 giải mã. Không lưu PCM hoặc bí mật trong document.
 - Chạy tests/phase09.mjs trên kho tạm. Kiểm micro bằng thiết bị giả lập và kiểm quyền AI qua Phase 04.1. Giữ Live tắt, chi phí bằng không.
 
+
+
+
+## Phase 09.1
+- Đọc docs/PRODUCTION_READINESS.md, docs/ENVIRONMENT_SETUP.md, docs/POSTGRESQL_SETUP.md và docs/DATABASE_MIGRATION.md.
+- SQLite schema 7 giữ nguyên. Mỗi cập nhật PostgreSQL dùng migration mới, thứ tự rõ và checksum. Kiểm thử trên database loopback tạm và giữ bản sao nguồn. Không gán chủ sở hữu khi nhập dữ liệu cũ.
+- Cấu hình production chỉ phục vụ probe trong phase này. Giữ Live tắt, giữ khóa ngoài Git, log, artefact và trình duyệt. Không push hoặc deploy trong Phase 09.1.

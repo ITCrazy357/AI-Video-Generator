@@ -17,16 +17,16 @@ import {check} from './errors.mjs'
 import {text} from './validators.mjs'
 export const routes=new Map([
  ['timeline',timeline],['audio',audio],['quality',quality],['production',production],['board',board],['sample',sample],['library',library],['studio',studio],
- ['list',b=>list(text(b.q))],['get',b=>detail(b.id)],
- ...['create','save','rename','duplicate','archive','delete','restore','select'].map(op=>[op,b=>change(op,b)]),
- ['history',b=>history(b.id)],['script',b=>read(b.id,b.rev)],
- ['migrate',b=>migrate(b.raw)],['join',assemble],
+ ['list',async b=>await list(text(b.q))],['get',async b=>await detail(b.id)],
+ ...['create','save','rename','duplicate','archive','delete','restore','select'].map(op=>[op,async b=>await change(op,b)]),
+ ['history',async b=>await history(b.id)],['script',async b=>await read(b.id,b.rev)],
+ ['migrate',async b=>await migrate(b.raw)],['join',assemble],
  ['start',start],['poll',poll],['reconcile',reconcile],
  ['ideas',(b,k)=>invoke('ideas',b,k)],['write',(b,k)=>invoke('write',b,k)],
- ['snapshots',b=>snapshots(b.id)],['snapshot',b=>snapshot(b,false)],['backup',b=>snapshot(b,true)],
+ ['snapshots',async b=>await snapshots(b.id)],['snapshot',async b=>await snapshot(b,false)],['backup',async b=>await snapshot(b,true)],
  ['recover',restore],['database-backup',databaseBackup]
 ])
-export function dispatch(path,b,key,client){
+export async function dispatch(path,b,key,client){
  if(path==='access'&&b)return manage(b,key,client)
  if(['start','poll'].includes(path))guard(client,'video',path==='start'?'generate':'poll')
  if(['ideas','write'].includes(path))guard(client,'text',path==='ideas'?'ideas':'screenplay')
@@ -35,7 +35,7 @@ export function dispatch(path,b,key,client){
  if(path==='audio')return audio(b,client)
  if(path==='quality')return quality(b,client)
  if(path==='production')return production(b,client)
- if(path==='board')return board(b,client)
+ if(path==='board')return await board(b,client)
  if(path==='studio')return studio(b,client,b.op==='connect'?key:undefined)
  return routes.get(path)(b)
 }

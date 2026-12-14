@@ -1,21 +1,35 @@
-import {one} from './database.mjs'
+import {one,outsideTransaction} from './database.mjs'
+import {config} from './config.mjs'
 export const LEASE_MS=8000
 export const HEARTBEAT_MS=1250
-export const MAX_MEDIA_WORKERS=6
+export const MAX_MEDIA_WORKERS=config.mediaWorkers
 export const leaseExpiry=()=>new Date(Date.now()+LEASE_MS).toISOString()
 export const renderRunning="'VALIDATING','RUNNING','DOWNLOADING','VERIFYING','PROCESSING','CANCEL_REQUESTED'"
 export const qualityRunning="'RUNNING','CANCEL_REQUESTED'"
-export function timelineBusy(){return one("SELECT count(*) n FROM timeline_renders WHERE state IN ('RUNNING','CANCEL_REQUESTED')").n}
-export function workersBusy(type){
+export async function timelineBusy(){return (await one("SELECT count(*) n FROM timeline_renders WHERE state IN ('RUNNING','CANCEL_REQUESTED')")).n}
+export async function workersBusy(type){
  const sql=type==='quality'?
   'SELECT count(*) n FROM quality_items WHERE state IN ('+qualityRunning+')':
   'SELECT count(*) n FROM generation_jobs WHERE batch IS NOT NULL AND status IN ('+renderRunning+')'
- return one(sql).n
+ return (await one(sql)).n
 }
+const scheduled=new WeakSet()
 export function wakeWorker(fn,label){
- queueMicrotask(()=>{
-  try{fn()}catch(error){console.error(label+':',error.message)}
- })
+ if(!config.workers||scheduled.has(fn))return
+ scheduled.add(fn)
+ outsideTransaction(()=>queueMicrotask(()=>{
+  Promise.resolve().then(fn).catch(()=>console.error(label+': lỗi hàng đợi.')).finally(()=>scheduled.delete(fn))
+ }))
+}
+export function watchHeartbeat(fn,abort){
+ let running=false
+ const timer=setInterval(()=>{
+  if(running)return
+  running=true
+  outsideTransaction(()=>Promise.resolve().then(fn).catch(abort).finally(()=>{running=false}))
+ },HEARTBEAT_MS)
+ timer.unref()
+ return timer
 }
 export function watchWorker(wake,interval){
  const timer=setInterval(wake,interval);timer.unref();wake()

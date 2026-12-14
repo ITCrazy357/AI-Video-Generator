@@ -1,6 +1,7 @@
+import {config} from './config.mjs'
 // Optional inventory probe. A listed model is not a generation adapter.
 export async function probeLocal(group,model){
- const port=Number(process.env.KH_LOCAL_CATALOG_PORT)
+ const port=config.localCatalogPort
  if(!Number.isInteger(port)||port<1024||port>65535||!model)
   return {state:'MODEL_UNAVAILABLE',reason:'Chọn model và cấu hình dịch vụ danh mục Local AI trên máy chủ (KH_LOCAL_CATALOG_PORT).'}
  try{

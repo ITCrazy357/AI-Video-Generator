@@ -2,11 +2,10 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {createRequire} from 'node:module'
 import {execFileSync} from 'node:child_process'
-import {api,home,url,stop,boot} from './harness.mjs'
+import {api,home,url,stop,boot,fixtureWrite,assertIntegrity} from './harness.mjs'
 import {sample,makeBoard,create,complete,state,args,production,upload} from './phase06-fixtures.mjs'
 import {clips,evaluate} from './quality-dataset.mjs'
 import {setTimeout as delay} from 'node:timers/promises'
-import {DatabaseSync} from 'node:sqlite'
 
 const qc=(id,op,b={},status=200)=>api('quality',{id,op,...b},status)
 const folder='examples/phase07'
@@ -101,9 +100,7 @@ try{
  const recover=await start(b.id,{...args(b),scope:'storyboard',paused:true})
  const job=await wait(b.id,recover.id,s=>s.items.every(x=>x.state==='PENDING'))
  assert.equal(job.items.length,4)
- let db=new DatabaseSync(home+'/data/khung.sqlite')
- db.prepare("UPDATE quality_items SET state='RUNNING',lease='test-lease',expires=?,attempts=1 WHERE id=?").run(new Date(Date.now()-300).toISOString(),job.items[0].id)
- db.close()
+ await fixtureWrite("UPDATE quality_items SET state='RUNNING',lease='test-lease',expires=?,attempts=1 WHERE id=?",new Date(Date.now()-300).toISOString(),job.items[0].id)
  await stop();await boot()
  await qc(b.id,'queue',{run:recover.id,action:'resume'})
  const after=await wait(b.id,recover.id)
@@ -125,10 +122,7 @@ try{
   assert(kept&&JSON.parse(kept.evidence).file.includes(copy.id))
   assert.equal(kept.status,'ACCEPTED')
  }
- db=new DatabaseSync(home+'/data/khung.sqlite',{readOnly:true})
- assert.equal(db.prepare('PRAGMA user_version').get().user_version,7)
- assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok')
- assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);db.close()
+ await assertIntegrity()
  pass('F • full backup, lightweight snapshot, duplication, restored evidence and review')
  browser=await createRequire(import.meta.url)(process.env.PW||'playwright-core').chromium.launch({channel:'chrome'})
  const page=await browser.newPage({viewport:{width:1460,height:940},acceptDownloads:true})

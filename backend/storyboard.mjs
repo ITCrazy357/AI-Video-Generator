@@ -12,10 +12,10 @@ import {states,approved,limits,pin,references} from '../planning.mjs'
 import {audit} from '../production.mjs'
 import {animatic} from './animatic.mjs'
 const uuid=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x)
-function source(id){
- const data=load(id)
- data.latest=read(id).studio?.script||data.scripts[0]?.script
- data.boards=listBoards(id)
+async function source(id){
+ const data=await load(id)
+ data.latest=(await read(id)).studio?.script||data.scripts[0]?.script
+ data.boards=await listBoards(id)
  return data
 }
 function locks(before,after){
@@ -74,10 +74,10 @@ function validate(d,data,old){
   check(!issues.some(w=>['BLOCKING','ERROR'].includes(w.level)||w.msg.startsWith('Prompt cũ')),'Xử lý lỗi, cảnh cũ và prompt cũ trước khi duyệt.')
  }
 }
-export function board(b,client){
- if(b.op==='list')return source(b.id)
+export async function board(b,client){
+ if(b.op==='list')return await source(b.id)
  if(b.op==='get'){
-  const doc=getBoard(b.id,b.board,b.version)
+  const doc=await getBoard(b.id,b.board,b.version)
   check(doc,'Không tìm thấy storyboard.',404)
   return doc
  }
@@ -91,28 +91,28 @@ export function board(b,client){
  if(b.op==='animatic')return animatic(b)
  if(b.op==='upload'){
   const img=decode(b.file)
-  return tx(()=>{
-   current(b)
-   const data=load(b.id)
+  return await tx(async ()=>{
+   await current(b)
+   const data=await load(b.id)
    check(b.seq===data.seq,conflict,409)
    const existing=data.images.find(x=>x.ok&&x.sha===img.sha)
    if(existing)return {image:existing.id,data}
    const seq=data.seq+1
-   run('INSERT INTO library_versions VALUES(?,?,?,?,?)',b.id,seq,now(),img.image,JSON.stringify({id:img.image,type:'frame',name:String(b.file.name).slice(0,256)}))
-   writeImage(b.id,{...img,seq})
-   return {image:img.image,data:load(b.id)}
+   await run('INSERT INTO library_versions VALUES(?,?,?,?,?)',b.id,seq,now(),img.image,JSON.stringify({id:img.image,type:'frame',name:String(b.file.name).slice(0,256)}))
+   await writeImage(b.id,{...img,seq})
+   return {image:img.image,data:await load(b.id)}
   })
  }
  check(b.op==='save'&&b.doc)
- return tx(()=>{
-  current(b)
-  const data=source(b.id),d=b.doc
+ return await tx(async ()=>{
+  await current(b)
+  const data=await source(b.id),d=b.doc
   check(data.seq===b.seq,conflict,409)
-  const old=getBoard(b.id,d.id)
+  const old=await getBoard(b.id,d.id)
   check((old?.version||0)===d.version,conflict,409)
   try{validate(d,data,old)}catch(e){if(e instanceof PublicError)throw e;check(false,e instanceof TypeError?'Cấu trúc shot không hợp lệ.':e.message)}
   d.version++
-  putBoard(b.id,d)
-  return {version:d.version,boards:listBoards(b.id)}
+  await putBoard(b.id,d)
+  return {version:d.version,boards:await listBoards(b.id)}
  })
 }

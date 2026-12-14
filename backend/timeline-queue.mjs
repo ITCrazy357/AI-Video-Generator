@@ -1,7 +1,7 @@
 import {all,one,run,tx,now} from './database.mjs'
 import {check} from './errors.mjs'
 import {signalProject} from './project-events.mjs'
-import {HEARTBEAT_MS,MAX_MEDIA_WORKERS,leaseExpiry,workersBusy,wakeWorker,watchWorker} from './worker-runtime.mjs'
+import {watchHeartbeat,MAX_MEDIA_WORKERS,leaseExpiry,workersBusy,wakeWorker,watchWorker} from './worker-runtime.mjs'
 import {collectSources,getVersion,sequenceRow,timelineQuality} from './timeline-store.mjs'
 import {available} from './timeline-media.mjs'
 import {audioPlan} from '../audio-model.mjs'
@@ -12,28 +12,28 @@ import {lengthOf} from '../timeline-model.mjs'
 import {hash} from './video-plan.mjs'
 
 const busy=new Map()
-const row=(project,id)=>one('SELECT * FROM timeline_renders WHERE project=? AND id=?',project,id)
-export function renders(id,sequence){
- return all('SELECT id,sequence,revision,state,progress,attempts,created,updated,file,result,error,request FROM timeline_renders WHERE project=? AND sequence=? ORDER BY created DESC LIMIT 60',id,sequence)
+const row=async (project,id)=>await one('SELECT * FROM timeline_renders WHERE project=? AND id=?',project,id)
+export async function renders(id,sequence){
+ return (await all('SELECT id,sequence,revision,state,progress,attempts,created,updated,file,result,error,request FROM timeline_renders WHERE project=? AND sequence=? ORDER BY created DESC LIMIT 60',id,sequence))
   .map(r=>({...r,result:JSON.parse(r.result),request:JSON.parse(r.request)}))
 }
-export function activeTimeline(project){return one("SELECT 1 FROM timeline_renders WHERE project=? AND state IN ('PENDING','RUNNING','CANCEL_REQUESTED') LIMIT 1",project)}
+export async function activeTimeline(project){return await one("SELECT 1 FROM timeline_renders WHERE project=? AND state IN ('PENDING','RUNNING','CANCEL_REQUESTED') LIMIT 1",project)}
 export async function enqueueRender(b){
  const spec={preview:b.preview===true,burnSubtitles:b.burnSubtitles!==false,allowDraft:b.allowDraft===true,
   audio:b.audio===true,stems:b.audio===true&&b.stems===true,language:typeof b.language==='string'&&/^[a-zA-Z0-9-]{1,16}$/.test(b.language)?b.language:null}
  const opts=hash([b.sequence,b.revision,spec])
- const previous=()=>one('SELECT id,request_hash FROM timeline_renders WHERE project=? AND token=?',b.id,b.token)
+ const previous=async ()=>await one('SELECT id,request_hash FROM timeline_renders WHERE project=? AND token=?',b.id,b.token)
  const result=existing=>{check(existing.request_hash===opts,'Token dùng cho bản render khác.',409);return {id:existing.id,repeated:true}}
- const existing=previous()
+ const existing=await previous()
  if(existing)return result(existing)
  check(typeof b.token==='string'&&/^[a-f0-9-]{36}$/.test(b.token)&&Number.isInteger(b.revision)&&b.revision>0,'Mã render hoặc revision không hợp lệ.')
- const seq=sequenceRow(b.id,b.sequence)
- const saved=seq&&getVersion(b.id,b.sequence,b.revision)
+ const seq=await sequenceRow(b.id,b.sequence)
+ const saved=seq&&await getVersion(b.id,b.sequence,b.revision)
  check(saved,'Không tìm thấy phiên bản timeline.',404)
  const doc=saved.doc
  check(lengthOf(doc)>0,'Timeline chưa có clip.')
  const visible=activeSources(doc)
- const assets=collectSources(b.id,visible)
+ const assets=await collectSources(b.id,visible)
  const audioIds=new Set(spec.audio?audioPlan(doc,assets).clips.map(c=>c.source):assets.keys())
  check([...audioIds].every(id=>available(assets.get(id))),'Media không còn khả dụng.')
  const qc=await timelineQuality(b.id,seq,doc)
@@ -41,11 +41,11 @@ export async function enqueueRender(b){
  const missing=visible.tracks.flatMap(x=>x.clips).filter(c=>c.kind==='placeholder').length
  check(spec.audio||(!pending.length&&!missing)||spec.allowDraft,'Có take chưa duyệt, cũ hoặc còn khung thiếu. Xác nhận xuất bản dựng nháp.',409)
  const id=crypto.randomUUID(),date=now()
- const r=tx(()=>{
-  const repeat=previous()
+ const r=await tx(async ()=>{
+  const repeat=await previous()
   if(repeat)return result(repeat)
-  check(one("SELECT 1 FROM projects WHERE id=? AND status='ACTIVE'",b.id),'Dự án chưa hoạt động.')
-  run(`INSERT INTO timeline_renders(id,project,sequence,revision,token,request_hash,request,state,created,updated)
+  check(await one("SELECT 1 FROM projects WHERE id=? AND status='ACTIVE'",b.id),'Dự án chưa hoạt động.')
+  await run(`INSERT INTO timeline_renders(id,project,sequence,revision,token,request_hash,request,state,created,updated)
        VALUES(?,?,?,?,?,?,?,'PENDING',?,?)`,id,b.id,b.sequence,b.revision,b.token,opts,
    JSON.stringify({...spec,qcWarnings:pending.length,missing}),date,date)
   return {id,repeated:false}
@@ -53,31 +53,31 @@ export async function enqueueRender(b){
  wake();signalProject(b.id);return r
 }
 function activeSources(doc){return {...doc,tracks:doc.tracks.filter(t=>!t.hidden)}}
-export function renderAction(b){
- const j=row(b.id,b.job)
+export async function renderAction(b){
+ const j=await row(b.id,b.job)
  check(j,'Không tìm thấy job render.',404)
  if(b.action==='cancel'){
   const status=j.state==='PENDING'?'CANCELLED':'CANCEL_REQUESTED'
   check(['PENDING','RUNNING'].includes(j.state),'Tác vụ đã kết thúc.',409)
-  run('UPDATE timeline_renders SET state=?,updated=? WHERE project=? AND id=?',status,now(),b.id,b.job)
+  await run('UPDATE timeline_renders SET state=?,updated=? WHERE project=? AND id=?',status,now(),b.id,b.job)
   busy.get(j.id)?.abort()
  }else if(b.action==='retry'){
   check(['FAILED','CANCELLED'].includes(j.state)&&j.attempts<4,'Không thể thử lại job này.')
-  run("UPDATE timeline_renders SET state='PENDING',error=NULL,progress=0,lease=NULL,expires=NULL,updated=? WHERE project=? AND id=?",now(),b.id,b.job)
+  await run("UPDATE timeline_renders SET state='PENDING',error=NULL,progress=0,lease=NULL,expires=NULL,updated=? WHERE project=? AND id=?",now(),b.id,b.job)
  }else check(false)
  signalProject(b.id);wake();return {ok:true}
 }
-function schedule(){
+async function schedule(){
  if(busy.size)return
- const next=tx(()=>{
-  run("UPDATE timeline_renders SET state=CASE state WHEN 'RUNNING' THEN 'PENDING' ELSE 'CANCELLED' END,lease=NULL,expires=NULL,progress=0,updated=? WHERE state IN ('RUNNING','CANCEL_REQUESTED') AND expires<=?",now(),now())
-  const claimed=one("SELECT 1 FROM timeline_renders WHERE state IN ('RUNNING','CANCEL_REQUESTED')")
-  if(claimed||workersBusy('video')+workersBusy('quality')+audioTasks()>=MAX_MEDIA_WORKERS-1)return
-  const j=one(`SELECT j.* FROM timeline_renders j JOIN projects p ON p.id=j.project
+ const next=await tx(async ()=>{
+  await run("UPDATE timeline_renders SET state=CASE state WHEN 'RUNNING' THEN 'PENDING' ELSE 'CANCELLED' END,lease=NULL,expires=NULL,progress=0,updated=? WHERE state IN ('RUNNING','CANCEL_REQUESTED') AND expires<=?",now(),now())
+  const claimed=await one("SELECT 1 FROM timeline_renders WHERE state IN ('RUNNING','CANCEL_REQUESTED')")
+  if(claimed||await workersBusy('video')+await workersBusy('quality')+audioTasks()>=Math.max(1,MAX_MEDIA_WORKERS-1))return
+  const j=await one(`SELECT j.* FROM timeline_renders j JOIN projects p ON p.id=j.project
    WHERE j.state='PENDING' AND p.status='ACTIVE' ORDER BY j.created,j.rowid LIMIT 1`)
   if(!j)return
   const lease=crypto.randomUUID()
-  run("UPDATE timeline_renders SET state='RUNNING',lease=?,expires=?,attempts=attempts+1,updated=? WHERE id=?",lease,leaseExpiry(),now(),j.id)
+  await run("UPDATE timeline_renders SET state='RUNNING',lease=?,expires=?,attempts=attempts+1,updated=? WHERE id=?",lease,leaseExpiry(),now(),j.id)
   return {...j,lease}
  })
  if(next){
@@ -92,31 +92,31 @@ function wake(){wakeWorker(schedule,'Timeline queue')}
 export function startTimeline(){return watchWorker(wake,500)}
 async function execute(j,controller){
  const {signal}=controller
- const heartbeat=setInterval(()=>{
-  const current=row(j.project,j.id)
+ const heartbeat=watchHeartbeat(async ()=>{
+  const current=await row(j.project,j.id)
   if(current?.lease!==j.lease||current.state==='CANCEL_REQUESTED')controller.abort()
-  else run('UPDATE timeline_renders SET expires=? WHERE id=? AND lease=?',leaseExpiry(),j.id,j.lease)
- },HEARTBEAT_MS)
+  else await run('UPDATE timeline_renders SET expires=? WHERE id=? AND lease=?',leaseExpiry(),j.id,j.lease)
+ },()=>controller.abort())
  try{
-  const {doc}=getVersion(j.project,j.sequence,j.revision)
-  const assets=collectSources(j.project,activeSources(doc)),total=lengthOf(doc)
+  const {doc}=await getVersion(j.project,j.sequence,j.revision)
+  const assets=await collectSources(j.project,activeSources(doc)),total=lengthOf(doc)
   let last=0
   const request=JSON.parse(j.request),render=request.audio?renderAudio:renderTimeline
-  const result=await render(j.project,j.id,doc,assets,request,{signal,onFrame:n=>{
+  const result=await render(j.project,j.id,doc,assets,request,{signal,onFrame:async n=>{
    if(Date.now()-last<350)return
    last=Date.now()
-   run('UPDATE timeline_renders SET progress=?,updated=? WHERE id=? AND lease=?',Math.min(.98,n/total),now(),j.id,j.lease)
+   try{await run('UPDATE timeline_renders SET progress=?,updated=? WHERE id=? AND lease=?',Math.min(.98,n/total),now(),j.id,j.lease)}catch{controller.abort();return}
    signalProject(j.project)
   }})
   signal.throwIfAborted()
-  const saved=run("UPDATE timeline_renders SET state='COMPLETED',progress=1,file=?,result=?,lease=NULL,expires=NULL,updated=? WHERE id=? AND lease=? AND state='RUNNING'",
+  const saved=await run("UPDATE timeline_renders SET state='COMPLETED',progress=1,file=?,result=?,lease=NULL,expires=NULL,updated=? WHERE id=? AND lease=? AND state='RUNNING'",
    result.file,JSON.stringify(result),now(),j.id,j.lease)
   check(saved.changes===1,'Tác vụ đã đổi.')
  }catch(e){
-  const current=row(j.project,j.id)
+  const current=await row(j.project,j.id)
   if(current?.lease===j.lease){
    const cancelled=signal.aborted||current.state==='CANCEL_REQUESTED'
-   run('UPDATE timeline_renders SET state=?,error=?,lease=NULL,expires=NULL,updated=? WHERE id=? AND lease=?',
+   await run('UPDATE timeline_renders SET state=?,error=?,lease=NULL,expires=NULL,updated=? WHERE id=? AND lease=?',
     cancelled?'CANCELLED':'FAILED',cancelled?null:String(e.message).slice(0,500),now(),j.id,j.lease)
   }
  }finally{clearInterval(heartbeat)}

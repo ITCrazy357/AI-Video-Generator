@@ -43,9 +43,9 @@ async function encode(job){
  return {path,width,height,fps,frames,seconds}
 }
 export async function animatic(b){
- check(hasFF&&read(b.id).status==='ACTIVE','Cần FFmpeg và dự án đang hoạt động.')
+ check(hasFF&&(await read(b.id)).status==='ACTIVE','Cần FFmpeg và dự án đang hoạt động.')
  if(!b.token){
-  const d=getBoard(b.id,b.board,b.version)
+  const d=await getBoard(b.id,b.board,b.version)
   check(d?.shots.length&&jobs.size<4,'Cần bản đã lưu có shot và hàng đợi trống.')
   const counts=d.shots.map(s=>s.frames),fps=d.options.fps
   check(counts.reduce((x,y)=>x+y,0)<=216000,'Tối đa 216.000 frame mỗi lần xuất.')

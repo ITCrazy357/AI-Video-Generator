@@ -72,3 +72,8 @@ Full Backup giữ timeline media, phiên bản, liên kết take và render đã
 ## Phase 09
 Full Backup bao gồm bản làm việc WAV, file nhập gốc, revision/take và từng WAV nhóm đã xuất. Khôi phục ánh xạ lại thư viện, clip và take, giữ checksum. Manifest JSON chỉ đủ để kiểm tra và tái dựng từ cùng thư viện và revision.
 
+
+
+
+## Phase 09.1
+Dùng SQLite Online Backup cùng kiểm toàn vẹn để tạo nguồn SQLite chuyển dữ liệu. Với PostgreSQL dùng gói backup dự án nếu cần mang theo media cục bộ hoặc `pg_dump/pg_restore` cho toàn bộ DB. Tách snapshot dữ liệu khỏi kho media và đối chiếu hash cả hai. [Quy trình chuyển và quay lại](DATABASE_MIGRATION.md)
