@@ -1,6 +1,6 @@
-import {end,ordered,lengthOf,timestamp} from './timeline-model.mjs'
-import {audioPlan,dbGain,duckValue,envelopeValue,rate,secondsAt,unitsAt} from './audio-model.mjs'
-import {subtitleTracks} from './subtitle-model.mjs'
+import {end,ordered,lengthOf,timestamp} from '../../shared/timeline-model.mjs'
+import {audioPlan,dbGain,duckValue,envelopeValue,rate,secondsAt,unitsAt} from '../../shared/audio-model.mjs'
+import {subtitleTracks} from '../../shared/subtitle-model.mjs'
 
 export class TimelinePreview {
  constructor(ui,onFrame,{primeVideo=false}={}){

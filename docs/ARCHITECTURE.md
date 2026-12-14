@@ -1,10 +1,18 @@
-# Kiến trúc Phase 02
+# Kiến trúc Khung Hình
+
+## Tổ chức mã nguồn hiện tại
+
+Mỗi màn hình Local có HTML, CSS và JavaScript trong một thư mục tính năng dưới `frontend/local/`. Portfolio và media công khai nằm trong `frontend/demo/`. Các thành phần dùng chung ở trình duyệt nằm trong `frontend/common/`. Module nghiệp vụ có thể nạp từ cả Node.js và trình duyệt nằm trong `shared/`.
+
+Router Local ánh xạ các URL trang hiện có đến vị trí nguồn mới. Hai chế độ chỉ phát các module được liệt kê trong allowlist và chuyển hướng URL module cũ đến đường dẫn tương ứng. Demo tiếp tục phát media qua `/portfolio-media/` và chỉ đóng gói tài nguyên cần cho Demo. `KH_HOME`, SQLite, kho media Local và cơ chế revision giữ nguyên.
+
+## Kiến trúc Phase 02
 
 Một tiến trình Node.js trên loopback phục vụ một người dùng Windows, nhiều tab. Dùng Node đã kiểm tra 22.23.2, SQLite 3.51.3 tích hợp. Launcher kiểm tra khả năng nạp node:sqlite và backup. Không cần npm cho ứng dụng. Node hiện in cảnh báo thử nghiệm cho module này.
 
 | Tệp | Trách nhiệm |
 | --- | --- |
-| index.html, ui.js | Hiển thị, chuyển dự án, kiểm tra bản cũ, debounce, bản nháp từng tab, điều phối thao tác và xuất JSON/SRT |
+| frontend/local/home/ | Hiển thị, chuyển dự án, kiểm tra bản cũ, debounce, bản nháp từng tab, điều phối thao tác và xuất JSON/SRT |
 | app.mjs | HTTP, kiểm tra Host và Origin, giới hạn body, GET theo danh sách cho phép và hỗ trợ Range |
 | backend/config.mjs, errors.mjs | Đường dẫn, port, provider, FFmpeg và lỗi công khai |
 | controllers.mjs | Bảng định tuyến POST, chọn thao tác và chuyển dữ liệu |

@@ -3,8 +3,8 @@ import {longScript} from './long05.mjs'
 import {createRequire} from 'node:module'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
-import {plan} from '../planning.mjs'
-import {validateManifest} from '../production.mjs'
+import {plan} from '../shared/planning.mjs'
+import {validateManifest} from '../shared/production.mjs'
 const browser=await createRequire(import.meta.url)(process.env.PW||'playwright-core').chromium.launch({channel:'chrome'})
 const results=[]
 try{

@@ -1,7 +1,7 @@
-import {clip,end,locate,track,uid} from './timeline-model.mjs'
-import {baseMix,clipMix,cueFields,floorFrame,mixerOf,roles,textStamp,voiceRoles} from './audio-model.mjs'
-import {exportSubtitles,parseCues,subtitleWarnings} from './subtitle-model.mjs'
-import {notify} from './ai-ui.js'
+import {clip,end,locate,track,uid} from '../../../shared/timeline-model.mjs'
+import {baseMix,clipMix,cueFields,floorFrame,mixerOf,roles,textStamp,voiceRoles} from '../../../shared/audio-model.mjs'
+import {exportSubtitles,parseCues,subtitleWarnings} from '../../../shared/subtitle-model.mjs'
+import {notify} from '../../common/ai-ui.js'
 import {Waveforms} from './audio-waveform.js'
 
 function node(tag,text='',...children){

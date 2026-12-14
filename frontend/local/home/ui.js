@@ -1,4 +1,4 @@
-import {allow,notify} from './ai-ui.js'
+import {allow,notify} from '../../common/ai-ui.js'
 const $=id=>document.getElementById(id),el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e}
 const note=t=>$('notice').textContent=t
 const empty=()=>({title:'Dự án mới',idea:'',style:'',ratio:'9:16',count:3,secs:4,audio:false,guide:'',shots:[]})

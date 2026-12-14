@@ -5,7 +5,7 @@ import {createRequire} from 'node:module'
 import {setTimeout as delay} from 'node:timers/promises'
 import {api,home,url,stop,boot} from './harness.mjs'
 import {sample,makeBoard,args,production,create,complete} from './phase06-fixtures.mjs'
-import {clip,defaults,dissolve,exportSRT,lengthOf,parseSRT,remove,split,track,trim,validate} from '../timeline-model.mjs'
+import {clip,defaults,dissolve,exportSRT,lengthOf,parseSRT,remove,split,track,trim,validate} from '../shared/timeline-model.mjs'
 
 const folder='examples/phase08'
 fs.mkdirSync(folder,{recursive:true})

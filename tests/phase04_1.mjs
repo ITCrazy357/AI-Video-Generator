@@ -6,7 +6,7 @@ import {once} from 'node:events'
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
-import {groups} from '../ai-contract.mjs'
+import {groups} from '../shared/ai-contract.mjs'
 const exact='Đã hết Token API, vui lòng nạp thêm hoặc đổi API khác để tiếp tục sử dụng'
 const secret='sk-or-fake-'+crypto.randomUUID(),model='openai/gpt-4.1-mini'
 const home=fs.mkdtempSync(path.join(os.tmpdir(),'kh-access-'))

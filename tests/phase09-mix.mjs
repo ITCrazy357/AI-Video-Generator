@@ -4,8 +4,8 @@ import {execFileSync} from 'node:child_process'
 import {setTimeout as delay} from 'node:timers/promises'
 import {api,boot,home,stop,url} from './harness.mjs'
 import {sample} from './phase06-fixtures.mjs'
-import {clip,track,uid} from '../timeline-model.mjs'
-import {baseMix,clipMix,mixerOf} from '../audio-model.mjs'
+import {clip,track,uid} from '../shared/timeline-model.mjs'
+import {baseMix,clipMix,mixerOf} from '../shared/audio-model.mjs'
 
 const ff=fs.realpathSync('ffmpeg.exe')
 const enc=(...args)=>execFileSync(ff,['-hide_banner','-nostdin','-v','error','-y',...args],{windowsHide:true,maxBuffer:12e6})

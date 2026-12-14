@@ -3,7 +3,7 @@ import {read,current} from './repository.mjs'
 import {images,decode,validImage,writeImage} from './images.mjs'
 import {check,conflict} from './errors.mjs'
 import {text} from './validators.mjs'
-import {blank,kinds,views,related,find,same} from '../creative.mjs'
+import {blank,kinds,views,related,find,same} from '../shared/creative.mjs'
 
 const uuid=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x)
 export async function load(id){

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {setTimeout as delay} from 'node:timers/promises'
 import {api,boot,home,stop,url} from './harness.mjs'
-import {clip} from '../timeline-model.mjs'
+import {clip} from '../shared/timeline-model.mjs'
 
 let alive=true
 try{

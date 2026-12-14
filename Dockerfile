@@ -18,11 +18,14 @@ CMD ["node", "app.mjs"]
 
 FROM node:22-alpine AS demo
 WORKDIR /app
-COPY --chown=node:node app.mjs portfolio.html portfolio.css portfolio.js creative.mjs planning.mjs timeline-model.mjs timeline-preview.js audio-model.mjs subtitle-model.mjs ./
+COPY --chown=node:node app.mjs ./
 COPY --chown=node:node backend/config.mjs backend/errors.mjs ./backend/
 COPY --chown=node:node backend/http/demo-router.mjs backend/http/request.mjs ./backend/http/
 COPY --chown=node:node backend/text/mock.mjs backend/text/schema.mjs backend/text/errors.mjs ./backend/text/
-COPY --chown=node:node portfolio-media/samples.r1.json portfolio-media/train.r1.mp4 portfolio-media/product.r1.mp4 portfolio-media/water.r1.mp4 portfolio-media/score.r1.m4a portfolio-media/train.r1.jpg ./portfolio-media/
+COPY --chown=node:node frontend/demo/portfolio.html frontend/demo/portfolio.css frontend/demo/portfolio.js ./frontend/demo/
+COPY --chown=node:node frontend/common/timeline-preview.js ./frontend/common/
+COPY --chown=node:node shared/creative.mjs shared/planning.mjs shared/timeline-model.mjs shared/audio-model.mjs shared/subtitle-model.mjs ./shared/
+COPY --chown=node:node frontend/demo/media/samples.r1.json frontend/demo/media/train.r1.mp4 frontend/demo/media/product.r1.mp4 frontend/demo/media/water.r1.mp4 frontend/demo/media/score.r1.m4a frontend/demo/media/train.r1.jpg ./frontend/demo/media/
 ENV APP_MODE=demo NODE_ENV=production HOST=0.0.0.0 PORT=10000 NODE_OPTIONS=--max-old-space-size=128
 USER node
 EXPOSE 10000

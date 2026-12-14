@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import {createHash} from 'node:crypto'
-import {join,extname} from 'node:path'
+import {join,extname,posix} from 'node:path'
 import {config,root} from '../config.mjs'
 import {readJSON,sendJSON,handleError} from './request.mjs'
 import {check} from '../errors.mjs'
@@ -11,10 +11,15 @@ const mime={
  '.html':'text/html;charset=utf-8','.css':'text/css;charset=utf-8','.js':'text/javascript;charset=utf-8',
  '.mjs':'text/javascript;charset=utf-8','.json':'application/json;charset=utf-8','.mp4':'video/mp4','.m4a':'audio/mp4','.jpg':'image/jpeg'
 }
+const publicFiles=[
+ 'frontend/demo/portfolio.css','frontend/demo/portfolio.js','frontend/common/timeline-preview.js',
+ ...['creative.mjs','planning.mjs','timeline-model.mjs','audio-model.mjs','subtitle-model.mjs'].map(file=>'shared/'+file)
+]
+const aliases=new Map(publicFiles.map(file=>['/'+posix.basename(file),'/'+file]))
 const allowed=[
- ['/', 'portfolio.html'],['/portfolio.css','portfolio.css'],['/portfolio.js','portfolio.js'],
- ...['creative.mjs','planning.mjs','timeline-model.mjs','timeline-preview.js','audio-model.mjs','subtitle-model.mjs'].map(f=>['/'+f,f]),
- ...['samples.r1.json','train.r1.mp4','product.r1.mp4','water.r1.mp4','score.r1.m4a','train.r1.jpg'].map(f=>['/portfolio-media/'+f,'portfolio-media/'+f])
+ ['/','frontend/demo/portfolio.html'],
+ ...publicFiles.map(file=>['/'+file,file]),
+ ...['samples.r1.json','train.r1.mp4','product.r1.mp4','water.r1.mp4','score.r1.m4a','train.r1.jpg'].map(file=>['/portfolio-media/'+file,'frontend/demo/media/'+file])
 ]
 const maxPublicBytes=8*1024*1024
 let publicBytes=0
@@ -26,7 +31,7 @@ const assets=new Map(allowed.map(([url,file])=>{
  publicBytes+=bytes.length
  if(!bytes.length||publicBytes>maxPublicBytes)throw Error('Tài nguyên Demo không hợp lệ.')
  const etag='"'+createHash('sha256').update(bytes).digest('hex')+'"'
- return [url,{bytes,type:mime[extname(file)],etag,immutable:file.startsWith('portfolio-media/'),media:/\.(mp4|m4a)$/.test(file)}]
+ return [url,{bytes,type:mime[extname(file)],etag,immutable:url.startsWith('/portfolio-media/'),media:/\.(mp4|m4a)$/.test(file)}]
 }))
 const mock=new MockTextProvider()
 const rates=new Map()
@@ -93,6 +98,7 @@ export async function handleRequest(req,res){
   if(read&&path==='/health')return send({ok:true,appMode:'demo',liveText:'disabled'})
   if(read&&path==='/ready')return send({ok:true,appMode:'demo'})
   check(req.headers.host===config.address,'Host không hợp lệ.',400)
+  if(read&&aliases.has(path)){res.writeHead(307,{Location:aliases.get(path)});res.end();return}
   if(read&&assets.has(path))return asset(req,res,assets.get(path))
   if(read&&path==='/demo/config')return send({mode:'demo',repository:config.repository})
   if(req.method==='POST'&&path==='/demo/mock'){

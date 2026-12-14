@@ -11,7 +11,7 @@ import {defaults,config,models} from './config.mjs'
 import {prompt} from './prompts.mjs'
 
 import {guard,inspect,manage} from '../access.mjs'
-import {decision} from '../../ai-contract.mjs'
+import {decision} from '../../shared/ai-contract.mjs'
 import {sessionFor,startRequest,cancel} from './session.mjs'
 const json=JSON.stringify
 const uuid=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x)

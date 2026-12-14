@@ -8,9 +8,9 @@ import {renders} from './timeline-queue.mjs'
 import {audioCapabilities,sourceSamples} from './audio-engine.mjs'
 import {extractAudio,inspectAudio,waveform} from './audio-media.mjs'
 import {cloudVoice,localVoices,makeVoice} from './audio-voice.mjs'
-import {audioPlan,cueFields,ratioOf,rate,textStamp,unitsAt} from '../audio-model.mjs'
-import {subtitleWarnings} from '../subtitle-model.mjs'
-import {lengthOf} from '../timeline-model.mjs'
+import {audioPlan,cueFields,ratioOf,rate,textStamp,unitsAt} from '../shared/audio-model.mjs'
+import {subtitleWarnings} from '../shared/subtitle-model.mjs'
+import {lengthOf} from '../shared/timeline-model.mjs'
 import {sha256} from './video-media.mjs'
 
 const fingerprint=d=>createHash('sha256').update(JSON.stringify(d)).digest('hex')

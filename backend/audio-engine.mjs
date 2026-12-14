@@ -5,8 +5,8 @@ import {ff,home,hasFF} from './config.mjs'
 import {local,mkdir} from './storage.mjs'
 import {ffmpeg,atomic,sha256} from './video-media.mjs'
 import {check} from './errors.mjs'
-import {audioPlan,baseMix,dbGain,rate,roles,unitsAt} from '../audio-model.mjs'
-import {lengthOf} from '../timeline-model.mjs'
+import {audioPlan,baseMix,dbGain,rate,roles,unitsAt} from '../shared/audio-model.mjs'
+import {lengthOf} from '../shared/timeline-model.mjs'
 import {available,mediaDemux,timelineDir} from './timeline-media.mjs'
 
 const str=n=>String(+n.toFixed(8))

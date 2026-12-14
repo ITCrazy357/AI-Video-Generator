@@ -1,4 +1,4 @@
-import {audit} from '../production.mjs'
+import {audit} from '../shared/production.mjs'
 import {read} from './repository.mjs'
 import {load} from './library.mjs'
 import {getBoard} from './board-store.mjs'

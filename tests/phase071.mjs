@@ -8,6 +8,17 @@ try{
  assert.equal(page.status,200)
  assert.match(page.headers.get('set-cookie'),/HttpOnly.*SameSite=Strict/)
  assert.equal(page.headers.get('x-content-type-options'),'nosniff')
+ for(const route of ['/','/index.html','/studio.html','/library.html','/api-settings.html','/storyboard.html','/video-production.html','/quality.html','/timeline.html']){
+  const html=await (await fetch(url+route)).text()
+  const assets=[...html.matchAll(/(?:src|href)="(\/frontend\/[^"]+\.(?:js|css))"/g)]
+  assert.ok(assets.length,route)
+  for(const [,asset] of assets)assert.equal((await fetch(url+asset,{method:'HEAD'})).status,200,asset)
+ }
+ const oldModule=await fetch(url+'/timeline.js',{redirect:'manual'})
+ assert.equal(oldModule.status,307)
+ assert.equal(oldModule.headers.get('location'),'/frontend/local/timeline/timeline.js')
+ assert.match((await fetch(url+'/timeline-model.mjs')).headers.get('content-type'),/^text\/javascript/)
+ assert.equal((await fetch(url+'/frontend/demo/portfolio.js')).status,404)
  assert.equal((await fetch(url+'/backend/database.mjs')).status,404)
  assert.equal((await fetch(url+'/data/khung.sqlite')).status,404)
  const media=await fetch(url+'/demo/1.mp4',{headers:{Range:'bytes=0-31'}})

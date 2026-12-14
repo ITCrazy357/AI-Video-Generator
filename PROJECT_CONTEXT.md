@@ -4,6 +4,8 @@
 
 Tạo video nhiều thể loại từ ý tưởng người dùng hoặc đề xuất AI. Người dùng có thể duyệt kịch bản, hồ sơ nhân vật và bối cảnh, storyboard, prompt hình ảnh và chuyển động, rồi sửa và dựng lại từng cảnh. Đích cuối là phim có kiểm tra liên tục giữa các cảnh, âm thanh, lồng tiếng và phụ đề.
 
+Mã giao diện nằm trong `frontend/local/`, `frontend/demo/` và `frontend/common/`. Các module nghiệp vụ dùng được từ trình duyệt và Node.js nằm trong `shared/`. Xem [bản đồ thư mục](README.md#cấu-trúc-thư-mục).
+
 
 ## Hiện trạng sau Phase 02
 

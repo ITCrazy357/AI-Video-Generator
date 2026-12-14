@@ -1,6 +1,8 @@
 # Phase 09.3 · Chuẩn bị GitHub
 
 - `.gitignore` chặn công cụ Windows, database cục bộ, log, tệp tạm, báo cáo kiểm thử và cấu hình editor cục bộ. Giữ media chạy Demo và các fixture Phase 05–06 được kiểm thử độc lập sử dụng.
+- Chuyển 49 tệp vào `frontend/local/` theo màn hình, `frontend/demo/`, `frontend/common/`, `shared/` và `docs/`. Giữ launcher cùng URL trang và media hiện có. Router ánh xạ các tài nguyên cho phép và chuyển hướng đường dẫn module cũ. [Bản đồ thư mục](README.md#cấu-trúc-thư-mục)
+- Sau khi sắp xếp, hồi quy Local đạt 16/16 bộ, tích hợp SQLite Phase 09.1 và bộ Demo Phase 09.2 trên Chrome đều đạt. Image Docker Demo đã chạy thử, trả media Range qua URL cũ và chặn các đường dẫn nội bộ. Local và Demo đã khởi động lại ở cổng 4286 và 4287. Nhật ký cục bộ nằm ở `output/structure-regression.log`.
 
 # Phase 09.2 · Local Production và Portfolio Demo · 15/12/2026
 

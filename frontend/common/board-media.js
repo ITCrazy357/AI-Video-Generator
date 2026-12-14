@@ -1,6 +1,6 @@
-import {find} from './creative.mjs'
-import {ratio,summary,timeline} from './planning.mjs'
-import {signature} from './production.mjs'
+import {find} from '../../shared/creative.mjs'
+import {ratio,summary,timeline} from '../../shared/planning.mjs'
+import {signature} from '../../shared/production.mjs'
 export function download(name,blob){
  const a=document.createElement('a')
  a.href=URL.createObjectURL(blob instanceof Blob?blob:new Blob([blob],{type:'text/plain;charset=utf-8'}));a.download=name;a.click()
@@ -116,7 +116,7 @@ export function csv(d){
 }
 // Each JPEG is a page XObject. Byte offsets refer to the actual binary bytes.
 async function assemblePDF(pages){
- const worker=new Worker('/board-pdf.js')
+ const worker=new Worker(new URL('../local/storyboard/board-pdf.js',import.meta.url))
  try{
   return await new Promise((resolve,reject)=>{
    worker.onmessage=e=>resolve(e.data)

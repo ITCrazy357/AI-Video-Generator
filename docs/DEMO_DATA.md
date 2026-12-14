@@ -1,6 +1,6 @@
 # Dữ liệu mẫu Demo
 
-`portfolio-media/samples.r1.json` chứa ba mẫu do dự án biên soạn. Mỗi mẫu có ý tưởng, tên cảnh, bối cảnh, hành động, thoại hoặc lời dẫn. Browser dựng bản sao storyboard và Timeline từ các module hiện có.
+`frontend/demo/media/samples.r1.json` chứa ba mẫu do dự án biên soạn. Mỗi mẫu có ý tưởng, tên cảnh, bối cảnh, hành động, thoại hoặc lời dẫn. Browser dựng bản sao storyboard và Timeline từ các module hiện có. Đường dẫn HTTP của bộ mẫu vẫn bắt đầu bằng `/portfolio-media/`.
 
 - **Chuyến tàu cuối** có Lam và Minh, sân ga, tấm vé và lời thoại.
 - **Bình giữ nhiệt** minh họa góc cận, mở nắp và bố cục sản phẩm. Clip có fade chuyển cảnh và nội dung giới thiệu.

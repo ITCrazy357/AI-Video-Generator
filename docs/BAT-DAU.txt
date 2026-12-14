@@ -10,7 +10,7 @@ Nhấp đúp Mo-ung-dung.cmd. Nếu trình duyệt chưa mở, truy cập http:/
 
 Nếu dùng Codex, có thể mở PowerShell trong thư mục này, chạy codex rồi gửi đoạn sau.
 
-“Đọc BAT-DAU.txt và kiểm tra app.mjs. Kiểm tra phiên bản Node.js và FFmpeg. Cài công cụ còn thiếu từ nguồn chính thức nếu cần. Chạy ứng dụng và kiểm tra địa chỉ /health ở cổng 4286. Dùng ba cảnh mẫu thử ghép MP4, kiểm tra thời lượng 12 giây. Không nhập khóa, không gọi dịch vụ AI trả phí, không đổi thiết lập bảo mật. Báo kết quả ngắn bằng tiếng Việt.”
+“Đọc docs/BAT-DAU.txt và kiểm tra app.mjs. Kiểm tra phiên bản Node.js và FFmpeg. Cài công cụ còn thiếu từ nguồn chính thức nếu cần. Chạy ứng dụng và kiểm tra địa chỉ /health ở cổng 4286. Dùng ba cảnh mẫu thử ghép MP4, kiểm tra thời lượng 12 giây. Không nhập khóa, không gọi dịch vụ AI trả phí, không đổi thiết lập bảo mật. Báo kết quả ngắn bằng tiếng Việt.”
 
 2. Thử miễn phí trên máy
 

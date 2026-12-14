@@ -1,4 +1,4 @@
-import {groups,providers} from './ai-contract.mjs'
+import {groups,providers} from '../../shared/ai-contract.mjs'
 const style=document.createElement('link')
 style.rel='stylesheet';style.href='/ai.css';document.head.append(style)
 export async function access(body,key){

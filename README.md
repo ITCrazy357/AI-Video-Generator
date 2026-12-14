@@ -40,6 +40,19 @@ flowchart LR
 
 **Ý tưởng → kịch bản → tài sản → storyboard → shot → QC → Timeline → âm thanh/phụ đề → bản xuất.** Frontend HTML/CSS/JS thuần dùng chung module lập shot, tài sản, Timeline, preview và SRT. Local dùng transaction và revision để bảo toàn chỉnh sửa, token idempotency và lease để khôi phục worker, SSE để cập nhật tiến độ. Demo chặn đường dữ liệu Local ngay tại router và không khởi tạo database. [API Local](docs/API.md) · [API Demo và allowlist](docs/PUBLIC_DEMO_SECURITY.md) · [Schema và phiên bản](docs/DATABASE.md) · [Migration](docs/DATABASE_MIGRATION.md)
 
+### Cấu trúc thư mục
+
+| Thư mục | Nội dung |
+| --- | --- |
+| `frontend/local/` | Từng màn hình Local có thư mục riêng gồm HTML, CSS và JavaScript. |
+| `frontend/demo/` | Giao diện portfolio và media công khai trong `media/`. |
+| `frontend/common/` | Thành phần giao diện dùng ở nhiều màn hình, gồm trình phát Timeline. |
+| `shared/` | Nghiệp vụ dùng chung cho Node.js và trình duyệt, gồm storyboard, Timeline, âm thanh và phụ đề. |
+| `backend/` | Định tuyến, dữ liệu, hàng đợi và xử lý media. |
+| `docs/`, `tests/`, `scripts/` | Tài liệu, kiểm thử và lệnh bảo trì. |
+
+Khởi động từ `app.mjs` hoặc `Mo-ung-dung.cmd` ở thư mục gốc. Các địa chỉ màn hình như `/storyboard.html` và `/timeline.html` vẫn dùng được. [Hướng dẫn Windows](docs/BAT-DAU.txt)
+
 ## Kiểm thử và hiệu năng
 
 `npm test` chạy hồi quy Phase 01–09. `node tests/phase091.mjs` chạy tích hợp SQLite và có tùy chọn PostgreSQL Docker. `npm run test:demo` kiểm tra cô lập mode, API, Range, Mock và trình duyệt nếu đã thiết lập Playwright qua `PW`. `tests/benchmark092.mjs` đo các nhóm từ 1 đến 10 phiên Chrome cục bộ. Xem số liệu đo và môi trường trong [PROGRESS](PROGRESS.md).

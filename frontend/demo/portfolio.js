@@ -1,7 +1,7 @@
-import {analyze,blank} from './creative.mjs'
-import {plan,edit as editShot,timeline as shotsAt} from './planning.mjs'
-import {defaults,clip,validate,locate,move,trim,split,remove,lengthOf,exportSRT} from './timeline-model.mjs'
-import {TimelinePreview} from './timeline-preview.js'
+import {analyze,blank} from '../../shared/creative.mjs'
+import {plan,edit as editShot,timeline as shotsAt} from '../../shared/planning.mjs'
+import {defaults,clip,validate,locate,move,trim,split,remove,lengthOf,exportSRT} from '../../shared/timeline-model.mjs'
+import {TimelinePreview} from '../common/timeline-preview.js'
 
 const $=id=>document.getElementById(id)
 const storageKey='khung-hinh-demo-v1',maxSize=192*1024,maxProjects=6,blockSize=96

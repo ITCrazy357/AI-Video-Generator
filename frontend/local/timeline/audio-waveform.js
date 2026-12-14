@@ -1,4 +1,4 @@
-import {secondsAt,clipMix} from './audio-model.mjs'
+import {secondsAt,clipMix} from '../../../shared/audio-model.mjs'
 
 export class Waveforms {
  constructor(request){

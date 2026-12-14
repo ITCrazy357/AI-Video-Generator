@@ -1,5 +1,5 @@
-import {allow,access} from './ai-ui.js'
-import {kinds,groups,presets,views,related,blank,norm,find,context,linkFor,effective,analyze,audit,purposes,buildPrompt,MockImageProvider} from './creative.mjs'
+import {allow,access} from '../../common/ai-ui.js'
+import {kinds,groups,presets,views,related,blank,norm,find,context,linkFor,effective,analyze,audit,purposes,buildPrompt,MockImageProvider} from '../../../shared/creative.mjs'
 const $=s=>document.querySelector(s),main=$('main'),modal=$('dialog'),params=new URLSearchParams(location.search)
 let id=params.get('id'),data,version,scene,page='home',q='',filter='active',list=false,draft,timer,dirty=false,pending,results=[],generation=0
 const modules={home:'Tổng quan',...kinds,images:'Ảnh tham chiếu',mapping:'Liên kết phân cảnh',audit:'Tính nhất quán',prompts:'Prompt hình ảnh',samples:'Dự án mẫu'}

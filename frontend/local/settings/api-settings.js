@@ -1,5 +1,5 @@
-import {access} from './ai-ui.js'
-import {groups,providers} from './ai-contract.mjs'
+import {access} from '../../common/ai-ui.js'
+import {groups,providers} from '../../../shared/ai-contract.mjs'
 const $=x=>document.querySelector(x),panel=$('section')
 const tabs={overview:'Tổng quan',...Object.fromEntries(Object.entries(groups).map(([k,v])=>[k,v[1]])),cost:'Chi phí và hạn mức'}
 const links={

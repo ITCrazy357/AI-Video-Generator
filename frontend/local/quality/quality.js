@@ -1,5 +1,5 @@
-import {notify} from './ai-ui.js'
-import {download,tc} from './board-media.js'
+import {notify} from '../../common/ai-ui.js'
+import {download,tc} from '../../common/board-media.js'
 import {comparison} from './quality-compare.js'
 
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search)

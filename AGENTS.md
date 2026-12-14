@@ -36,7 +36,7 @@ Hoàn thiện hệ thống trước khi chọn model thật. Từ Phase 04 đế
 
 ## Phase 04.1 và các phase tiếp theo
 
-- Đọc docs/AI_ACCESS_CONTROL.md. Dùng ai-contract.mjs, allow trong ai-ui.js và guard trong backend/access.mjs cho mọi tác vụ AI. Không viết cơ chế kiểm tra khóa riêng. Guard backend phải chạy trước mọi thay đổi dữ liệu, ghi chi phí hay gọi provider. Không tin trạng thái frontend.
+- Đọc docs/AI_ACCESS_CONTROL.md. Dùng shared/ai-contract.mjs, allow trong frontend/common/ai-ui.js và guard trong backend/access.mjs cho mọi tác vụ AI. Không viết cơ chế kiểm tra khóa riêng. Guard backend phải chạy trước mọi thay đổi dữ liệu, ghi chi phí hay gọi provider. Không tin trạng thái frontend.
 - Cấu hình Cloud chưa cấp quyền là mặc định. Không tự thay bằng mock. Chỉ dùng Mock khi người dùng chọn kiểm thử hoặc harness chủ động cấu hình. Giữ thao tác thủ công cục bộ, không yêu cầu API. Không ẩn nút vì thiếu khóa.
 - Dùng thông báo tập trung đúng từng ký tự, phân biệt quota và tần suất. Giữ bản nháp khi mở cấu hình, không tự retry. Không ghi header hoặc lỗi thô chứa khóa. Chạy thêm tests/phase04_1.mjs bằng HTTP giả. Không chạy Live hoặc tự chuyển sang Phase 05.
 

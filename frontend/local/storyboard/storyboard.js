@@ -1,9 +1,9 @@
-import {allow,notify} from './ai-ui.js'
-import {groups,kinds,find,MockImageProvider} from './creative.mjs'
-import {defaults,states,approved,uid,limits,edit,touch,editable,key,pin,inherit,fieldsOf,timing,timeline,duration,breakdown,shot,plan,summary,estimate,assert} from './planning.mjs'
-import {audit,differences,types,prompt,savePrompt,manifest,input,signature,frameSignature} from './production.mjs'
-import {cameras,sketch} from './camera.mjs'
-import {download,tc,surface,paint,thumbnail,resetThumbs,png,csv,sheets,movie} from './board-media.js'
+import {allow,notify} from '../../common/ai-ui.js'
+import {groups,kinds,find,MockImageProvider} from '../../../shared/creative.mjs'
+import {defaults,states,approved,uid,limits,edit,touch,editable,key,pin,inherit,fieldsOf,timing,timeline,duration,breakdown,shot,plan,summary,estimate,assert} from '../../../shared/planning.mjs'
+import {audit,differences,types,prompt,savePrompt,manifest,input,signature,frameSignature} from '../../../shared/production.mjs'
+import {cameras,sketch} from '../../../shared/camera.mjs'
+import {download,tc,surface,paint,thumbnail,resetThumbs,png,csv,sheets,movie} from '../../common/board-media.js'
 const $=s=>document.querySelector(s),modal=$('#popup'),mobile=matchMedia('(max-width:780px)'),params=new URLSearchParams(location.search)
 const clone=structuredClone,json=JSON.stringify
 let id=params.get('id'),data,d,selected,rows=[],issues=[],undo=[],redo=[],timer,pending,dirty=false,counter=0,view='grid',offset=0,q='',filter='',zoom=32,head=0,playing=false,loop=false,overlay=true,speed=1,clock,token=0,exporting=false

@@ -1,4 +1,4 @@
-import {allow,notify,settings as apiSettings,access} from './ai-ui.js'
+import {allow,notify,settings as apiSettings,access} from '../../common/ai-ui.js'
 const $=id=>document.getElementById(id)
 const id=new URLSearchParams(location.search).get('id')
 const uid=()=>crypto.randomUUID()

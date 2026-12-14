@@ -7,7 +7,7 @@ import {local,mkdir} from './storage.mjs'
 import {timelineDir} from './timeline-media.mjs'
 import {atomic,ffmpeg} from './video-media.mjs'
 import {guard,inspect} from './access.mjs'
-import {textStamp} from '../audio-model.mjs'
+import {textStamp} from '../shared/audio-model.mjs'
 
 const exec=promisify(execFile)
 const host='powershell.exe'

@@ -11,7 +11,7 @@ import {atomic,ffmpeg,upload,sha256} from './video-media.mjs'
 import {available,getSource,mediaDemux,timelineDir} from './timeline-media.mjs'
 import {audioCapabilities,measureAudio,sourceSamples,wavInfo} from './audio-engine.mjs'
 import {timelineBusy,workersBusy,MAX_MEDIA_WORKERS} from './worker-runtime.mjs'
-import {rate} from '../audio-model.mjs'
+import {rate} from '../shared/audio-model.mjs'
 import {signalProject} from './project-events.mjs'
 
 const validExt=/^(wav|mp3|m4a|aac|flac|ogg|webm|mp4|mov|mkv|avi)$/

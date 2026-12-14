@@ -6,7 +6,7 @@ import {local,target} from './storage.mjs'
 import {check} from './errors.mjs'
 import {getBoard} from './board-store.mjs'
 import {read} from './repository.mjs'
-import {ratio} from '../planning.mjs'
+import {ratio} from '../shared/planning.mjs'
 const jobs=new Map()
 function clear(job){
  jobs.delete(job.token)

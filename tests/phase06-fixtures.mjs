@@ -2,8 +2,8 @@ import {api,home,url} from './harness.mjs'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import {setTimeout as delay} from 'node:timers/promises'
-import {plan} from '../planning.mjs'
-import {frameSignature} from '../production.mjs'
+import {plan} from '../shared/planning.mjs'
+import {frameSignature} from '../shared/production.mjs'
 
 export const production=(id,op,args={},status=200)=>api('production',{id,op,...args},status)
 export const makeBoard=async(data,options,dependent=false,customize)=>{

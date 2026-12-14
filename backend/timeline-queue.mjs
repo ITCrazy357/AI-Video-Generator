@@ -4,11 +4,11 @@ import {signalProject} from './project-events.mjs'
 import {watchHeartbeat,MAX_MEDIA_WORKERS,leaseExpiry,workersBusy,wakeWorker,watchWorker} from './worker-runtime.mjs'
 import {collectSources,getVersion,sequenceRow,timelineQuality} from './timeline-store.mjs'
 import {available} from './timeline-media.mjs'
-import {audioPlan} from '../audio-model.mjs'
+import {audioPlan} from '../shared/audio-model.mjs'
 import {audioTasks} from './audio-media.mjs'
 import {renderAudio} from './audio-engine.mjs'
 import {renderTimeline} from './timeline-render.mjs'
-import {lengthOf} from '../timeline-model.mjs'
+import {lengthOf} from '../shared/timeline-model.mjs'
 import {hash} from './video-plan.mjs'
 
 const busy=new Map()

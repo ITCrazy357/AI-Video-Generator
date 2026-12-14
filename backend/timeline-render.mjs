@@ -3,9 +3,9 @@ import {local,mkdir} from './storage.mjs'
 import {check} from './errors.mjs'
 import {ffmpeg,atomic,inspectVideo,sha256} from './video-media.mjs'
 import {timelineDir,available} from './timeline-media.mjs'
-import {ordered,lengthOf,end} from '../timeline-model.mjs'
-import {fpsLabel,ratioOf,rate,secondsAt,unitsAt} from '../audio-model.mjs'
-import {subtitleTracks} from '../subtitle-model.mjs'
+import {ordered,lengthOf,end} from '../shared/timeline-model.mjs'
+import {fpsLabel,ratioOf,rate,secondsAt,unitsAt} from '../shared/audio-model.mjs'
+import {subtitleTracks} from '../shared/subtitle-model.mjs'
 import {ffInput,mixGraph,measurePlan,measureAudio} from './audio-engine.mjs'
 
 const fixed=n=>String(+n.toFixed(8))

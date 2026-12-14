@@ -9,7 +9,7 @@ import {once} from 'node:events'
 import {setTimeout as delay} from 'node:timers/promises'
 import {createPool,migratePostgres} from '../backend/db/postgres.mjs'
 import {createMigrationBackup,dryRunSqlite,transferSqlite} from '../backend/db/sqlite-transfer.mjs'
-import {clip} from '../timeline-model.mjs'
+import {clip} from '../shared/timeline-model.mjs'
 
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'kh-091-integration-'))
 const children=new Set()

@@ -39,6 +39,11 @@ try{
  const pageResponse=await fetch(url)
  const home=await pageResponse.text()
  assert(home.includes('DEMO MODE'))
+ assert(home.includes('/frontend/demo/portfolio.js'))
+ const legacy=await fetch(url+'/portfolio.js',{redirect:'manual'})
+ assert.equal(legacy.status,307)
+ assert.equal(legacy.headers.get('location'),'/frontend/demo/portfolio.js')
+ assert.match((await fetch(url+'/timeline-model.mjs')).headers.get('content-type'),/^text\/javascript/)
  assert(!pageResponse.headers.has('set-cookie'))
  assert.match(pageResponse.headers.get('content-security-policy'),/frame-ancestors 'none'/)
  assert(!noKey.test(home))
@@ -47,7 +52,8 @@ try{
  assert.ok((await poster.arrayBuffer()).byteLength>0)
  for(const target of ['/list','/access','/api-settings.html','/studio','/backup','/database-backup','/recover','/audio-upload/aaa',
   '/timeline','/timeline.html','/production','/quality','/production-events/aaaa','/storage/111/videos/sample.mp4',
-  '/backend/config.mjs','/data/khung.sqlite','/.env','/docs/PROGRESS.md','/portfolio-media/%2e%2e%2fbackend%2fconfig.mjs']){
+  '/backend/config.mjs','/data/khung.sqlite','/.env','/docs/PROGRESS.md','/frontend/local/timeline/timeline.js',
+  '/frontend/common/ai-ui.js','/shared/ai-contract.mjs','/frontend/demo/media/train.r1.mp4','/portfolio-media/%2e%2e%2fbackend%2fconfig.mjs']){
   const get=await fetch(url+target)
   assert.equal(get.status,404,target)
   const reply=await post(target,{appMode:'local'})

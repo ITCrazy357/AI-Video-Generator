@@ -1,4 +1,4 @@
-import {classify} from '../../ai-contract.mjs'
+import {classify} from '../../shared/ai-contract.mjs'
 import {openRouterChat} from '../openrouter.mjs'
 import {models} from './config.mjs'
 import {TextError} from './errors.mjs'

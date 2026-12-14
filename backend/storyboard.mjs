@@ -7,9 +7,9 @@ import {decode,writeImage} from './images.mjs'
 import {listBoards,getBoard,putBoard} from './board-store.mjs'
 import {guard} from './access.mjs'
 import {textProviders} from './providers.mjs'
-import {find} from '../creative.mjs'
-import {states,approved,limits,pin,references} from '../planning.mjs'
-import {audit} from '../production.mjs'
+import {find} from '../shared/creative.mjs'
+import {states,approved,limits,pin,references} from '../shared/planning.mjs'
+import {audit} from '../shared/production.mjs'
 import {animatic} from './animatic.mjs'
 const uuid=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x)
 async function source(id){

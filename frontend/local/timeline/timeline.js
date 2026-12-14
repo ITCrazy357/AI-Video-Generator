@@ -1,7 +1,7 @@
-import {clip,dissolve,end,exportSRT,lengthOf,locate,move,ordered,parseSRT,remove,snap,split,timestamp,track,trim,uid,validate} from './timeline-model.mjs'
+import {clip,dissolve,end,exportSRT,lengthOf,locate,move,ordered,parseSRT,remove,snap,split,timestamp,track,trim,uid,validate} from '../../../shared/timeline-model.mjs'
 import {AudioWorkspace} from './audio-workspace.js'
-import {floorFrame,fpsLabel,rateChoices,roles} from './audio-model.mjs'
-import {TimelinePreview} from './timeline-preview.js'
+import {floorFrame,fpsLabel,rateChoices,roles} from '../../../shared/audio-model.mjs'
+import {TimelinePreview} from '../../common/timeline-preview.js'
 
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search)
 const ui=Object.fromEntries(['monitor','layers','caption','placeholder','rendered','play','clock','total','editPreview'].map(id=>[id,$(id)]))

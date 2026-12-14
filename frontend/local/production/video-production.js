@@ -1,5 +1,5 @@
-import {notify} from './ai-ui.js'
-import {tc,download} from './board-media.js'
+import {notify} from '../../common/ai-ui.js'
+import {tc,download} from '../../common/board-media.js'
 
 const $=id=>document.getElementById(id)
 const query=new URLSearchParams(location.search)

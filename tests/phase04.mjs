@@ -5,7 +5,7 @@ import {execFileSync} from 'node:child_process'
 import {createRequire} from 'node:module'
 import {createHash} from 'node:crypto'
 import {api,home,url,stop,boot} from './harness.mjs'
-import {analyze,blank,context,find,effective,audit,buildPrompt,MockImageProvider,norm} from '../creative.mjs'
+import {analyze,blank,context,find,effective,audit,buildPrompt,MockImageProvider,norm} from '../shared/creative.mjs'
 const {chromium}=createRequire(import.meta.url)(process.env.PW||'playwright-core')
 const browser=await chromium.launch({channel:'chrome'})
 let count=0

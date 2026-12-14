@@ -3,7 +3,7 @@ import {initial} from './text/workflow.mjs'
 import {tx,run,now} from './database.mjs'
 import {create,commit} from './repository.mjs'
 import {check} from './errors.mjs'
-import {blank,analyze,context} from '../creative.mjs'
+import {blank,analyze,context} from '../shared/creative.mjs'
 const samples=[
  ['Chuyến tàu cuối',['Lam','Minh'],['Sân ga','Toa tàu'],'Cinematic','Vé tàu',['Lam đưa tấm vé cho Minh khi còi tàu vang lên.','Minh nhìn qua cửa kính, Lam chạy dọc sân ga.']],
  ['Bình giữ nhiệt',[],['Bàn trưng bày','Bàn trưng bày'],'Product Commercial','Bình giữ nhiệt',['Ánh sáng lướt qua lớp thép mờ.','Nắp bình khép lại, logo hiện rõ.']],

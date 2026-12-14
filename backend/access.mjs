@@ -1,5 +1,5 @@
 import {probeLocal} from './local-access.mjs'
-import {groups,decision} from '../ai-contract.mjs'
+import {groups,decision} from '../shared/ai-contract.mjs'
 import {check,PublicError} from './errors.mjs'
 import {all} from './database.mjs'
 import {config} from './config.mjs'
