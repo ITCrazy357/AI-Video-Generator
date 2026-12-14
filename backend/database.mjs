@@ -14,6 +14,7 @@ export function tx(fn){
 }
 db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL')
 const migrations=['001.sql','002.sql','003.sql','004.sql','005.sql','006.sql']
+export const schemaVersion=migrations.length
 const initial=one('PRAGMA user_version').user_version
 if(initial>0&&initial<migrations.length){
  mkdir('data/backups')

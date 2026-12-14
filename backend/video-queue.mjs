@@ -4,6 +4,8 @@ import {randomUUID as uid} from 'node:crypto'
 import {all,one,run,tx,now} from './database.mjs'
 import {local} from './storage.mjs'
 import {check,PublicError} from './errors.mjs'
+import {signalProject} from './project-events.mjs'
+import {HEARTBEAT_MS,MAX_MEDIA_WORKERS,leaseExpiry as expiry,workersBusy,wakeWorker,watchWorker} from './worker-runtime.mjs'
 import {guard} from './access.mjs'
 import {adapters,cloudModes} from './video-providers.mjs'
 import {fileOK,takeDir,normalize,derivatives,inspectVideo,sha256} from './video-media.mjs'
@@ -15,8 +17,7 @@ const live=['VALIDATING','RUNNING','DOWNLOADING','VERIFYING','PROCESSING','CANCE
 const runnable=['PENDING','WAITING_DEPENDENCY','READY']
 const runningSql=live.map(x=>"'"+x+"'").join(',')
 const readySql=runnable.map(x=>"'"+x+"'").join(',')
-const observed=new Map(),workers=new Map(),pendingResumes=new Set()
-const expiry=()=>new Date(Date.now()+8000).toISOString()
+const workers=new Map(),pendingResumes=new Set()
 export const batchRow=(project,id)=>one('SELECT * FROM generation_batches WHERE project=? AND id=?',project,id)
 const jobRow=(project,id)=>one('SELECT * FROM generation_jobs WHERE project=? AND id=? AND batch IS NOT NULL',project,id)
 export const takeRow=(project,id)=>one('SELECT * FROM video_versions WHERE project=? AND id=?',project,id)
@@ -29,19 +30,6 @@ const transitions={
  VERIFYING:['PROCESSING','FAILED','CANCELLED'],
  PROCESSING:['COMPLETED','FAILED','CANCELLED'],
  CANCEL_REQUESTED:['CANCELLED']
-}
-export function signalProject(project){
- for(const res of observed.get(project)||[])res.write('event: update\ndata: {}\n\n')
-}
-export function stream(project,res){
- check(one('SELECT 1 FROM projects WHERE id=?',project),'Không tìm thấy dự án.',404)
- const set=observed.get(project)||new Set()
- check(set.size<12,'Quá nhiều thẻ đang theo dõi.',429)
- observed.set(project,set);set.add(res)
- res.writeHead(200,{'Content-Type':'text/event-stream;charset=utf-8','Connection':'keep-alive','Cache-Control':'no-cache'})
- res.write('retry: 2000\nevent: update\ndata: {}\n\n')
- const timer=setInterval(()=>res.write(': heartbeat\n\n'),15000)
- res.once('close',()=>{clearInterval(timer);set.delete(res);if(!set.size)observed.delete(project)})
 }
 function attempt(job,kind,result='STARTED'){
  return run('INSERT INTO generation_attempts(job,kind,created,result) VALUES(?,?,?,?)',job,kind,now(),result).lastInsertRowid
@@ -58,7 +46,7 @@ function change(j,state,stage,error){
  updateJob(j,state,stage,error)
  signalProject(j.project)
 }
-function queueTick(){queueMicrotask(()=>{try{schedule()}catch(e){console.error('Production scheduler:',e.message)}})}
+function queueTick(){wakeWorker(schedule,'Production scheduler')}
 export function createBatch(b,client){
  check(typeof b.token==='string'&&/^[a-f0-9-]{36}$/.test(b.token),'Cần mã chống gửi trùng.')
  check(b.priority===undefined||[0,1,2].includes(b.priority))
@@ -151,8 +139,8 @@ function claim(){
  const jobs=all("SELECT j.* FROM generation_jobs j JOIN generation_batches b ON b.id=j.batch JOIN projects p ON p.id=j.project "+
   "WHERE b.state='RUNNING' AND p.status='ACTIVE' AND j.status IN ("+readySql+") ORDER BY j.priority DESC,j.created,j.rowid")
  const running=all("SELECT project,provider FROM generation_jobs WHERE batch IS NOT NULL AND status IN ("+runningSql+")")
- const checking=one("SELECT count(*) n FROM quality_items WHERE state IN ('RUNNING','CANCEL_REQUESTED')").n
- if(running.length+checking>=6)return null
+ const checking=workersBusy('quality')
+ if(running.length+checking>=MAX_MEDIA_WORKERS)return null
  const prefs=new Map(), batchJobs=new Map()
  for(const j of jobs){
   if(!prefs.has(j.project))prefs.set(j.project,preferences(j.project).limits)
@@ -181,7 +169,7 @@ function claim(){
  return null
 }
 function schedule(){
- if(workers.size>=6)return
+ if(workers.size>=MAX_MEDIA_WORKERS)return
  const work=tx(()=>{recoverExpired();return claim()})
  for(const id of pendingResumes)signalProject(id)
  pendingResumes.clear()
@@ -195,9 +183,7 @@ function schedule(){
  }
 }
 export function startScheduler(){
- const t=setInterval(queueTick,500)
- t.unref()
- queueTick()
+ return watchWorker(queueTick,500)
 }
 function existingSubmission(j){
  return one("SELECT 1 FROM generation_attempts WHERE job=? AND kind='SUBMIT'",j.id)
@@ -221,7 +207,7 @@ async function execute(j,ctl){
   const row=jobRow(j.project,j.id)
   if(row?.status==='CANCEL_REQUESTED'||row?.lease!==j.lease){ctl.abort();return}
   run("UPDATE generation_jobs SET request=json_set(request,'$.expires',?) WHERE id=? AND lease=?",expiry(),j.id,j.lease)
- },1250)
+ },HEARTBEAT_MS)
  let last=0
  const onFrame=frames=>{
   if(Date.now()-last<300||signal.aborted)return

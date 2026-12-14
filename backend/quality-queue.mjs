@@ -1,14 +1,14 @@
 import {randomUUID as uid} from 'node:crypto'
 import {one,all,run,tx,now} from './database.mjs'
 import {check} from './errors.mjs'
-import {signalProject} from './video-queue.mjs'
+import {signalProject} from './project-events.mjs'
+import {HEARTBEAT_MS,MAX_MEDIA_WORKERS,leaseExpiry as expiry,workersBusy,wakeWorker,watchWorker} from './worker-runtime.mjs'
 import {analysisInput,analyze,validateSettings} from './quality-analysis.mjs'
 
 export const itemOf=(project,id)=>one('SELECT * FROM quality_items WHERE project=? AND id=?',project,id)
 export const runOf=(project,id)=>one('SELECT * FROM quality_runs WHERE project=? AND id=?',project,id)
 export const issuesOf=id=>all('SELECT * FROM quality_issues WHERE item=? ORDER BY rowid',id).map(row=>({...row,issue:JSON.parse(row.issue)}))
 const workers=new Map()
-const expiry=()=>new Date(Date.now()+8000).toISOString()
 function scanQueue(){
  const up=[]
  const claimed=tx(()=>{
@@ -19,8 +19,8 @@ function scanQueue(){
    up.push(row.project)
   }
   const running=all("SELECT project,run FROM quality_items WHERE state IN ('RUNNING','CANCEL_REQUESTED')")
-  const production=one("SELECT count(*) n FROM generation_jobs WHERE batch IS NOT NULL AND status IN ('VALIDATING','RUNNING','DOWNLOADING','VERIFYING','PROCESSING','CANCEL_REQUESTED')").n
-  if(running.length>=2||running.length+production>=6)return
+  const production=workersBusy('video')
+  if(running.length>=2||running.length+production>=MAX_MEDIA_WORKERS)return
   const available=all(`SELECT i.*,r.preset FROM quality_items i JOIN quality_runs r ON r.id=i.run JOIN projects p ON p.id=i.project
    WHERE i.state='PENDING' AND r.state='RUNNING' AND p.status='ACTIVE' ORDER BY r.priority DESC,r.created,i.position LIMIT 40`)
   for(const row of available){
@@ -46,11 +46,10 @@ function scanQueue(){
  }
 }
 export function wake(){
- queueMicrotask(()=>{try{scanQueue()}catch(e){console.error('Quality queue:',e.message)}})
+ wakeWorker(scanQueue,'Quality queue')
 }
 export function startQuality(){
- const timer=setInterval(wake,450)
- timer.unref();wake()
+ return watchWorker(wake,450)
 }
 async function perform(row,controller){
  const {signal}=controller,target=JSON.parse(row.target),preset=row.settings
@@ -58,7 +57,7 @@ async function perform(row,controller){
   const current=itemOf(row.project,row.id)
   if(current?.lease!==row.lease||current.state==='CANCEL_REQUESTED')controller.abort()
   else run('UPDATE quality_items SET expires=? WHERE id=? AND lease=?',expiry(),row.id,row.lease)
- },1250)
+ },HEARTBEAT_MS)
  let notified=0
  const progress=value=>{
   if(Date.now()-notified<300)return

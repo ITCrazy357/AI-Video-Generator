@@ -6,8 +6,9 @@ import {check,PublicError} from './errors.mjs'
 import {local,clip,copy} from './storage.mjs'
 import {capabilities} from './video-providers.mjs'
 import {canonical,makePlan,boardChoices,preferences,checkedPreferences,isOutdated,importRow,json} from './video-plan.mjs'
-import {batchRow,batchAction,createBatch,jobAction,readTake,takeRow,signalProject,unpack} from './video-queue.mjs'
+import {batchRow,batchAction,createBatch,jobAction,readTake,takeRow,unpack} from './video-queue.mjs'
 import {fileOK,uuid,directory,upload,inputPath,inspectVideo,renderImages,normalize,concatVideo,proxyVideo} from './video-media.mjs'
+import {signalProject} from './project-events.mjs'
 import {shotPackage,suggestMapping} from './video-package.mjs'
 
 const supported=['mp4','mov','webm','mkv','avi']
