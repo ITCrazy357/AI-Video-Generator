@@ -1,3 +1,4 @@
+import {packBoards,restoreBoards,lastSeq} from './board-store.mjs'
 import {bundle,restoreLibrary} from './images.mjs'
 import fs from 'node:fs'
 import {DatabaseSync,backup} from 'node:sqlite'
@@ -26,6 +27,7 @@ export function snapshots(id){
 export function snapshot(b,media){
  const p=current(b,false),id=uid(),dir=folder(p.id,id)
  const seq=one('SELECT max(seq) n FROM library_versions WHERE project=?',p.id).n||0
+ const boardSeq=lastSeq(p.id)
  let checksum=null
  if(media){
   mkdir(dir)
@@ -40,12 +42,12 @@ export function snapshot(b,media){
   const jobs=all('SELECT * FROM generation_jobs WHERE project=?',p.id)
   const attempts=all('SELECT a.* FROM generation_attempts a JOIN generation_jobs j ON j.id=a.job WHERE j.project=?',p.id)
   const textUsage=all('SELECT * FROM usage_logs WHERE project=? AND job IS NULL',p.id)
-  const data=JSON.stringify({schema:1,library:bundle(p.id,seq,dir),project:p,files,scripts,jobs,attempts,textUsage})
+  const data=JSON.stringify({schema:1,boards:packBoards(p.id,boardSeq),library:bundle(p.id,seq,dir),project:p,files,scripts,jobs,attempts,textUsage})
   fs.writeFileSync(local(dir+'/manifest.json'),data,{flag:'wx',flush:true})
   checksum=hash(data)
   fs.writeFileSync(local(dir+'/manifest.sha256'),checksum,{flag:'wx'})
  }
- run('INSERT INTO project_snapshots VALUES(?,?,?,?,?,?)',id,p.id,p.rev,now(),checksum,seq)
+ run('INSERT INTO project_snapshots VALUES(?,?,?,?,?,?,?)',id,p.id,p.rev,now(),checksum,seq,boardSeq)
  return {id,checksum,dir:media?dir:null}
 }
 export function restore(b){
@@ -63,12 +65,13 @@ export function duplicateLibrary(p){
 }
 function restoreSnapshot(b,snap){
  const dir=folder(b.id,snap.id)
- let library,scripts,files,textUsage=[]
+ let boards,library,scripts,files,textUsage=[]
  if(snap.checksum){
   const data=fs.readFileSync(local(dir+'/manifest.json'))
   check(hash(data)===snap.checksum,'Metadata không khớp.')
   const bundle=JSON.parse(data)
   check(bundle.schema===1&&bundle.project.id===b.id&&bundle.scripts.length===(snap.rev??bundle.project.rev))
+  boards=bundle.boards
   library=bundle.library
   scripts=bundle.scripts;files=bundle.files
   textUsage=bundle.textUsage||[]
@@ -79,6 +82,7 @@ function restoreSnapshot(b,snap){
    check([doc.final,...doc.shots.map(s=>s.file)].every(f=>!f||paths.has(f)),'Thiếu mục media trong bản sao.')
   }
  }else{
+  boards=packBoards(b.id,snap.board_seq)
   library=bundle(b.id,snap.library_seq)
   scripts=all('SELECT doc,created FROM scripts WHERE project=? AND rev<=? ORDER BY rev',b.id,snap.rev)
   textUsage=all('SELECT * FROM usage_logs WHERE project=? AND job IS NULL AND rev<=? AND created<=?',b.id,snap.rev,snap.created)
@@ -118,6 +122,7 @@ function restoreSnapshot(b,snap){
    p.shots.forEach((s,i)=>versions.set(old[i],s.version))
   }
   restoreLibrary(library,id,mediaDir)
+  restoreBoards(id,boards)
   for(const r of textUsage){
    run(`INSERT INTO usage_logs(id,project,rev,operation,step,provider,model,status,input_tokens,output_tokens,total_tokens,cost,estimate,elapsed_ms,created,meta)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,uid(),id,r.rev,r.operation,r.step,r.provider,r.model,r.status==='GENERATING'?'UNKNOWN':r.status,

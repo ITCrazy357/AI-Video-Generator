@@ -39,3 +39,8 @@ Hoàn thiện hệ thống trước khi chọn model thật. Từ Phase 04 đế
 - Đọc docs/AI_ACCESS_CONTROL.md. Dùng ai-contract.mjs, allow trong ai-ui.js và guard trong backend/access.mjs cho mọi tác vụ AI. Không viết cơ chế kiểm tra khóa riêng. Guard backend phải chạy trước mọi thay đổi dữ liệu, ghi chi phí hay gọi provider. Không tin trạng thái frontend.
 - Cấu hình Cloud chưa cấp quyền là mặc định. Không tự thay bằng mock. Chỉ dùng Mock khi người dùng chọn kiểm thử hoặc harness chủ động cấu hình. Giữ thao tác thủ công cục bộ, không yêu cầu API. Không ẩn nút vì thiếu khóa.
 - Dùng thông báo tập trung đúng từng ký tự, phân biệt quota và tần suất. Giữ bản nháp khi mở cấu hình, không tự retry. Không ghi header hoặc lỗi thô chứa khóa. Chạy thêm tests/phase04_1.mjs bằng HTTP giả. Không chạy Live hoặc tự chuyển sang Phase 05.
+
+## Phase 05
+- Giữ đường đi Script → Scene → Shot → Asset → Prompt → Storyboard Approval → Production Manifest. Xem docs/STORYBOARD.md và docs/PRODUCTION_MANIFEST.md trước khi sửa.
+- Giữ version kịch bản, thuộc tính khóa và bản đã duyệt. Không gửi manifest hay ảnh ra ngoài. Chạy node tests/phase05.mjs và node tests/benchmark05.mjs trên KH_HOME tạm do harness cấp. Các tệp mẫu trong examples/phase05 được tạo lại khi chạy.
+- Chỉ dùng mock khi người dùng chọn. contentReady không cấp quyền gọi nhà cung cấp.

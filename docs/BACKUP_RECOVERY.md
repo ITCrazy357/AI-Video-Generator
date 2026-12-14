@@ -52,3 +52,7 @@ Backup không chứa khóa và cookie phiên. Sau khi khôi phục sang ID mới
 ## Phase 04
 
 Chụp trạng thái ghi thêm library_seq. Sao lưu cả video cũng ghi lịch sử thư viện, toàn bộ ảnh hiện tại và cũ dưới tên ref-N cùng metadata và SHA-256 trong manifest. Phục hồi kiểm tra trước khi ghi. Snapshot nhẹ vẫn cần ảnh gốc. Bản cũ không có library được đọc như thư viện trống. Backup SQLite riêng không chứa file ảnh. Nhân bản dự án có thư viện phát lại lịch sử kịch bản để giữ số bản nguồn và sao chép tệp vào thư mục độc lập. ID hồ sơ và ảnh định danh theo cặp dự án và UUID.
+
+## Phase 05
+
+Ghi lại board_seq cùng snapshot. Bản đầy đủ và nhân bản chứa lịch sử storyboard nén tới mốc này, các bản kịch bản, thư viện và ảnh. Phục hồi sang ID dự án mới, giữ ID bảng và các liên kết nội bộ theo dự án. Snapshot nhẹ vẫn cần tệp ảnh nguồn. JSON storyboard và manifest không thay thế backup. Lưu riêng video xuất.

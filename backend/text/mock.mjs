@@ -74,6 +74,9 @@ function output(step,c){
  })}
 }
 export class MockTextProvider{
+ storyboard(op,value){
+  return op==='director'?{pacing:'Dynamic',label:'MOCK • Đề xuất nhịp biến đổi'}:{text:'MOCK • Nhấn mạnh hành động chính, giữ hướng nhìn liên tục. '+value}
+ }
  async generate({step,ctx,fault,prompt,config}){
   if(['timeout','rate','auth','credits','unavailable','duplicate'].includes(fault))throw new TextError('MOCK • '+fault,['timeout','duplicate'].includes(fault))
   const x=output(step,ctx)

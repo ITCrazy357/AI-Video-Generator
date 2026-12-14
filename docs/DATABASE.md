@@ -138,3 +138,35 @@ Giữ SQLite schema 2. usage_logs.estimate ghi ước tính nếu có giá. meta
 - reference_images có khóa (project, image), FK (project, asset) đến assets và (project, seq) đến library_versions. Chỉ mục (project, seq). Lưu mime, width, height, bytes, sha. Đường dẫn tương đối ở assets.path.
 - project_snapshots.library_seq chốt mốc khôi phục, 0 cho bản cũ. rev riêng của kịch bản không đổi khi chỉnh hồ sơ. Kiểm tra liên kết trong JSON tại tầng ứng dụng theo dự án, bản duyệt và ID cảnh, không có FK SQL bên trong JSON. Dùng chung bảng cho năm loại thay vì nhân năm bảng có vòng đời giống nhau. Tổng 12 bảng ứng dụng.
 - Chỉ thay đổi bằng migration mới. Chi tiết [003.sql](../backend/migrations/003.sql).
+
+## Schema 4 • 004.sql
+
+13 bảng sau nâng cấp. Bản sao pre-v3-UUID.sqlite và SHA-256 được tạo trước migration. ERD bổ sung như sau.
+
+```mermaid
+erDiagram
+ PROJECTS ||--o{ SCRIPTS : versions
+ SCRIPTS ||--o{ STORYBOARD_VERSIONS : source
+ PROJECTS ||--o{ PROJECT_SNAPSHOTS : checkpoints
+ PROJECTS ||--o{ LIBRARY_VERSIONS : assets
+ PROJECTS ||--o{ REFERENCE_IMAGES : references
+ STORYBOARD_VERSIONS {
+  TEXT project PK,FK
+  INTEGER seq PK
+  TEXT board
+  INTEGER version
+  INTEGER script FK
+  TEXT created
+  TEXT status
+  TEXT title
+  BLOB doc
+ }
+ PROJECT_SNAPSHOTS {
+  TEXT project FK
+  INTEGER board_seq
+ }
+```
+
+FK (project,script) trỏ scripts(project,rev). Unique (project,board,version) và index board_source(project,script,board). Snapshot dự án dùng board_seq làm mốc. Bản cũ mặc định 0.
+
+doc là JSON gzip gồm options, shots, trash và prices. Lớp, liên kết, ghi đè tài sản, phụ thuộc khung và phiên bản prompt đi cùng shot. Ảnh nằm ngoài BLOB. Các liên kết trong JSON kiểm tra bằng mã khi lưu. Manifest dựng theo phiên bản khi xuất. Cách này giảm số bảng phải phục hồi cùng lúc. Đổi lại mỗi lần lưu ghi cả bảng nén và truy vấn theo shot cần giải nén.

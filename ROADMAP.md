@@ -1,6 +1,6 @@
 # Lộ trình Khung Hình
 
-Phase 01–03.1 đã hoàn thành trong phạm vi ngoại tuyến. Phase 04 đã triển khai cục bộ. Các mốc còn lại là đề xuất theo thứ tự phụ thuộc. Mỗi mốc giữ luồng tự soạn và bộ kiểm thử cục bộ.
+Phase 01–05 đã triển khai và kiểm thử trong phạm vi ngoại tuyến. Các mốc từ Phase 06 là đề xuất theo thứ tự phụ thuộc. Mỗi mốc giữ luồng tự soạn và bộ kiểm thử cục bộ.
 
 | Phase | Phạm vi | Tiêu chí hoàn thành |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ Phase 01–03.1 đã hoàn thành trong phạm vi ngoại tuyến. Phase 04 đã
 | 03.1 | Kết nối AI văn bản (đã thử HTTP giả) | Khóa phiên, kiểm tra quyền, bật Live thủ công, giới hạn chi phí, hủy, xử lý lỗi, bộ thử 7 bài. Chưa thử trả phí. |
 | 04 | Character, Environment và Prop Management | Thư viện 5 loại, ảnh, liên kết cảnh, kiểm tra metadata, prompt và phục hồi. Đã kiểm thử offline |
 | 04.1 | Centralized AI API Configuration and Access Control | Đã kiểm thử ngoại tuyến. Quản lý API độc lập, guard hai lớp, cấu hình theo nhóm, chỉ mô phỏng khi chủ động chọn |
-| 05 | Storyboard và Shot Planning | Đề xuất chia shot cho cảnh đã duyệt, chỉnh thứ tự, thời lượng và kế thừa tài sản theo bản |
+| 05 | Storyboard và Shot Planning | Đã chạy local, duyệt theo phiên bản, Canvas, prompt, dự toán, manifest 1.0 và xuất animatic FFmpeg. Xem [hướng dẫn](docs/STORYBOARD.md) |
 | 06 | Video Generation Pipeline | Hàng đợi, chống gửi trùng, hủy và tiếp tục bằng clip cục bộ và mock |
 | 07 | Visual Consistency và Quality Control | Kiểm tra metadata và chất lượng media, thiết kế giao diện Vision với mock |
 | 08 | Professional Timeline Editor | Nhiều track, cắt, sắp xếp, chuyển cảnh và hoàn tác |

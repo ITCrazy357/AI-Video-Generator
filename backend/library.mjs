@@ -6,7 +6,7 @@ import {text} from './validators.mjs'
 import {blank,kinds,views,related,find,same} from '../creative.mjs'
 
 const uuid=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x)
-function load(id){
+export function load(id){
  const p=read(id)
  const rows=all('SELECT seq,doc,created,changed FROM library_versions WHERE project=? ORDER BY seq',id)
  const scripts=all("SELECT rev,json_extract(doc,'$.studio.script') body FROM scripts WHERE project=? AND json_extract(doc,'$.studio.status')='APPROVED' ORDER BY rev DESC",id)
@@ -15,6 +15,7 @@ function load(id){
  let items=[]
  for(const row of rows){
   const a=JSON.parse(row.doc)
+  if(a.type==='frame')continue
   ;(history[a.id]??=[]).push({...a,created:row.created})
   const i=items.findIndex(x=>x.id===a.id)
   if(i<0)items.push(a);else items[i]=a

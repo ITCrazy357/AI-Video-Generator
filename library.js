@@ -384,6 +384,7 @@ async function init(){
  $('#projects').value=id||'';$('#projects').onchange=e=>location.assign('/library.html?id='+e.target.value)
  $('#reload').onclick=()=>location.reload()
  if(!id){samples();status('Chưa có dự án');return}
+ $('#storyboard').href='/storyboard.html?id='+id
  $('#studio').href='/studio.html?id='+id
  data=await api('library',{id,op:'get'})
  chooseVersion(params.get('rev'))

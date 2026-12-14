@@ -1,6 +1,6 @@
 export const tokenNotice='Đã hết Token API, vui lòng nạp thêm hoặc đổi API khác để tiếp tục sử dụng'
 export const groups={
- text:['TEXT_AI','AI văn bản',['ideas','direction','outline','screenplay','dialogue','continuity','review','revision']],
+ text:['TEXT_AI','AI văn bản',['ideas','direction','outline','screenplay','dialogue','continuity','review','revision','director','enhance']],
  image:['IMAGE_AI','AI hình ảnh',['textToImage','imageToImage']],
  video:['VIDEO_AI','AI video',['generate','poll']],
  audio:['AUDIO_AI','AI giọng nói',['speech']],

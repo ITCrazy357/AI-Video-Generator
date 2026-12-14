@@ -56,3 +56,7 @@ Trang dựng và Xưởng mở library.html theo ID dự án. Từ bản duyệt
 ## Phase 04.1 • Quyền truy cập
 
 ai-contract.mjs dùng chung tên nhóm, capability và phân loại lỗi. backend/access.mjs giữ cấu hình RAM, kiểm tra phiên, khóa và model trước khi cấp quyền. backend/local-access.mjs kiểm tra danh mục nội bộ khi cấu hình. ai-ui.js dùng chung dialog và điều hướng. api-settings.html hoạt động khi chưa có dự án. Xem [AI_ACCESS_CONTROL.md](AI_ACCESS_CONTROL.md).
+
+## Phase 05
+
+storyboard.js điều phối giao diện. planning.mjs tính timeline. camera.mjs dựng thông số và sơ đồ. production.mjs kiểm tra và lập manifest chung cho trình duyệt và Node. board-media.js dựng hình và gửi trang sang board-pdf.js. backend/storyboard.mjs kiểm tra quyền, nguồn, khóa và phiên bản trong transaction. board-store.mjs ghi lịch sử. backend/animatic.mjs chạy FFmpeg ở tiến trình riêng. Chi tiết tại [Storyboard](STORYBOARD.md).

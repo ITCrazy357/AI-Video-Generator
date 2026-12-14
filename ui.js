@@ -344,5 +344,6 @@ window.addEventListener('message',async e=>{
   if(!p.shots[i]?.job)b.textContent=mock?'Mô phỏng cảnh này':'Dựng cảnh này'
  })
 })
+$('storyboard').onclick=()=>run(()=>location.assign('/storyboard.html?id='+p.id))
 $('library').onclick=()=>run(()=>location.assign('/library.html?id='+p.id))
 $('writer').onclick=()=>run(()=>location.assign('/studio.html?id='+p.id))

@@ -18,11 +18,11 @@ export const server=http.createServer(async(req,res)=>{
   const path=req.url.slice(1)
   const client=req.headers.cookie?.match(/(?:^|; *)kh31=([a-f0-9-]{36})(?:;|$)/)?.[1]
   if(req.method==='GET'){
-   if(path==='health')return send({hasFF,provider,schema:3,videoMode:inspect(client,'video').mode,textProvider:inspect(client,'text').mode,liveText:process.env.KH_TEXT_LIVE==='1'?'manual':'disabled',imageEnabled:false,videoAIEnabled:false})
+   if(path==='health')return send({hasFF,provider,schema:4,videoMode:inspect(client,'video').mode,textProvider:inspect(client,'text').mode,liveText:process.env.KH_TEXT_LIVE==='1'?'manual':'disabled',imageEnabled:false,videoAIEnabled:false})
    if(path.startsWith('reference/'))return serveImage(path,res)
    const name=path.split('?')[0]||'index.html'
-   if(['index.html','studio.html','library.html','api-settings.html'].includes(name)&&!client)res.setHeader('Set-Cookie','kh31='+crypto.randomUUID()+'; Path=/; HttpOnly; SameSite=Strict')
-   if(!['index.html','ui.js','studio.html','studio.js','studio.css','library.html','library.css','library.js','creative.mjs','ai-contract.mjs','ai-ui.js','ai.css','api-settings.html','api-settings.js'].includes(name)&&!clip.test(name))return send({},404)
+   if(['index.html','studio.html','library.html','api-settings.html','storyboard.html'].includes(name)&&!client)res.setHeader('Set-Cookie','kh31='+crypto.randomUUID()+'; Path=/; HttpOnly; SameSite=Strict')
+   if(!['index.html','ui.js','studio.html','studio.js','studio.css','library.html','library.css','library.js','creative.mjs','ai-contract.mjs','ai-ui.js','ai.css','api-settings.html','api-settings.js','storyboard.html','storyboard.js','storyboard.css','planning.mjs','camera.mjs','production.mjs','board-media.js','board-pdf.js'].includes(name)&&!clip.test(name))return send({},404)
    const file=clip.test(name)?local(name):resolve(root,name)
    if(!fs.existsSync(file))return send({},404)
    const size=fs.statSync(file).size

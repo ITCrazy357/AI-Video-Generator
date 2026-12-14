@@ -39,3 +39,7 @@ Dòng nguyên nhân cho biết tình trạng cụ thể. Không suy ra tài kho�
 ## Kiểm thử
 
 Chạy riêng tests/phase04_1.mjs bằng Node với playwright-core theo PROGRESS.md. Dùng KH_HOME tạm, khóa giả và HTTP loopback. Không chạy tests/live-openrouter.mjs. Xem [modal trang chủ](../examples/phase041/home-guard.png), [trang nhập](../examples/phase041/settings.png), [modal mobile](../examples/phase041/modal-mobile.png) và [cấu hình ảnh mobile](../examples/phase041/image-mobile.png).
+
+## Phase 05
+
+director và enhance dùng nhóm text. textToImage dùng image. inspect dùng vision. Hộp thoại mở nhóm tương ứng ở tab mới để giữ bản đang chỉnh. Khi chọn Mock, Director gợi ý nhịp, tối ưu văn bản dùng mẫu và ảnh chỉ là minh họa. Chưa có phân tích pixel. Mọi thao tác lập shot thủ công, tạo prompt local, Canvas, duyệt, dự toán, xuất và FFmpeg độc lập khóa.

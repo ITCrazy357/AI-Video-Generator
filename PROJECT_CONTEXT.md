@@ -27,3 +27,7 @@ SQLite v3 thêm lịch sử hồ sơ và metadata ảnh. library.html dùng libr
 ## Phase 04.1 • Cấu hình và quyền AI
 
 [Quản lý API](http://127.0.0.1:4286/api-settings.html) độc lập dự án. Phiên mới chọn Cloud chưa cấp quyền, máy chủ tắt Live. Cấu hình trong RAM theo trình duyệt và nhóm, dùng chung khóa trong cùng provider khi người dùng chọn. Chỉ bật MOCK qua lựa chọn kiểm thử. Điều này thay thế cách mặc định mô phỏng của Phase 03.1 và Phase 04. Không thay đổi SQLite v3. Đọc [quy tắc truy cập](docs/AI_ACCESS_CONTROL.md).
+
+## Phase 05 • Schema 4
+
+Trang storyboard.html dùng JavaScript module, Canvas, Web Worker và FFmpeg cục bộ. Đọc [hướng dẫn](docs/STORYBOARD.md). SQLite lưu mỗi lần chỉnh sửa thành một phiên bản nén. Kịch bản, thư viện và ảnh dùng lại các bảng hiện có. Đầu ra cho giai đoạn kế là [manifest 1.0](docs/PRODUCTION_MANIFEST.md). AI Director và tối ưu prompt mới có mô phỏng. Vision và tạo clip thật chưa tích hợp.

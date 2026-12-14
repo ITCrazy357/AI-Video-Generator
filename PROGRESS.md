@@ -1,3 +1,36 @@
+# Phase 05 • Storyboard và kế hoạch cú máy • 14/12/2026
+
+## Kết quả
+
+- Đã khởi động lại [ứng dụng](http://127.0.0.1:4286/health) với schema 4 và FFmpeg. Live Text tắt. Không gọi AI thật, không yêu cầu khóa, không tải model.
+- Bản sao [pre-v3](data/backups/pre-v3-013f5b74-5a09-40f0-8e81-d1ee4d1b7352.sqlite) khớp SHA-256. Ngay sau nâng cấp, so sánh từng hàng theo cột cũ của 12 bảng trùng khớp gồm 2 dự án, 15 phiên bản kịch bản, 7 bản ghi sử dụng. integrity_check OK, foreign_key_check không có lỗi.
+- Sau đối chiếu, tạo riêng [Mẫu • Chuyến tàu cuối](http://127.0.0.1:4286/storyboard.html?id=89150bdd-6866-463e-bcf3-b7881299cc87) từ kịch bản #2. Bảng v11 APPROVED có 2 cảnh, 4 shot, 12 giây. Manifest contentReady true, providerReady null. Có 26 INFO, 4 WARNING, không có ERROR hay BLOCKING. Đây là phác thảo, một PNG dùng làm tham chiếu đã đối chiếu SHA-256.
+- [Tệp mẫu](examples/phase05) gồm desktop, mobile, thiết kế, xem trước, phác thảo, JSON, manifest, CSV, PNG, PDF 1 trang A4 ngang và animatic 960×540, 24 FPS, 288 frame, 12 giây đã giải mã lại. Bộ thử tạo lại mẫu với ID tạm khi chạy lại. [Tài liệu](docs/STORYBOARD.md).
+- Chạy cục bộ gồm lập shot thủ công và tự động, chỉnh sửa, tự lưu, lịch sử, khóa, duyệt, so sánh kịch bản, kế thừa tài sản, bố cục Canvas, camera, prompt mẫu, kiểm tra metadata, dự toán, phát thử và xuất. Mock gồm gợi ý nhịp, tối ưu văn bản và minh họa ảnh. Chưa tích hợp Vision, dịch máy hay tạo ảnh và video thật.
+
+## Kiểm thử
+
+Windows, Node 22.23.2, Chrome 158.0.8127.108 và playwright-core qua biến PW. Chạy node tests/phase01.mjs rồi lần lượt phase02, phase03, phase031, phase04, phase04_1 và phase05 cùng đuôi .mjs. Harness dùng KH_HOME và cổng tạm. Cả 7 bộ trả mã 0. Phase 01 xác minh dự án, import, MP4, JSON, SRT. Các bộ tiếp theo lần lượt đạt 26, 15, 8, 22, 18 và 24 nhóm. Xem [nhật ký](examples/phase05/tests.txt).
+
+Phase 05 thử đủ 5 dự án mẫu. Kịch bản 300 giây có 50 shot và 7.200 frame ở 24 FPS. Chỉnh một trong hai cảnh làm 25 shot OUTDATED. Thử hai tab, phục hồi ảnh, sao chép độc lập, thông báo thiếu khóa và chuyển nhóm text, image, vision. Sau tinh chỉnh CSS cuối, kiểm tra lại trang mẫu ở chiều rộng 320, 360, 390 px, không tràn ngang. Chưa thử thiết bị di động thật.
+
+## Đo hiệu năng
+
+node tests/benchmark05.mjs, một lần mỗi mức, 2 cảnh dài tổng 300 giây, 30 FPS, khung thay thế, Chrome headless. Tải đến khi thấy thẻ đầu. Sửa tên đến khi xác nhận lưu gồm 550 ms debounce. Heap JS sau thu gom rác, không gồm bộ nhớ tiến trình, ảnh hay GPU. Xuất tính từ nhấn tải manifest tới ghi xong tệp. [Số liệu](examples/phase05/benchmark.json).
+
+| Shot | Tải ms | Sửa và lưu ms | Heap MiB | Xuất ms |
+| ---: | ---: | ---: | ---: | ---: |
+| 10 | 282 | 615 | 2,32 | 169 |
+| 50 | 225 | 643 | 2,50 | 130 |
+| 100 | 209 | 654 | 2,73 | 188 |
+| 500 | 241 | 679 | 4,45 | 316 |
+
+## Lỗi đã xử lý và giới hạn
+
+Đã sửa đọc nhầm mã avc1 thành kích thước video, duyệt riêng shot, vị trí phục hồi, trạng thái undo, khóa bố cục và giữ bản nháp khi xung đột. Tách ghép PDF sang worker. Chưa đo nhiều ảnh lớn. Phân chia dựa quy tắc và cảnh báo lời dài, chưa tối ưu toàn cục. Dự toán dùng giá tự nhập. Animatic là ảnh tĩnh không tiếng. PDF raster. Manifest cần kho ảnh đi kèm. Chưa tự hợp nhất bản nháp giữa các tab.
+
+Đã dừng ở Phase 05. Đề xuất Phase 06 đọc và kiểm tra manifest, đối chiếu khả năng provider, chạy hàng đợi clip local hoặc mock theo phụ thuộc, chống gửi trùng, hủy, tiếp tục và trim theo frame.
+
 # Phase 04.1 • Quản lý API và quyền AI • 14/12/2026
 
 ## Đã hoàn thành

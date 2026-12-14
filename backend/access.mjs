@@ -36,6 +36,7 @@ export function inspect(client,group,capability){
  const info=session.info
  if(info.state)return result(info.state,info.state==='QUOTA_EXCEEDED'?undefined:info.error)
  if(!info.ready||!session.key||key!==session.key)return result('CONNECTION_ERROR','Chưa xác minh kết nối.')
+ if(['director','enhance'].includes(capability))return result('PROVIDER_NOT_IMPLEMENTED')
  return result('READY')
 }
 export function guard(client,group,capability){

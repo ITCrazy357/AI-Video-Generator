@@ -90,3 +90,9 @@ POST /library dùng id và op=get để đọc items, history, images, scripts �
 ## Phase 04.1
 
 POST /access không cần id dự án. op=list trả entries, shared (tên provider), usage và enabled. op=check nhận group theo tên tab, capability theo ai-contract.mjs. op=save hoặc test nhận group, mode, provider, model, shared và X-Key tùy chọn. op=disconnect nhận group và revoke=true nếu thu hồi chia sẻ. Thiếu quyền trả access với state, allowed, reason và message. Endpoint generation kiểm tra lại độc lập. /studio op=connect cũ được chuyển tới cùng bộ quản lý phiên. /health.provider là adapter video nội bộ cũ, videoMode và textProvider phản ánh lựa chọn của phiên, liveText cho biết công tắc kết nối máy chủ.
+
+## POST /board
+
+JSON cùng origin, id dự án và op. list trả về nguồn, bản duyệt, tài sản, ảnh, lịch sử bảng. get đọc board và version tùy chọn. save nhận rev dự án, seq thư viện và doc có version kỳ vọng, bằng 0 khi tạo. Trả về version mới và boards. HTTP 409 khi xung đột, không tự gửi lại. upload dùng rev, seq và file gồm name và data base64.
+
+ai đi qua guard trước khi thực hiện mô phỏng. animatic khởi tạo bằng board và version, sau đó gửi token, index và frame JPEG base64 theo thứ tự, kết thúc bằng token không có frame để nhận path, width, height, fps, frames, seconds.

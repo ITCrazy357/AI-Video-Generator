@@ -1,3 +1,4 @@
+import {board} from './storyboard.mjs'
 import {manage,guard} from './access.mjs'
 import {sample} from './samples.mjs'
 import {library} from './library.mjs'
@@ -11,7 +12,7 @@ import {invoke} from './providers.mjs'
 import {check} from './errors.mjs'
 import {text} from './validators.mjs'
 export const routes=new Map([
- ['sample',sample],['library',library],['studio',studio],
+ ['board',board],['sample',sample],['library',library],['studio',studio],
  ['list',b=>list(text(b.q))],['get',b=>detail(b.id)],
  ...['create','save','rename','duplicate','archive','delete','restore','select'].map(op=>[op,b=>change(op,b)]),
  ['history',b=>history(b.id)],['script',b=>read(b.id,b.rev)],
@@ -27,6 +28,7 @@ export function dispatch(path,b,key,client){
  if(['ideas','write'].includes(path))guard(client,'text',path==='ideas'?'ideas':'screenplay')
  check(routes.has(path)&&b&&typeof b==='object','Yêu cầu không hợp lệ.')
  if(!['sample','list','create','migrate','database-backup','ideas','write'].includes(path))check(typeof b.id==='string')
+ if(path==='board')return board(b,client)
  if(path==='studio')return studio(b,client,b.op==='connect'?key:undefined)
  return routes.get(path)(b)
 }

@@ -146,6 +146,7 @@ function side(){
 }
 $('mode').onchange=()=>act(()=>save({mode:$('mode').value}))
 $('flow').onclick=()=>act(flow)
+$('storyboard').onclick=()=>act(()=>location.assign('/storyboard.html?id='+id+'&rev='+v.rev))
 $('library').onclick=()=>act(()=>location.assign('/library.html?id='+id+'&rev='+v.rev))
 $('openSettings').onclick=()=>act(()=>page='settings')
 $('export').onclick=()=>act(()=>saveFile({project:v.title,version:v.rev,status:s.status,origin:s.meta,origins:s.origins,brief:s.brief,outline:s.outline,script:s.script,review:s.review}))
