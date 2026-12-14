@@ -181,7 +181,7 @@ try{
     assert.deepEqual(colors,[['rgb(16, 17, 19)','rgb(245, 242, 237)'],['rgb(255, 202, 130)','rgb(35, 24, 13)'],['rgb(37, 38, 43)','rgb(245, 242, 237)']])
     await button(page,'Phân tích').click()
    }
-   if(k==='prompts'){await button(page,'Xem MOCK').click();await page.locator('main canvas').waitFor()}
+   if(k==='prompts'){await button(page,'Tạo hình ảnh').click();await page.locator('main canvas').waitFor()}
    await page.evaluate(()=>Promise.all([...document.images].map(x=>x.decode())))
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),k+' overflow '+w)
    assert(await page.evaluate(()=>[...document.querySelectorAll('nav button')].every(x=>x.scrollWidth<=x.clientWidth+1)),k+' menu collision '+w)

@@ -1,3 +1,4 @@
+import {allow,notify} from './ai-ui.js'
 const $=id=>document.getElementById(id),el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e}
 const note=t=>$('notice').textContent=t
 const empty=()=>({title:'Dự án mới',idea:'',style:'',ratio:'9:16',count:3,secs:4,audio:false,guide:'',shots:[]})
@@ -12,10 +13,10 @@ const ref=()=>({id:p.id,rev:p.rev})
 function session(k,v){try{if(v===undefined)return sessionStorage.getItem(k);sessionStorage.setItem(k,v)}catch{}}
 async function api(path,b={}){
  const headers={'Content-Type':'application/json'}
- if(!mock&&['ideas','write','start','poll'].includes(path))headers['X-Key']=$('key').value.trim()
+
  const res=await fetch('/'+path,{method:'POST',headers,body:JSON.stringify(b)})
  const j=await res.json()
- if(!res.ok)throw Error(j.error)
+ if(!res.ok){if(j.access)notify(j.access,'Tạo video');throw Error(j.error)}
  return j
 }
 function portable(doc){
@@ -139,7 +140,7 @@ for(const [k,op] of Object.entries({rename:'rename',duplicate:'duplicate',archiv
  })
 }
 function spec(){return {ratio:p.ratio,secs:p.secs,count:p.count,audio:p.audio}}
-function paid(q){if(!$('key').value.trim())throw Error('Điền khóa OpenRouter ở đầu trang để dùng AI. Xem mẫu và tự soạn không cần khóa.');return confirm(q+'\nYêu cầu này gửi nội dung đến OpenRouter và có thể tính phí.')}
+
 function video(file){const v=el('video');v.src='/'+file;v.controls=true;v.playsInline=true;v.preload='metadata';return v}
 function link(file,label){const a=el('a',label,'link');a.href='/'+file;a.download=file.split('/').pop();return a}
 function download(data,name){const a=el('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/plain;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
@@ -167,7 +168,7 @@ function render(){
  bar.append(el('span','CẢNH '+String(i+1).padStart(2,'0')+'  /  '+i*p.secs+'–'+(i+1)*p.secs+'s','num'),el('small',s.job?'Đang có tác vụ':s.file?'Đã có clip':'Chưa dựng'))
  info.append(field(s,'beat','Nội dung',2),field(s,'line','Lời đọc hoặc phụ đề',2))
  box.append(s.file?video(s.file):el('div','Khung xem trước','placeholder'),info)
- more.append(el('summary',mock?'Chỉnh prompt (mô phỏng)':'Chỉnh prompt gửi cho Veo'),field(s,'prompt','Mô tả chính xác hình ảnh và chuyển động',4))
+ more.append(el('summary',mock?'Chỉnh prompt (mô phỏng)':'Chỉnh prompt video'),field(s,'prompt','Mô tả chính xác hình ảnh và chuyển động',4))
  if(!s.file)more.open=true
  const btn=el('button',s.job?'Kiểm tra tác vụ':mock?'Mô phỏng cảnh này':s.file?'Dựng lại cảnh này':'Dựng cảnh này')
  btn.onclick=()=>run(()=>generate([i]));ctrl.append(btn)
@@ -186,29 +187,26 @@ for(const k of ['count','ratio','secs','audio'])$(k).onchange=()=>run(async()=>{
  return add({...empty(),...spec(),title:p.title+' • Bản mới',idea:p.idea,style:p.style,[k]:v})}
  p[k]=v;save();render()
 })
-$('suggest').onclick=()=>run(async()=>{
- if(!paid('Yêu cầu GPT gợi ý 3 ý tưởng?'))return
- note('Đang tìm ý tưởng…')
- const r=await api('ideas',{...spec(),idea:p.idea,style:p.style})
- $('ideas').replaceChildren(...r.ideas.map(item=>{const a=el('button',item);a.onclick=()=>{p.idea=item;$('idea').value=item;save();note('Đã chọn ý tưởng. Bấm Viết kịch bản và chia cảnh để tiếp tục.')};return a}))
- note('Chọn một trong ba ý tưởng.')
-})
+async function writer(step){
+ if(!await allow('text',step,step==='ideas'?'Gợi ý 3 ý tưởng':'Viết kịch bản'))return
+ await flush()
+ location.assign('/studio.html?id='+p.id+(step==='ideas'?'#ideas':'#script'))
+}
+$('suggest').onclick=()=>run(()=>writer('ideas'),true)
 async function plan(j){
  if(p.shots.length)return add({...empty(),...spec(),style:p.style,idea:p.idea,...j})
  else{Object.assign(p,j);save();await flush();render()}
 }
 $('manual').onclick=()=>run(()=>plan({title:p.shots.length?p.title+' • Tự soạn':p.title,guide:p.style,shots:Array.from({length:p.count},()=>({beat:'',line:'',prompt:''}))}))
-$('write').onclick=()=>run(async()=>{
- if(!p.idea.trim())throw Error('Nhập ý tưởng hoặc yêu cầu gợi ý trước.')
- if(!paid('Viết kịch bản '+p.count+' cảnh? Chưa gọi Veo.'))return
- note('Đang viết kịch bản…');await plan(await api('write',{...spec(),idea:p.idea,style:p.style}));note('Hãy kiểm tra prompt của từng cảnh rồi dựng thử cảnh đầu tiên.')
-})
+$('write').onclick=()=>run(()=>writer('screenplay'),true)
 $('stop').onclick=()=>{stop=true;note('Đang dừng chờ. Tác vụ đã gửi vẫn có thể được tính phí.')}
 async function generate(ids){
  if(!ids.length)throw Error('Các cảnh đều đã có clip.')
- const n=ids.filter(i=>!p.shots[i].job).length
+ const permit=await allow('video','generate','Dựng video')
+ if(!permit)return
+ mock=permit.state==='MOCK'
  if(ids.some(i=>!p.shots[i].job&&!p.shots[i].prompt.trim()))throw Error('Điền prompt cho cảnh cần dựng.')
- if(!mock&&n&&!paid('Gửi '+n+' yêu cầu dựng video?'))return
+
  $('stop').hidden=false
  for(const i of ids){
   if(stop)return
@@ -313,13 +311,10 @@ for(const k of ['verify','recover'])$(k).onclick=()=>run(async()=>{
 async function boot(){
  lock(true)
  const h=await fetch('/health').then(r=>r.json())
- mock=h.provider==='mock'
+ mock=h.videoMode==='mock'
  $('ff').textContent=h.hasFF?'✓ FFmpeg đã sẵn sàng':'Cài FFmpeg để ghép MP4.'
- if(mock){
-  for(const id of ['key','keyLink','suggest','write'])$(id).hidden=true
-  $('provider').textContent='Chế độ mô phỏng. Dựng thử sẽ sao chép clip mẫu ngang 4 giây, không dùng AI.'
-  $('all').textContent='Mô phỏng cảnh còn thiếu'
- }
+ $('provider').textContent=mock?'MOCK • Dựng thử bằng clip mẫu 4 giây.':'Tác vụ AI dùng cấu hình trong Quản lý API. Nội dung tự soạn được lưu cục bộ.'
+ if(mock)$('all').textContent='Mô phỏng cảnh còn thiếu'
  let preferred=session('current'),warning=''
  try{
   preferred ||= localStorage.getItem('khung-current')
@@ -339,5 +334,15 @@ async function boot(){
 }
 boot().catch(e=>{$('warning').textContent='Không mở được dự án. '+e.message})
 
+window.addEventListener('message',async e=>{
+ if(e.origin!==location.origin||e.data!=='kh-access-refresh')return
+ const h=await fetch('/health').then(r=>r.json())
+ mock=h.videoMode==='mock'
+ $('provider').textContent=mock?'MOCK • Clip mẫu cục bộ.':'Cấu hình API • '+h.videoMode.toUpperCase()
+ $('all').textContent=mock?'Mô phỏng cảnh còn thiếu':'Dựng các cảnh còn thiếu'
+ document.querySelectorAll('.scene button').forEach((b,i)=>{
+  if(!p.shots[i]?.job)b.textContent=mock?'Mô phỏng cảnh này':'Dựng cảnh này'
+ })
+})
 $('library').onclick=()=>run(()=>location.assign('/library.html?id='+p.id))
 $('writer').onclick=()=>run(()=>location.assign('/studio.html?id='+p.id))

@@ -43,11 +43,11 @@ export function analyze({rev,script},provider=new MockAnalysisProvider()){
  script.characters.forEach(n=>get('character',n))
  script.locations.forEach(n=>get('environment',n))
  for(const s of script.scenes){
-  const info=provider.infer(s)
+  const info=provider?.infer(s)||{props:[],outfits:[]}
   for(const n of s.characters){
    const a=get('character',n,s)
    const others=s.characters.filter(x=>x!==n)
-   if(others.length)a.fields['Quan hệ']='MOCK • Cùng xuất hiện với '+others.join(', ')
+   if(provider&&others.length)a.fields['Quan hệ']='MOCK • Cùng xuất hiện với '+others.join(', ')
   }
   const e=get('environment',s.location,s)
   if(e){

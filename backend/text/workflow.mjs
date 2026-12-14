@@ -9,7 +9,9 @@ import {schema,schemas,screenplay,brief,locks,review} from './schema.mjs'
 import {defaults,config,models} from './config.mjs'
 import {prompt} from './prompts.mjs'
 
-import {testConnection,sessionFor,status,drop,startRequest,cancel} from './session.mjs'
+import {guard,inspect,manage} from '../access.mjs'
+import {decision} from '../../ai-contract.mjs'
+import {sessionFor,startRequest,cancel} from './session.mjs'
 const json=JSON.stringify
 const uuid=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x)
 export function initial(p){
@@ -184,13 +186,17 @@ function integrate(s,step,x,c){
  s.stages[step]='DONE'
 }
 function reserve(b,client){
- const p=current(b),s=p.studio||initial(p),cfg=config(s.config)
+ const access=guard(client,'text',b.step)
+ const p=current(b),s=p.studio||initial(p)
+ const live=access.state==='READY'
+ check(live||s.config.provider==='mock'||b.expectedProvider==='mock','Chọn rõ chế độ MOCK trước khi tạo.')
+ const cfg=config({...s.config,provider:access.provider,model:access.model,...(live?{requests:1,retries:0}:{})})
  check(uuid(b.token)&&uuid(b.operation),'Thiếu ID yêu cầu.')
  check(!s.proposal,'Xử lý bản sửa trước khi tạo tiếp.')
  check(!one('SELECT id FROM usage_logs WHERE id=?',b.token),'Yêu cầu trùng.',409)
- const session=cfg.provider==='mock'?null:sessionFor(p.id,client)
+ const session=cfg.provider==='mock'?null:sessionFor('text',client)
  if(cfg.provider!=='mock'){
-  check(session?.active&&status(p.id,client,cfg).active&&b.confirm===true,'Live chưa bật hoặc đã ngắt. Hãy kiểm tra kết nối.')
+  check(session?.info.ready&&b.confirm===true,'Live chưa bật hoặc đã ngắt. Hãy kiểm tra kết nối.')
   check(b.expectedModel===cfg.model&&b.expectedProvider===cfg.provider,'Model đã thay đổi. Xác nhận lại.')
  }
  if(b.expectedProvider)check(b.expectedProvider===cfg.provider,'Chế độ đã thay đổi. Tải lại trang.')
@@ -220,9 +226,10 @@ async function generate(b,client){
    status,rev,metric(usage.prompt_tokens),metric(usage.completion_tokens),metric(usage.total_tokens),metric(usage.cost),Date.now()-started,b.token)
  }
  try{
-  const result=await textProviders[cfg.provider].generate({config:cfg,session,signal:task.signal,prompt:t,step:b.step,ctx,fault:cfg.provider==='mock'?b.fault:undefined})
+  const signal=session?AbortSignal.any([task.signal,session.controller.signal]):task.signal
+  const result=await textProviders[cfg.provider].generate({config:cfg,session,signal,prompt:t,step:b.step,ctx,fault:cfg.provider==='mock'?b.fault:undefined})
   usage=result.usage
-  task.signal.throwIfAborted()
+  signal.throwIfAborted()
   const output=schema(schemas[t.output],JSON.parse(result.content))
   integrate(s,b.step,output,ctx)
   return tx(()=>{
@@ -234,7 +241,13 @@ async function generate(b,client){
   })
  }catch(e){
   usage=cfg.provider==='mock'?{...usage,cost:0}:e.usage||usage
-  if(session&&e.message.startsWith('Khóa API không hợp lệ'))drop(b.id,client)
+  if(session&&(e.state||e.unknown)){
+   e.state??='CONNECTION_ERROR'
+   e.access=decision('text','cloud',cfg.provider,cfg.model,e.state,e.state==='QUOTA_EXCEEDED'?undefined:e.message)
+   if(['INVALID_API_KEY','INSUFFICIENT_CREDITS','QUOTA_EXCEEDED'].includes(e.state)){
+    session.info.ready=false;session.info.state=e.state;session.info.error=e.access.reason;session.key=''
+   }
+  }
   finish(e.unknown||!(e instanceof PublicError||e instanceof SyntaxError)?'UNKNOWN':'FAILED',p.rev)
   throw e instanceof PublicError?e:new PublicError('Phản hồi lỗi hoặc không đủ JSON. Đã giữ phiên bản trước.',422)
  }finally{task.close()}
@@ -243,7 +256,7 @@ async function action(b,client){
  if(b.op==='get')return view(read(b.id))
  if(b.op!=='generate')return tx(()=>local(b))
  const cfg=read(b.id).studio?.config
- const max=cfg?.provider==='mock'?cfg.retries:0
+ const max=inspect(client,'text').state==='MOCK'&&cfg?.provider==='mock'?cfg.retries:0
  for(let i=0;;i++){
   try{return await generate(b,client)}
   catch(e){
@@ -255,28 +268,23 @@ async function action(b,client){
 
 export async function studio(b,client,key){
  if(b.op==='cancel')return cancel(b.id,client,b.token)
- if(b.op==='connect'){
-  check(process.env.KH_TEXT_LIVE==='1','Kết nối thật đã tắt trong chế độ ngoại tuyến.')
+ if(['activate','connect','mock','disconnect'].includes(b.op)){
   const p=current(b)
-  await testConnection(p,b,client,key)
-  return studio({op:'get',id:p.id},client)
- }
- if(b.op==='disconnect'){
-  drop(b.id,client)
-  return studio({op:'get',id:b.id},client)
- }
- if(b.op==='activate'||b.op==='mock'){
-  const p=current(b),cfg=p.studio?.config||defaults,session=sessionFor(p.id,client)
-  const activate=b.op==='activate'
-  if(activate)check(session?.info.ready&&session.key&&b.confirm===true&&session.model===b.model&&session.provider===b.provider,'Kiểm tra kết nối trước khi bật Live.')
-  const next=activate?{...cfg,provider:session.provider,model:session.model,retries:0,requests:1}:{...cfg,provider:'mock',model:models.mock}
-  tx(()=>local({...b,op:'save',config:next}))
-  if(activate)session.active=true
-  else drop(b.id,client)
+  if(b.op==='connect')await manage({...b,op:'test',group:'text',mode:'cloud'},key,client)
+  if(b.op==='disconnect')await manage({op:'disconnect',group:'text'},null,client)
+  if(b.op==='mock')await manage({op:'save',group:'text',mode:'mock',provider:'mock'},null,client)
+  if(['activate','mock'].includes(b.op)){
+   const a=inspect(client,'text')
+   check(b.op==='mock'||a.state==='READY'&&b.confirm===true&&a.model===b.model&&a.provider===b.provider,'Kiểm tra kết nối trước khi bật Live.')
+   const next={...(p.studio?.config||defaults),provider:a.provider,model:a.model,requests:1,retries:0}
+   tx(()=>local({...b,op:'save',config:next}))
+  }
   return studio({op:'get',id:p.id},client)
  }
  const result=await action(b,client)
  result.offline=process.env.KH_TEXT_LIVE!=='1'
- result.connection=status(b.id,client,result.studio.config)
+ result.access=inspect(client,'text')
+ const session=sessionFor('text',client)
+ result.connection={ready:false,...session?.info,active:result.access.state==='READY'&&result.studio.config.provider===result.access.provider&&result.studio.config.model===result.access.model}
  return result
 }

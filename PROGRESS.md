@@ -1,3 +1,21 @@
+# Phase 04.1 • Quản lý API và quyền AI • 14/12/2026
+
+## Đã hoàn thành
+
+- [Quản lý API](http://127.0.0.1:4286/api-settings.html#overview) có 9 tab, mở độc lập dự án. [Tài liệu](docs/AI_ACCESS_CONTROL.md). Bảy nhóm dùng kiểm tra tập trung trên frontend và backend, phân loại trạng thái, thông báo đúng từng ký tự, không tự quay về MOCK hoặc tự gửi lại.
+- Cấu hình RAM theo phiên trình duyệt và nhóm, chia sẻ tùy chọn cùng provider, khóa riêng ghi đè. Cloud chưa cấu hình là mặc định. Đã khởi động lại và mở trang Quản lý API. Máy chủ cổng 4286 báo schema 3, textProvider cloud, videoMode cloud, liveText disabled. Không gọi AI thật, không nạp tiền, không thay schema.
+- Trên Chrome cổng 4286 đã bấm Gợi ý 3 ý tưởng khi chưa có khóa, kiểm tra đúng chuỗi lỗi và focus vào #text, quay lại trang dựng. Chỉ POST /list, /get và /access. Trước và sau đều 2 dự án, 15 bản kịch bản, 7 lượt sử dụng, không có asset, job hay revision thư viện mới. [Modal](examples/phase041/home-guard.png) · [Trang khóa](examples/phase041/settings.png) · [Mobile](examples/phase041/modal-mobile.png) · [Tab ảnh](examples/phase041/image-mobile.png).
+- Hồi quy đã chạy từng tệp trên dữ liệu tạm với Node 22.23.2. Phase 01 đạt JSON, SRT, MP4. Phase 02 đạt 26/26, 03 đạt 15/15, 03.1 đạt 8/8, 04 đạt 22/22, tests/phase04_1.mjs đạt 18/18. Harness cũ chọn MOCK rõ ràng. Phase 03.1 chuyển kiểm tra ô mật khẩu sang trang mới. Hai bộ kiểm tra kết nối dùng mock HTTP loopback và khóa giả.
+- Đã sửa timeout của test ngắn hơn timeout backend và cập nhật fixture chưa có cảnh dựng để tự soạn cảnh trước khi thử video. Bổ sung kiểm tra danh mục Local không gửi khóa. Không chạy script Live.
+
+## Giới hạn và tiếp theo
+
+- Chỉ có adapter Cloud văn bản từ Phase 03.1, chưa xác thực tài khoản thật. Kết nối thật tắt. Local chỉ kiểm tra danh mục dịch vụ tương thích khi cấu hình, chưa có adapter suy luận. Không giả lập kết nối thành công với model chưa tích hợp.
+- Giữ ngữ cảnh bằng thẻ gốc còn mở, cần trình duyệt cho phép mở thẻ cấu hình. Đóng máy chủ xóa cấu hình phiên. Mobile kiểm tra bằng Chrome viewport 390 × 844.
+- Chưa triển khai Phase 05. Khi được yêu cầu, tiếp tục Storyboard và Shot Planning theo ROADMAP.md và áp dụng cùng guard.
+
+---
+
 # Phase 04 • Thư viện tài sản • 14/12/2026
 
 Hoàn thiện hệ thống trước khi chọn model thật. Từ Phase 04 đến hết Phase 12 không yêu cầu hoặc tìm API key, không kết nối AI thật, không bật Live, không nạp tiền, không tải model. Xử lý cục bộ những gì có thể. Mỗi tính năng AI mới phải có Mock Provider ghi nhãn rõ và interface trung lập cho cloud và local. Hoãn lựa chọn, benchmark và xác minh nhà cung cấp thật đến Phase 13.

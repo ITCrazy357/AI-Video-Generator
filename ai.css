@@ -1,0 +1,56 @@
+#aiNotice,.apiPage{--gold:#ffca82;--edge:#34353a;--muted:#b9bbc4;color-scheme:dark;color:#f5f2ed;font:15px/1.5 "Segoe UI",Arial,sans-serif;overflow-wrap:anywhere}
+#aiNotice{width:min(476px,94vw);background:#1a1b1f;border:1px solid #504537;border-radius:17px;padding:26px;box-shadow:0 20px 80px #0007}
+#aiNotice::backdrop{background:#030405bb}
+.aiTop,.aiButtons,.apiPage header,.apiPage .lineup{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#aiNotice .aiTop span{font:26px/42px "Segoe UI Symbol";width:42px;text-align:center;color:var(--gold);background:#403120;border-radius:50%}
+#aiTitle{font-size:21px;letter-spacing:-.5px;margin:0}
+#aiNotice #aiMessage{color:#f6f4ef;margin:20px 0;font-size:17px}
+#aiNotice dl{border-block:1px solid var(--edge);padding:16px 0;display:grid;grid-template-columns:118px 1fr;gap:8px;font-size:14px;margin:0 0 22px}
+#aiNotice dt{color:var(--muted)}#aiNotice dd{margin:0}
+.aiButtons{justify-content:flex-end}
+#aiNotice button,.apiPage button,.apiPage input,.apiPage select,#apiCenter{background:#25262b;border:1px solid #404146;color:#f5f2ed;font:600 14px/1.5 "Segoe UI",sans-serif;border-radius:8px;padding:10px 14px;cursor:pointer}
+#aiNotice .aiPrimary,.apiPage .aiPrimary{background:var(--gold);color:#23180d;border-color:var(--gold)}
+#aiNotice button:hover,.apiPage button:hover,#apiCenter:hover{border-color:var(--gold)}
+@media(prefers-reduced-motion:no-preference){
+ #aiNotice{opacity:0;transform:translateY(6px);transition:opacity .15s,transform .15s,display .15s allow-discrete,overlay .15s allow-discrete}
+ #aiNotice[open]{opacity:1;transform:none}
+ @starting-style{#aiNotice[open]{opacity:0;transform:translateY(6px)}}
+}
+.apiPage *{box-sizing:border-box;min-width:0}
+.apiPage{margin:0;background:#101113}
+.apiPage header{border-bottom:1px solid var(--edge);padding:18px 5vw}
+.apiPage header b{margin-right:auto}
+.apiPage a,.apiPage .gold{color:var(--gold);text-decoration:none;font-weight:600}
+.apiPage main{width:min(1180px,92vw);margin:32px auto 80px}
+.apiPage h1{font-size:30px;letter-spacing:-1px;margin:5px 0 24px}
+.apiPage h2{font-size:21px;margin:0 0 12px}
+.apiPage small,.apiPage p,.apiPage label{color:var(--muted);font-size:14px}
+.apiPage .layout{display:grid;grid-template-columns:236px 1fr;gap:24px}
+.apiPage nav a{display:block;padding:12px 14px;border-radius:8px;color:#c6c7cc;font-size:14px}
+.apiPage nav a.active{background:#3e3020;color:var(--gold)}
+.apiPage article{background:#1a1b1f;border:1px solid var(--edge);border-radius:14px;padding:24px;margin-bottom:16px}
+.apiPage .pairs{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:16px 0}
+.apiPage select,.apiPage input{background:#131417;font-weight:400;width:100%;margin-top:6px}
+.apiPage input{cursor:text}
+.apiPage input:focus,.apiPage select:focus{outline:1px solid var(--gold)}
+.apiPage .password{display:flex;align-items:stretch;gap:8px;margin:6px 0 14px}
+.apiPage .password input{margin:0}
+.apiPage .password button{flex:none}
+.apiPage input[type=checkbox]{width:auto;accent-color:var(--gold)}
+.apiPage .lineup{margin:16px 0}
+.apiPage .badge{color:#ffca82;background:#3e3020;border-radius:6px;padding:5px 9px;font-size:12px;font-weight:600}
+.apiPage .success{color:#a6d5c5}
+.apiPage .summary{display:flex;justify-content:space-between;gap:12px;align-items:center;border-top:1px solid var(--edge);padding:14px 0;flex-wrap:wrap}
+.apiPage .summary small{display:block}
+.apiPage button:disabled{opacity:.6}
+.apiPage [role=alert]{color:#ffb4a4}
+@media(max-width:760px){
+ .apiPage .layout,.apiPage .pairs{grid-template-columns:1fr}
+ .apiPage nav{display:flex;overflow:auto}
+ .apiPage nav a{flex:none}
+ .apiPage main{margin-top:16px}
+ .apiPage article{padding:16px}
+ .apiPage h1{margin-bottom:10px;font-size:25px}
+ #aiNotice{padding:18px}
+ #aiNotice dl{grid-template-columns:100px 1fr}
+}

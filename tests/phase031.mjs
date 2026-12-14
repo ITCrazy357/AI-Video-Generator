@@ -78,14 +78,14 @@ async function clearUnknown(){
 try{
  await start()
  project=(await post({doc:{title:'Kiểm thử',secs:4,ratio:'16:9',audio:false,shots:[],count:3}},200,'create')).id
- await page.goto(url+'/studio.html?id='+project+'#settings')
- await page.waitForSelector('#providerKey')
- assert.equal(await page.getAttribute('#providerKey','type'),'password')
- assert.equal(await page.textContent('#badge'),'MOCK MODE')
+ await page.goto(url+'/api-settings.html#text')
+ await page.waitForSelector('#secret')
+ assert.equal(await page.getAttribute('#secret','type'),'password')
+ assert.equal((await get()).access.state,'NOT_CONFIGURED')
  assert.equal(calls.length,0)
- await post(request(),400)
+ await post(request(),403)
  assert.equal(count(),0)
- pass('Mock default, masked input, no implicit connection')
+ pass('Cloud default, masked input, no implicit connection')
  for(const [fault,match] of [['auth','Khóa API'],['zero','số dư'],['missing','không tồn tại'],['denied','quyền'],['params','JSON Schema']]){
   mode=fault
   const v=await connect()
@@ -98,17 +98,18 @@ try{
  mode=''
  assert((await connect('openai','gpt-4.1-mini')).connection.ready)
  pass('Auth, zero credits, missing and forbidden model, missing parameters, optional credits and provider switch')
- await page.fill('#providerKey',secret)
- await page.click('#testConnection')
- await page.waitForFunction(()=>!document.querySelector('#enableLive').disabled)
- assert.equal(await page.inputValue('#providerKey'),'')
+ await page.fill('#secret',secret)
+ await page.click('#test')
+ await page.waitForFunction(()=>document.querySelector('#state')?.textContent==='READY')
+ assert.equal(await page.inputValue('#secret'),'')
  const checked=await get()
  assert.equal(checked.connection.credits,6)
  assert.equal(checked.connection.limit,0.42)
  assert(!checked.connection.active)
  assert.equal(count(),0)
  page.on('dialog',d=>d.accept())
- await page.click('#enableLive')
+ await activate()
+ await page.goto(url+'/studio.html?id='+project+'#settings')
  await page.waitForFunction(()=>document.querySelector('#badge').textContent.includes('LIVE MODE'))
  await page.reload()
  await page.waitForSelector('#badge.live')
@@ -136,6 +137,7 @@ try{
  await post({op:'save',config:{...cfg,timeout:1,reserve:0.001,budget:10}})
  pass('Payload, schema, token accounting, actual vs estimate vs hold, duplicates and budget')
  for(const [fault,hint] of Object.entries({invalid:'JSON',refusal:'từ chối',cut:'bị cắt',empty:'trống',missingField:'thiếu',extra:'Trường lạ',echo:'nhạy cảm',402:'số dư',403:'quyền',404:'model',429:'17',503:'tạm ngừng',network:'mạng',wait:'thời gian'})){
+  if(!(await get()).connection.ready){mode='';await connect();await activate()}
   mode=fault
   const before=count(),rev=version
   const failure=await post(request(),['missingField','extra'].includes(fault)?400:422)
@@ -172,10 +174,10 @@ try{
  assert(backup.checksum)
  await stop();await start()
  assert(!(await get()).connection.active)
- await post(request(),400)
+ await post(request(),403)
  await connect();await activate()
  await post({op:'disconnect'})
- await post(request(),400)
+ await post(request(),403)
  assert.equal((await get()).studio.config.provider,'openrouter')
  assert.equal((await post({op:'mock'})).studio.config.provider,'mock')
  assert.equal(count(),prev+1)

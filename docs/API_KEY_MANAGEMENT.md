@@ -1,3 +1,4 @@
+
 # Quản lý khóa • Phase 03.1
 
 - Người dùng nhập trực tiếp trong input password tại Cấu hình. Ô này không gắn vào state autosave, không thuộc CreativeBrief và không xuất cùng dự án. Trình duyệt xóa giá trị khỏi ô khi gửi. Không đồng ý lưu khóa vào trình quản lý mật khẩu nếu muốn chỉ giữ trong phiên.

@@ -16,7 +16,7 @@ header select{width:230px}
 #jobList,#warning{overflow-wrap:anywhere;white-space:pre-line;color:#ffca82}
 @media(max-width:600px){.library .row>*{flex:auto;min-width:0}#saveState{width:100%}}
 </style>
-<header><b><svg width="34" height="34" viewBox="0 0 34 34" fill="none"><rect x="1" y="4" width="32" height="26" rx="7" stroke="currentColor" stroke-width="2"/><path d="M13 10L24 17L13 24Z" fill="currentColor"/><path d="M6 8V26M28 8V26" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/></svg> Khung Hình</b><button id="library">Tài sản</button><button id="writer" class="primary">Xưởng biên kịch →</button><select id="projects" aria-label="Dự án"></select><button id="create">＋ Dự án mới</button><input id="key" type="password" autocomplete="off" placeholder="Khóa OpenRouter" aria-label="Khóa OpenRouter"></header>
+<header><b><svg width="34" height="34" viewBox="0 0 34 34" fill="none"><rect x="1" y="4" width="32" height="26" rx="7" stroke="currentColor" stroke-width="2"/><path d="M13 10L24 17L13 24Z" fill="currentColor"/><path d="M6 8V26M28 8V26" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/></svg> Khung Hình</b><button id="library">Tài sản</button><button id="writer" class="primary">Xưởng biên kịch →</button><select id="projects" aria-label="Dự án"></select><button id="create">＋ Dự án mới</button><button id="apiCenter">Quản lý API</button></header>
 <div class="library">
 <div class="row">
 <input type="search" id="search" placeholder="Tìm dự án" aria-label="Tìm dự án">
@@ -40,11 +40,10 @@ header select{width:230px}
 <div class="row"><label>Khung hình<select id="ratio"><option>9:16</option><option>16:9</option></select></label><label>Số cảnh<input id="count" type="number" min="1" max="30"></label><label>Mỗi cảnh<select id="secs"><option value="4">4 giây</option><option value="6">6 giây</option><option value="8">8 giây</option></select></label></div>
 <label class="tick"><input type="checkbox" id="audio"> Tạo âm thanh môi trường</label>
 <p id="length"></p>
-<button id="write" class="wide primary">Viết kịch bản và chia cảnh</button>
+<button id="write" class="wide primary">Viết kịch bản trong Xưởng</button>
 <button id="manual" class="wide">Tự soạn từng cảnh</button>
 </fieldset>
-<div class="panel"><h2>Thiết lập</h2><p id="provider">GPT-4o mini viết kịch bản. Veo 3.1 Lite dựng video 720p. Các yêu cầu AI sử dụng một khóa OpenRouter và có thể tính phí.</p>
-<a id="keyLink" class="small" target="_blank" rel="noreferrer" href="https://openrouter.ai/settings/keys">Tạo khóa và đặt hạn mức ↗</a><p id="ff"></p>
+<div class="panel"><h2>Thiết lập</h2><p id="provider">Đang kiểm tra chế độ…</p><p id="ff"></p>
 <div class="row"><button id="backup">Lưu JSON</button><button id="restore">Mở JSON</button></div><input type="file" id="import" accept=".json" hidden style="display:none">
 <p>SQLite lưu dự án trên máy. JSON chỉ chứa dữ liệu và đường dẫn. Dùng Sao lưu cả video để giữ media.</p></div>
 </aside>
@@ -53,5 +52,5 @@ header select{width:230px}
 <details id="look"><summary>Quy tắc hình ảnh chung cho mọi cảnh</summary><textarea rows="3" id="guide"></textarea></details>
 <div id="actions" class="row"><button id="all">Dựng các cảnh còn thiếu</button><button class="primary" id="join">Ghép MP4</button><button id="srt">Tải phụ đề SRT</button></div>
 <div id="cards"></div><div id="notice" role="status"></div><button hidden id="stop">Dừng chờ và ngừng gửi cảnh tiếp theo</button></section></main>
-<footer class="small">Khung Hình &nbsp; / &nbsp; Máy chủ cục bộ &nbsp; • &nbsp; Phim mẫu được vẽ bằng mã. Chỉ các chức năng AI mới gửi nội dung sang OpenRouter.</footer>
+<footer class="small">Khung Hình &nbsp; / &nbsp; Máy chủ cục bộ &nbsp; • &nbsp; Phim mẫu được vẽ bằng mã. Các thao tác thủ công chạy trên máy.</footer>
 <script type="module" src="ui.js"></script></html>

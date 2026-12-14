@@ -23,3 +23,7 @@ Xưởng → Cấu hình → Kết nối AI văn bản. OpenRouter là lựa ch�
 Hoàn thiện hệ thống trước khi chọn model thật. Từ Phase 04 đến hết Phase 12 không yêu cầu hoặc tìm API key, không kết nối AI thật, không bật Live, không nạp tiền, không tải model. Xử lý cục bộ những gì có thể. Mỗi tính năng AI mới phải có Mock Provider ghi nhãn rõ và interface trung lập cho cloud và local. Hoãn lựa chọn, benchmark và xác minh nhà cung cấp thật đến Phase 13.
 
 SQLite v3 thêm lịch sử hồ sơ và metadata ảnh. library.html dùng library.js và creative.mjs với POST /library, /sample và GET /reference. Hồ sơ có kiểu, khóa, phiên bản, prompt và liên kết tới cảnh trong bản đã duyệt. Xử lý bằng JavaScript, FFmpeg và Canvas. Dữ liệu mẫu tạo theo yêu cầu. Mặc định kết nối văn bản thật đã tắt. Tài liệu bắt đầu ở [Quản lý tài sản](docs/ASSET_MANAGEMENT.md).
+
+## Phase 04.1 • Cấu hình và quyền AI
+
+[Quản lý API](http://127.0.0.1:4286/api-settings.html) độc lập dự án. Phiên mới chọn Cloud chưa cấp quyền, máy chủ tắt Live. Cấu hình trong RAM theo trình duyệt và nhóm, dùng chung khóa trong cùng provider khi người dùng chọn. Chỉ bật MOCK qua lựa chọn kiểm thử. Điều này thay thế cách mặc định mô phỏng của Phase 03.1 và Phase 04. Không thay đổi SQLite v3. Đọc [quy tắc truy cập](docs/AI_ACCESS_CONTROL.md).

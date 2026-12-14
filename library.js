@@ -1,3 +1,4 @@
+import {allow,access} from './ai-ui.js'
 import {kinds,groups,presets,views,related,blank,norm,find,context,linkFor,effective,analyze,audit,purposes,buildPrompt,MockImageProvider} from './creative.mjs'
 const $=s=>document.querySelector(s),main=$('main'),modal=$('dialog'),params=new URLSearchParams(location.search)
 let id=params.get('id'),data,version,scene,page='home',q='',filter='active',list=false,draft,timer,dirty=false,pending,results=[],generation=0
@@ -102,8 +103,8 @@ function home(){
   grid.append(div('card',div('count',count),btn(t+' →',()=>go(k))))
  }
  main.append(grid)
- const section=panel(heading('Phân tích kịch bản'),note('Đọc nhân vật và địa điểm từ bản duyệt. Gợi ý MOCK về trang phục, quan hệ, đạo cụ và điều kiện cần bạn kiểm tra.'))
- if(version)section.append(row(versionPicker(),btn('Phân tích',()=>{results=analyze(version);render()},'action')))
+ const section=panel(heading('Phân tích kịch bản'),note('Đọc nhân vật và địa điểm từ bản duyệt. Chỉ bổ sung gợi ý mô phỏng khi bật MOCK cho văn bản.'))
+ if(version)section.append(row(versionPicker(),btn('Phân tích',async()=>{const mode=await access({op:'check',group:'text',capability:'direction'});results=analyze(version,mode.state==='MOCK'?undefined:null);render()},'action')))
  else section.append(note('Chưa có bản duyệt. Bạn vẫn có thể tự tạo tài sản.'),btn('Mở xưởng biên kịch',()=>location.assign('/studio.html?id='+id)))
  for(const a of results){
   const matches=data.items.filter(x=>x.type===a.type),dup=matches.find(x=>norm(x.name)===norm(a.name))
@@ -358,7 +359,10 @@ function prompts(subject){
    btn('Lưu phiên bản',async()=>{
     const item=structuredClone(a);item.prompts.push(draft);prompts(await write(item))
    },'action'),btn('Xuất TXT',()=>saveFile(a.name+'.txt',area.value)),
-   btn('Xem MOCK',async()=>mock.replaceChildren(await new MockImageProvider().generate(draft)))),
+   btn('Tạo hình ảnh',async()=>{
+    const permit=await allow('image','textToImage','Tạo hình ảnh')
+    if(permit?.state==='MOCK')mock.replaceChildren(await new MockImageProvider().generate(draft))
+   })),
    fold('Nguồn thuộc tính',el('pre','',JSON.stringify(p.sources,null,2))),mock)
  }
  main.append(row(target,purpose),version?row(versionPicker(),scenePicker()):note('Chưa chọn cảnh'),div('form',label('Máy quay',camera),label('Ánh sáng',light)),row(btn('Dựng lại từ metadata',()=>build())),out,

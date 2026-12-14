@@ -1,3 +1,4 @@
+import {classify} from '../../ai-contract.mjs'
 import {openRouterChat} from '../openrouter.mjs'
 import {models} from './config.mjs'
 import {PublicError} from '../errors.mjs'
@@ -13,18 +14,23 @@ const messages={
  408:'Hết thời gian chờ',413:'Yêu cầu quá dài',422:'Sai cấu trúc yêu cầu',429:'Đã chạm giới hạn tần suất',
  502:'Nhà cung cấp không khả dụng',503:'Dịch vụ tạm ngừng',504:'Nhà cung cấp hết thời gian chờ'
 }
-function failure(code,wait,paid,usage){
+function failure(code,wait,paid,usage,kind){
  const seconds=wait&&(/^\d+$/.test(wait)?Number(wait):Math.ceil((Date.parse(wait)-Date.now())/1000))
  const hint=seconds>0&&Number.isFinite(seconds)?' • thử lại sau '+seconds+' giây':''
- return new TextError((messages[code]||'Nhà cung cấp không khả dụng')+hint,paid&&(code>=500||code===408||!code),usage)
+ const error=new TextError((messages[code]||'Nhà cung cấp không khả dụng')+hint,paid&&(code>=500||code===408||!code),usage)
+ error.state=classify(code,kind)
+ return error
 }
 export async function request(url,key,signal,body){
  const paid=Boolean(body)
  try{
   const r=await fetch(url,{method:paid?'POST':'GET',redirect:'error',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:paid?JSON.stringify(body):undefined,signal})
-  if(!r.ok)throw failure(r.status,r.headers.get('retry-after'),paid)
+  if(!r.ok){
+   const body=await r.json().catch(()=>null)
+   throw failure(r.status,r.headers.get('retry-after'),paid,undefined,body?.error?.code||body?.error?.type)
+  }
   const data=await r.json()
-  if(data?.error)throw failure(Number(data.error.code),null,paid,data.usage)
+  if(data?.error)throw failure(Number(data.error.code),null,paid,data.usage,data.error.type||data.error.code)
   if(!data||typeof data!=='object')throw new TextError('Phản hồi trống.',paid)
   return data
  }catch(e){

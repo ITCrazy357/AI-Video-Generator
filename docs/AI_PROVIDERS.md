@@ -20,3 +20,7 @@ Chỉ kiểm tra ngoại tuyến bằng HTTP giả và hợp đồng JSON. Khôn
 ## Phase 04
 
 Hoàn thiện hệ thống trước khi chọn model thật. Từ Phase 04 đến hết Phase 12 không yêu cầu hoặc tìm API key, không kết nối AI thật, không bật Live, không nạp tiền, không tải model. Xử lý cục bộ những gì có thể. Mỗi tính năng AI mới phải có Mock Provider ghi nhãn rõ và interface trung lập cho cloud và local. Hoãn lựa chọn, benchmark và xác minh nhà cung cấp thật đến Phase 13. Kết nối văn bản bị tắt mặc định. Bộ thử 03.1 chỉ có đường truyền loopback. Xem [provider hình ảnh](IMAGE_PROVIDERS.md).
+
+## Phase 04.1 • Áp dụng hiện tại
+
+Đọc [AI Access Control](AI_ACCESS_CONTROL.md). Bảy nhóm sử dụng guard chung. Cloud chưa cấu hình theo mặc định. KH_TEXT_LIVE tắt ở máy chủ chính. Hai adapter văn bản chỉ kiểm tra với HTTP giả, chưa đánh giá model thật. Không chuyển sang mô phỏng nếu lỗi. Chế độ MOCK cần lựa chọn kiểm thử. Local có thể đọc danh mục dịch vụ theo cấu hình máy chủ. Chưa có adapter tạo nội dung Local. Các nhóm chưa có kết nối trả trạng thái rõ ràng.

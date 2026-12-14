@@ -1,3 +1,4 @@
+import {allow,notify,settings as apiSettings,access} from './ai-ui.js'
 const $=id=>document.getElementById(id)
 const id=new URLSearchParams(location.search).get('id')
 const uid=()=>crypto.randomUUID()
@@ -40,10 +41,13 @@ const listField=(obj,k,label,change)=>field(label,obj[k].join(', '),x=>{obj[k]=x
 function saveFile(data){
  const link=node('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));link.download='kich-ban-'+id+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000)
 }
-async function post(data,path='studio',key){
- const res=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json',...(key?{'X-Key':key}:{})},body:JSON.stringify({id,rev:v?.rev,...data})})
+async function post(data,path='studio'){
+ const res=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,rev:v?.rev,...data})})
  const result=await res.json()
- if(!res.ok)throw Error(result.error)
+ if(!res.ok){
+  if(result.access)notify(result.access,stage[data.step]||'Biên kịch')
+  throw Error(result.error)
+ }
  return result
 }
 function mark(k){
@@ -99,13 +103,14 @@ $('cancelText').onclick=async()=>{
  catch(e){msg(e.message)}
 }
 async function generate(step,data={},operation=uid()){
- const live=s.config.provider!=='mock'
- if(live&&!v.connection.active)throw Error('Chưa kết nối. Mở Cấu hình để kiểm tra rồi bật Live hoặc chọn Dùng Mock.')
- if(live&&!confirm(stage[step]+' • '+s.config.provider+' / '+s.config.model+' • tối đa '+s.config.maxTokens+' token đầu ra. Yêu cầu có thể tính phí. Tiếp tục?'))throw Error('Đã dừng.')
+ const permission=await allow('text',step,stage[step])
+ if(!permission)throw Error('Đã dừng trước khi tạo nội dung.')
+ const live=permission.state==='READY'
+ if(live&&!confirm(stage[step]+' • '+permission.provider+' / '+permission.model+' • tối đa '+s.config.maxTokens+' token đầu ra. Yêu cầu có thể tính phí. Tiếp tục?'))throw Error('Đã dừng.')
  pendingToken=uid();$('cancelText').hidden=!live
  msg('Đang thực hiện • '+stage[step]);$('state').textContent='Đang viết…'
  try{
-  await command('generate',{step,operation,token:pendingToken,confirm:live,expectedModel:s.config.model,expectedProvider:s.config.provider,...data})
+  await command('generate',{step,operation,token:pendingToken,confirm:live,expectedModel:permission.model,expectedProvider:permission.provider,...data})
   page=s.proposal?'review':({ideas:'ideas',direction:'outline',outline:'outline',screenplay:'script',dialogue:'script',continuity:'review',review:'review',revision:'review'})[step]
   msg('')
  }catch(e){
@@ -121,17 +126,17 @@ async function flow(){
   if(['DONE','SKIPPED'].includes(s.stages[step]))continue
   if(count++>=s.config.requests){msg('Đã đạt giới hạn lượt. Tiếp tục khi sẵn sàng.');return}
   await generate(step,{},operation)
-  if(s.proposal||s.config.provider!=='mock')return
+  if(s.proposal||v.access.state!=='MOCK')return
  }
  if(!count)page=s.review?'review':'script'
 }
 function side(){
  $('project').textContent=v.title
  $('headline').textContent=tabs[page]
- const live=v.connection.active
- $('badge').textContent=live?'LIVE MODE • CÓ PHÍ':s.config.provider==='mock'?'MOCK MODE':'ĐÃ NGẮT • LIVE TẮT'
+ const live=v.access.state==='READY'
+ $('badge').textContent=live?'LIVE MODE • CÓ PHÍ':v.access.mode.toUpperCase()+' MODE'
  $('badge').classList.toggle('live',live)
- $('activeModel').textContent=s.config.provider+' / '+s.config.model
+ $('activeModel').textContent=[v.access.provider,v.access.model].filter(Boolean).join(' / ')||'Chưa cấu hình'
  $('mode').value=s.mode
  $('steps').replaceChildren(...plan().map((k,i)=>button((s.stages[k]==='DONE'?'✓  ':s.stages[k]==='SKIPPED'?'–  ':String(i+1).padStart(2,'0')+'   ')+stage[k],()=>generate(k),'step '+(s.stages[k]==='DONE'?'done':''))))
  $('stats').textContent=status[v.state]+' • #'+v.rev+(s.script?' • '+s.script.scenes.length+' cảnh • '+Number(s.script.totalDuration.toFixed(2))+'s':'')
@@ -222,7 +227,8 @@ async function transform(i,op){
  }
  recalc(script);await save({script})
 }
-function revision(sceneId='',extra={}){
+async function revision(sceneId='',extra={}){
+ if(!await allow('text','revision','Chỉnh sửa kịch bản'))return
  const instruction=prompt('Yêu cầu sửa (mock sẽ chèn nội dung này)')
  if(instruction)return generate('revision',{instruction,sceneId,...extra})
 }
@@ -318,60 +324,9 @@ function versions(){
 }
 const dollars=n=>n==null?'Chưa xác định':'$'+Number(n.toFixed(7)).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:7})
 function settings(){
- const c=s.config,cn=v.connection
- const e=panel('Kết nối AI văn bản','Chỉ dùng cho biên kịch. AI hình ảnh và video đã tắt.')
- e.classList.add('connection')
- const provider=select([['openrouter','OpenRouter'],['openai','OpenAI trực tiếp']],cn.provider)
- provider.id='textProvider'
- const model=node('input');model.id='textModel';model.value=cn.model;model.autocomplete='off'
- const choices=node('datalist');choices.id='modelChoices'
- model.setAttribute('list',choices.id)
- const password=node('input');password.type='password';password.id='providerKey'
- password.autocomplete='new-password';password.placeholder='Nhập khóa tại đây • chỉ giữ trong RAM máy chủ';password.spellcheck=false
- const item=(title,input)=>{const l=node('label',title);l.append(input);return l}
- const info=node('div','','connectionStatus')
- const checkText=flag=>flag==null?'Chưa kiểm tra':flag?'Đạt':'Không đạt'
- const report=()=>{
-  info.replaceChildren()
-  for(const [title,value] of [['Xác thực',cn.elapsed==null?'Chưa kiểm tra':checkText(cn.authenticated)],['Quyền dùng model',checkText(cn.available)],['JSON Schema',checkText(cn.structured)],['Phản hồi',cn.elapsed==null?'—':cn.elapsed+' ms']]){
-   info.append(div('metric',node('small',title),node('b',value)))
-  }
- }
- report()
- const test=button('Kiểm tra kết nối',async()=>{
-  const key=password.value.trim();password.value=''
-  if(!key)throw Error('Hãy nhập khóa trong ô mật khẩu.')
-  msg('Đang xác thực và kiểm tra model. Không tạo nội dung.')
-  const result=await post({op:'connect',model:model.value.trim(),provider:provider.value},'studio',key)
-  accept(result)
-  msg(v.connection.error||'Kiểm tra thành công. Live vẫn tắt.')
- },'accent')
- test.id='testConnection'
- const enable=button('Bật Live Mode',async()=>{
-  if(!confirm('Bật AI văn bản thật cho '+cn.provider+' • '+cn.model+'? Tạo nội dung có thể phát sinh phí. Mỗi thao tác thử chỉ chạy một lượt.'))return
-  await command('activate',{confirm:true,provider:cn.provider,model:cn.model})
-  msg('Live đã bật. Mỗi lần tạo nội dung đều cần xác nhận.')
- })
- enable.id='enableLive';enable.disabled=!cn.ready||cn.active
- const disconnect=button('Ngắt kết nối',async()=>{await command('disconnect');msg('Đã bỏ khóa khỏi phiên. Không tự chuyển sang mock.')})
- disconnect.id='disconnect';disconnect.disabled=!cn.ready&&!cn.error
- const mock=button('Dùng Mock',()=>command('mock'))
- mock.id='useMock'
- const suggest=()=>{
-  choices.replaceChildren(new Option(v.models[provider.value],v.models[provider.value]))
-  model.readOnly=provider.value==='openai'
- }
- suggest()
- function stale(){enable.disabled=true;info.replaceChildren(node('p','Cần kiểm tra lại thông tin mới.'))}
- provider.onchange=()=>{model.value=v.models[provider.value];password.value='';suggest();stale()}
- model.oninput=password.oninput=stale
- const cols=div('grid',item('Nhà cung cấp',provider),item('Model cần kiểm tra',model))
- const keyField=item('API key',password);keyField.className='full';cols.append(keyField)
- e.append(cols,choices,row(test,enable,disconnect,mock),info)
- if(cn.error)e.append(node('p',cn.error,'warn'))
- if(cn.elapsed!=null)e.append(node('p','Còn lại theo khóa '+dollars(cn.limit)+'  ·  Tín dụng tài khoản '+dollars(cn.credits)))
- e.append(node('p','Kiểm tra chỉ đọc thông tin kết nối. Ngắt hoặc khởi động lại máy chủ để bỏ khóa.'))
- if(v.offline)e.replaceChildren(node('h2','Biên kịch ngoại tuyến'),node('p','Chỉ dùng dữ liệu mô phỏng. Kết nối nhà cung cấp thật được hoãn đến Phase 13.'),mock)
+ const c=s.config
+ const e=panel(v.offline?'Biên kịch ngoại tuyến':'Kết nối AI văn bản',v.access.reason)
+ e.append(button('Cấu hình API',()=>apiSettings('text')))
  const summary=panel('Chi phí văn bản','USD • Ngân sách nội bộ không phải giới hạn hóa đơn tại nhà cung cấp.')
  const a=v.accounting,metrics=div('metrics')
  for(const [label,value] of [['Lượt gọi',a.requests],['Token vào',a.input],['Token ra',a.output],['Tổng token',a.total],['Dự phòng còn giữ',dollars(a.reserved)],['Ước tính theo giá',a.unpriced===a.requests?'—':dollars(a.estimated)],['Thực tế đã biết',a.unknown===a.requests?'—':dollars(a.actual)],['Ngân sách còn',dollars(a.remaining)]]){
@@ -384,7 +339,7 @@ function settings(){
  const actions=row()
  for(const [step,label] of Object.entries({ideas:'Tạo 3 ý tưởng',outline:'Tạo dàn ý',screenplay:'Viết kịch bản',dialogue:'Cải thiện lời thoại',review:'Đánh giá kịch bản',continuity:'Kiểm tra liên tục'})){
   const b=button(label,()=>generate(step,step==='ideas'?{count:3}:{}))
-  b.disabled=(!s.script&&['dialogue','review','continuity'].includes(step))||(!cn.active&&c.provider!=='mock')
+  b.disabled=(!s.script&&['dialogue','review','continuity'].includes(step))
   actions.append(b)
  }
  single.append(actions)
@@ -420,4 +375,9 @@ function render(){
  if(['ideas','script','outline','review'].includes(page)&&(source||v.usage.length))content.append(node('p',source?'Nguồn lượt '+stage[page==='script'?'screenplay':page]+' gần nhất • '+source.provider+' / '+source.model:'Nội dung có thể gồm dữ liệu mô phỏng hoặc biên tập tay. Xem lịch sử trước khi dùng.','source'))
  ;({brief,ideas,outline,script,review,versions,settings})[page]()
 }
+window.addEventListener('message',async e=>{
+ if(e.origin===location.origin&&e.data==='kh-access-refresh'&&v){
+  v.access=await access({op:'check',group:'text',capability:'ideas'});side()
+ }
+})
 post({op:'get'}).then(data=>{accept(data);render()}).catch(fail)

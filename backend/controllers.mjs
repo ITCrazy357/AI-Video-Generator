@@ -1,3 +1,4 @@
+import {manage,guard} from './access.mjs'
 import {sample} from './samples.mjs'
 import {library} from './library.mjs'
 import {studio} from './text/workflow.mjs'
@@ -21,8 +22,11 @@ export const routes=new Map([
  ['recover',restore],['database-backup',databaseBackup]
 ])
 export function dispatch(path,b,key,client){
+ if(path==='access'&&b)return manage(b,key,client)
+ if(['start','poll'].includes(path))guard(client,'video',path==='start'?'generate':'poll')
+ if(['ideas','write'].includes(path))guard(client,'text',path==='ideas'?'ideas':'screenplay')
  check(routes.has(path)&&b&&typeof b==='object','Yêu cầu không hợp lệ.')
  if(!['sample','list','create','migrate','database-backup','ideas','write'].includes(path))check(typeof b.id==='string')
  if(path==='studio')return studio(b,client,b.op==='connect'?key:undefined)
- return routes.get(path)(b,key)
+ return routes.get(path)(b)
 }

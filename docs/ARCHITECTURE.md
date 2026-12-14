@@ -52,3 +52,7 @@ studio.js tách lựa chọn đang kiểm tra khỏi chế độ đang chạy. a
 ## Phase 04 • Thư viện
 
 Trang dựng và Xưởng mở library.html theo ID dự án. Từ bản duyệt truyền rev và scene. creative.mjs dùng chung quy tắc đọc dữ liệu, phân tích, dựng prompt, kiểm tra và lớp provider. backend/library.mjs xác thực ghi trong transaction. backend/images.mjs quản lý tệp, giải mã và sao chép. backend/samples.mjs tạo mẫu độc lập. Các thao tác lưu hồ sơ không viết thêm bản kịch bản. Đọc [quản lý tài sản](ASSET_MANAGEMENT.md).
+
+## Phase 04.1 • Quyền truy cập
+
+ai-contract.mjs dùng chung tên nhóm, capability và phân loại lỗi. backend/access.mjs giữ cấu hình RAM, kiểm tra phiên, khóa và model trước khi cấp quyền. backend/local-access.mjs kiểm tra danh mục nội bộ khi cấu hình. ai-ui.js dùng chung dialog và điều hướng. api-settings.html hoạt động khi chưa có dự án. Xem [AI_ACCESS_CONTROL.md](AI_ACCESS_CONTROL.md).

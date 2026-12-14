@@ -13,7 +13,7 @@ probe.close()
 export const url='http://127.0.0.1:'+port
 let child
 export async function boot(){
- child=spawn(process.execPath,['app.mjs'],{windowsHide:true,env:{...process.env,KH_HOME:home,KH_PORT:String(port),KH_PROVIDER:'mock',KH_TEXT_LIVE:'0',KHUNG_HINH_NO_BROWSER:'1'},stdio:['ignore','pipe','inherit']})
+ child=spawn(process.execPath,['app.mjs'],{windowsHide:true,env:{...process.env,KH_HOME:home,KH_PORT:String(port),KH_AI_MODE:'mock',KH_PROVIDER:'mock',KH_TEXT_LIVE:'0',KHUNG_HINH_NO_BROWSER:'1'},stdio:['ignore','pipe','inherit']})
  await Promise.race([once(child.stdout,'data'),once(child,'exit').then(()=>{throw Error('Startup failed')})])
 }
 export async function stop(){if(child.exitCode===null){const done=once(child,'exit');child.kill();await done}}

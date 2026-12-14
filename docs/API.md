@@ -86,3 +86,7 @@ GET /health cho biết mặc định của máy chủ. Xem trạng thái từng 
 ## Phase 04
 
 POST /library dùng id và op=get để đọc items, history, images, scripts đã duyệt, rev dự án và seq thư viện. Gửi cả rev và seq khi ghi. op=save gửi item với version hiện tại. op=upload thêm file gồm name và data base64 thuần, view và tùy chọn replace là ID ảnh. op=reuse gửi from là dự án nguồn, profile và version nguồn. HTTP 409 khi cũ. GET /reference/{project}/{image} trả ảnh đã kiểm tra hoặc 404. POST /sample với index 0–4 tạo một dự án độc lập. Không dùng header khóa. /health trả schema 3, liveText disabled mặc định.
+
+## Phase 04.1
+
+POST /access không cần id dự án. op=list trả entries, shared (tên provider), usage và enabled. op=check nhận group theo tên tab, capability theo ai-contract.mjs. op=save hoặc test nhận group, mode, provider, model, shared và X-Key tùy chọn. op=disconnect nhận group và revoke=true nếu thu hồi chia sẻ. Thiếu quyền trả access với state, allowed, reason và message. Endpoint generation kiểm tra lại độc lập. /studio op=connect cũ được chuyển tới cùng bộ quản lý phiên. /health.provider là adapter video nội bộ cũ, videoMode và textProvider phản ánh lựa chọn của phiên, liveText cho biết công tắc kết nối máy chủ.

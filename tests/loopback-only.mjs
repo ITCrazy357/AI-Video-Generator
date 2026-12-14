@@ -5,6 +5,7 @@ assert.match(fixture,/^http:\/\/127\.0\.0\.1:\d+$/)
 const transport=globalThis.fetch
 globalThis.fetch=(url,opts)=>{
  const u=new URL(url)
+ if(u.origin===fixture&&u.pathname==='/models'&&!opts.headers)return transport(url,opts)
  assert(['openrouter.ai','api.openai.com'].includes(u.hostname))
  return transport(fixture+u.pathname,opts)
 }

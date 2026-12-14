@@ -1,3 +1,4 @@
+import {inspect} from './backend/access.mjs'
 import {serveImage} from './backend/images.mjs'
 import http from 'node:http'
 import fs from 'node:fs'
@@ -17,11 +18,11 @@ export const server=http.createServer(async(req,res)=>{
   const path=req.url.slice(1)
   const client=req.headers.cookie?.match(/(?:^|; *)kh31=([a-f0-9-]{36})(?:;|$)/)?.[1]
   if(req.method==='GET'){
-   if(path==='health')return send({hasFF,provider,schema:3,textProvider:"mock",liveText:process.env.KH_TEXT_LIVE==='1'?'manual':'disabled',imageEnabled:false,videoAIEnabled:false})
+   if(path==='health')return send({hasFF,provider,schema:3,videoMode:inspect(client,'video').mode,textProvider:inspect(client,'text').mode,liveText:process.env.KH_TEXT_LIVE==='1'?'manual':'disabled',imageEnabled:false,videoAIEnabled:false})
    if(path.startsWith('reference/'))return serveImage(path,res)
    const name=path.split('?')[0]||'index.html'
-   if(name==='studio.html'&&!client)res.setHeader('Set-Cookie','kh31='+crypto.randomUUID()+'; Path=/; HttpOnly; SameSite=Strict')
-   if(!['index.html','ui.js','studio.html','studio.js','studio.css','library.html','library.css','library.js','creative.mjs'].includes(name)&&!clip.test(name))return send({},404)
+   if(['index.html','studio.html','library.html','api-settings.html'].includes(name)&&!client)res.setHeader('Set-Cookie','kh31='+crypto.randomUUID()+'; Path=/; HttpOnly; SameSite=Strict')
+   if(!['index.html','ui.js','studio.html','studio.js','studio.css','library.html','library.css','library.js','creative.mjs','ai-contract.mjs','ai-ui.js','ai.css','api-settings.html','api-settings.js'].includes(name)&&!clip.test(name))return send({},404)
    const file=clip.test(name)?local(name):resolve(root,name)
    if(!fs.existsSync(file))return send({},404)
    const size=fs.statSync(file).size
@@ -39,7 +40,7 @@ export const server=http.createServer(async(req,res)=>{
   let body='';req.setEncoding('utf8')
   for await(const chunk of req){body+=chunk;check(body.length<16000000,'Dữ liệu quá dài.')}
   send(await dispatch(path,JSON.parse(body),req.headers['x-key'],client))
- }catch(e){if(e instanceof PublicError)return send({error:e.message},e.status);if(e instanceof SyntaxError)return send({error:'JSON không hợp lệ.'},400);send({error:'Không thể xử lý. Kiểm tra dữ liệu, tệp và quyền ghi.'},500)}
+ }catch(e){if(e instanceof PublicError)return send({error:e.message,access:e.access},e.status);if(e instanceof SyntaxError)return send({error:'JSON không hợp lệ.'},400);send({error:'Không thể xử lý. Kiểm tra dữ liệu, tệp và quyền ghi.'},500)}
 }).on('error',()=>console.error('Khong mo duoc cong 4286. Kiem tra cua so dang chay.')).listen(port,'127.0.0.1',()=>{
  recover()
  console.log('Khung Hinh  |  '+origin+'  |  Ctrl+C de dung')
