@@ -16,4 +16,10 @@ Mặc định MockTextProvider. OpenAITextProvider và OpenRouterTextProvider đ
 
 Xưởng → Cấu hình → Kết nối AI văn bản. OpenRouter là lựa chọn ưu tiên, model openai/gpt-4.1-mini. Chế độ mặc định vẫn là mock. Không tự bật Live hoặc khôi phục khóa sau restart. Chỉ lưu khóa trong bộ nhớ backend theo dự án và phiên. Không cần .env. Mọi yêu cầu tạo nội dung thật cần xác nhận. Video AI bị tắt.
 
-Đọc docs/OPENROUTER_SETUP.md, docs/API_KEY_MANAGEMENT.md, docs/LIVE_AI_TESTING.md và docs/COST_MANAGEMENT.md. Thư mục examples/live/ có dữ liệu thử. Chưa có kết quả AI thật. Không triển khai Phase 04.
+Đọc docs/OPENROUTER_SETUP.md, docs/API_KEY_MANAGEMENT.md, docs/LIVE_AI_TESTING.md và docs/COST_MANAGEMENT.md. Thư mục examples/live/ có dữ liệu thử. Chưa có kết quả AI thật. Quyết định tiếp theo được cập nhật bên dưới.
+
+## Phase 04 • Thư viện tài sản
+
+Hoàn thiện hệ thống trước khi chọn model thật. Từ Phase 04 đến hết Phase 12 không yêu cầu hoặc tìm API key, không kết nối AI thật, không bật Live, không nạp tiền, không tải model. Xử lý cục bộ những gì có thể. Mỗi tính năng AI mới phải có Mock Provider ghi nhãn rõ và interface trung lập cho cloud và local. Hoãn lựa chọn, benchmark và xác minh nhà cung cấp thật đến Phase 13.
+
+SQLite v3 thêm lịch sử hồ sơ và metadata ảnh. library.html dùng library.js và creative.mjs với POST /library, /sample và GET /reference. Hồ sơ có kiểu, khóa, phiên bản, prompt và liên kết tới cảnh trong bản đã duyệt. Xử lý bằng JavaScript, FFmpeg và Canvas. Dữ liệu mẫu tạo theo yêu cầu. Mặc định kết nối văn bản thật đã tắt. Tài liệu bắt đầu ở [Quản lý tài sản](docs/ASSET_MANAGEMENT.md).

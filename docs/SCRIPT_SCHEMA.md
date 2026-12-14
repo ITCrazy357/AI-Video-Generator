@@ -31,3 +31,7 @@ Gửi response_format.json_schema strict. Kiểm tra supported_parameters của 
 ## Phase 03.1 • AI văn bản
 
 OpenRouter dùng JSON Schema strict với require_parameters. Kiểm tra kiểu, enum, trường bắt buộc và trường thừa. Chỉ nhận nội dung hoàn chỉnh, loại length, content_filter, refusal, phản hồi trống và JSON lỗi. Kiểm tra ID cảnh không trắng, tối đa 100 ký tự, thời lượng, trục thời gian, tham chiếu vai và thoại. Lỗi không thay bản hợp lệ. Giữ cấu trúc kịch bản hiện có.
+
+## Phase 04
+
+Giữ nguyên schema kịch bản. Phần tài sản lưu ngoài script theo project, rev và sceneId của bản APPROVED. Các thay đổi hồ sơ không sửa bản duyệt.

@@ -26,3 +26,10 @@
 - Xem docs/OPENROUTER_SETUP.md, docs/API_KEY_MANAGEMENT.md và docs/LIVE_AI_TESTING.md. Không tìm khóa, không yêu cầu khóa trong chat, không tự bật Live, không tạo ảnh hoặc video AI.
 - Chạy thêm tests/phase031.mjs bằng HTTP giả trên loopback. KH_TEXT_LIVE=0 khóa kết nối ở ba bộ cũ. Bộ 03.1 dùng tiến trình riêng có chặn toàn bộ fetch của adapter, chỉ gửi tới máy chủ giả.
 - Không dùng wildcard để chạy test. tests/live-openrouter.mjs là script thủ công riêng có thể tốn tiền, không chạy cùng regression. Không lưu request header, khóa hay body thô của provider. Không tự đổi model hoặc lặp lệnh thật.
+
+## Chiến lược Phase 04–13 thay thế hướng dẫn thử Live trước đây
+
+Hoàn thiện hệ thống trước khi chọn model thật. Từ Phase 04 đến hết Phase 12 không yêu cầu hoặc tìm API key, không kết nối AI thật, không bật Live, không nạp tiền, không tải model. Xử lý cục bộ những gì có thể. Mỗi tính năng AI mới phải có Mock Provider ghi nhãn rõ và interface trung lập cho cloud và local. Hoãn lựa chọn, benchmark và xác minh nhà cung cấp thật đến Phase 13.
+
+- Đọc docs/ASSET_MANAGEMENT.md, docs/CONSISTENCY_RULES.md và docs/IMAGE_PROVIDERS.md. Chạy thêm tests/phase04.mjs trên KH_HOME tạm. Không thử ghi trong kho thật.
+- Tôn trọng cả rev và seq. Chỉ liên kết bản duyệt, giữ file cũ bất biến. Không triển khai phase tiếp theo khi chưa được yêu cầu.

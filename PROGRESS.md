@@ -1,3 +1,33 @@
+# Phase 04 • Thư viện tài sản • 14/12/2026
+
+Hoàn thiện hệ thống trước khi chọn model thật. Từ Phase 04 đến hết Phase 12 không yêu cầu hoặc tìm API key, không kết nối AI thật, không bật Live, không nạp tiền, không tải model. Xử lý cục bộ những gì có thể. Mỗi tính năng AI mới phải có Mock Provider ghi nhãn rõ và interface trung lập cho cloud và local. Hoãn lựa chọn, benchmark và xác minh nhà cung cấp thật đến Phase 13.
+
+## Đồng bộ giao diện Phase 04
+
+Đã áp dụng nền #101113, thẻ #1a1b1f, nhấn vàng #ffca82 và logo trang dựng cho thư viện. Sửa hai nút trắng mất chữ, kiểm tra màu tự động, chụp lại 11 mục, chạy lại phase04.mjs đạt 22/22. Đã xem [desktop](examples/phase04/overview-1366.png) và [mobile](examples/phase04/overview-390.png) trên Chrome. Không thay đổi dữ liệu dự án trong lần sửa giao diện.
+
+## Đã hoàn thành
+
+- [Mở thư viện](http://127.0.0.1:4286/library.html). Ứng dụng đã khởi động lại. /health trả hasFF true, schema 3, provider và textProvider mock, liveText disabled, imageEnabled và videoAIEnabled false. Đã mở trong trình duyệt mặc định và kiểm tra chỉ đọc trên máy chủ chính bằng Chrome ở 1366 và 390 px.
+- Migration 003 thêm library_versions, reference_images và project_snapshots.library_seq. Có 12 bảng ứng dụng. SHA-256 của data/backups/pre-v2-7fb2eae0-f940-4d29-9a88-ed8a0f64a058.sqlite khớp tệp kiểm tra. PRAGMA integrity_check trả ok và foreign_key_check rỗng. So sánh từng dòng và cột cũ của 10 bảng với bản sao cho kết quả giống nhau, gồm 2 dự án, 15 bản kịch bản và 7 lượt đã ghi.
+- Quản lý 5 loại hồ sơ và tái sử dụng giữa dự án. Phân tích bản duyệt, duyệt đề xuất, ảnh thật trên filesystem, lịch sử, khóa, thiết lập riêng từng cảnh, kiểm tra metadata, Canvas xuất PNG và dựng prompt có nguồn. Năm dự án mẫu tạo theo yêu cầu, chỉ thử tạo trong kho tạm.
+- MOCK chỉ minh họa bằng từ khóa và khung chữ Canvas. Không gửi ảnh ra ngoài, không sử dụng AI thật, không tải model. Bộ 03.1 thử trạng thái bằng máy chủ HTTP giả trong tiến trình bị giới hạn loopback.
+- [Hướng dẫn](docs/ASSET_MANAGEMENT.md) · [Nhân vật](docs/CHARACTER_MANAGEMENT.md) · [Bối cảnh](docs/ENVIRONMENT_MANAGEMENT.md) · [Đạo cụ](docs/PROP_MANAGEMENT.md) · [Phong cách](docs/VISUAL_STYLE.md) · [Provider ảnh](docs/IMAGE_PROVIDERS.md) · [Quy tắc](docs/CONSISTENCY_RULES.md) · [Ảnh chụp 11 module](examples/phase04/README.md).
+
+## Kiểm thử và lỗi đã sửa
+
+- Chạy từng tệp trong tests bằng Node 22.23.2 và PW như phần dưới. phase01.mjs đạt MP4, JSON, SRT, lưu và nhập. phase02.mjs đạt 26/26. phase03.mjs đạt 15/15. phase031.mjs đạt 8/8. phase04.mjs đạt 22/22 trên lần chạy cuối. Dùng KH_HOME riêng, không chạy live-openrouter.mjs.
+- Đã cập nhật kỳ vọng schema ở hai bài hồi quy từ 2 lên 3. Tách tệp ảnh khỏi danh sách MP4 trong backup. Sửa nút điều hướng chồng chữ ở 390 px và thêm phép đo từng nút. Giới hạn bộ chọn canvas vào main. Kiểm thử đường dẫn từ Xưởng qua thao tác bấm tab và chọn cảnh thứ hai thay vì chỉ đổi hash.
+- Ảnh chụp desktop 1366 × 940 và mobile 390 × 844 bằng Chrome giả lập viewport, không phải thiết bị di động vật lý. PNG Character Sheet dùng ảnh thử MOCK.
+
+## Giới hạn và tiếp theo
+
+- Đề xuất chưa duyệt chỉ nằm trong tab. Quan hệ và đồ vật suy đoán cần kiểm tra. Ghim phiên bản áp dụng cho thuộc tính, ảnh chọn riêng. Khóa bảo vệ metadata, chưa kiểm tra pixel, không bảo đảm prompt sửa tay giữ nguyên quy tắc. Trạng thái đạo cụ đổi đều được yêu cầu xem xét, chưa hiểu nguyên nhân trong cốt truyện.
+- Đọc lịch sử và hash đồng bộ, chưa benchmark kho lớn. SQLite và file không cùng transaction, lỗi đĩa có thể để lại file mồ côi. Chưa có Vision, tạo ảnh thật hoặc giọng nói.
+- Không còn tác vụ triển khai Phase 04 đang chạy. Đề xuất Phase 05 bắt đầu từ bản duyệt, kế thừa hồ sơ và trạng thái theo cảnh, lập danh sách shot có thời lượng và storyboard có thể chỉnh. Chưa triển khai Phase 05.
+
+---
+
 # Phase 03.1 • Đã kiểm thử ngoại tuyến ngày 14/12/2026
 
 Đã khởi động lại máy chủ và mở [Cấu hình Test 01](http://127.0.0.1:4286/studio.html?id=8906421f-2498-4f87-9981-7c6009eb4dd9#settings). Health trả mock cho cả hai provider, liveText manual, ảnh và video AI tắt. Chưa bật Live trên ứng dụng chính, chưa dùng khóa thật, chưa phát sinh yêu cầu AI trả phí.

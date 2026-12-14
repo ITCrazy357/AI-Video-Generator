@@ -1,9 +1,11 @@
-import {tx} from './database.mjs'
+import {duplicateLibrary} from './recovery.mjs'
+import {one,tx} from './database.mjs'
 import {current,commit,create,edit,selectVersion,detail,pending} from './repository.mjs'
 import {title} from './validators.mjs'
 import {join} from './storage.mjs'
 import {check} from './errors.mjs'
 export function change(op,b){
+ if(op==='duplicate'&&one('SELECT 1 FROM library_versions WHERE project=?',b.id))return duplicateLibrary(current(b,false))
  return tx(()=>{
   if(op==='create')return detail(create(b.doc,{retainJobs:true}).id)
   if(op==='save')return detail(edit(b).id)

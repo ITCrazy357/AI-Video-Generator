@@ -12,7 +12,7 @@ import {prompt} from './prompts.mjs'
 import {testConnection,sessionFor,status,drop,startRequest,cancel} from './session.mjs'
 const json=JSON.stringify
 const uuid=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x)
-function initial(p){
+export function initial(p){
  const fields=Object.keys(schemas.CreativeBrief.properties)
  const brief=Object.fromEntries(fields.map(k=>[k,'']))
  Object.assign(brief,{title:p.title,idea:p.idea,aspect:p.ratio,style:p.style,language:'Tiếng Việt',dialogue:'auto',narration:'auto',duration:60,characters:-1,creativity:65})
@@ -256,7 +256,7 @@ async function action(b,client){
 export async function studio(b,client,key){
  if(b.op==='cancel')return cancel(b.id,client,b.token)
  if(b.op==='connect'){
-  check(process.env.KH_TEXT_LIVE!=='0','Thử kết nối đã bị tắt trên máy chủ thử nghiệm.')
+  check(process.env.KH_TEXT_LIVE==='1','Kết nối thật đã tắt trong chế độ ngoại tuyến.')
   const p=current(b)
   await testConnection(p,b,client,key)
   return studio({op:'get',id:p.id},client)
@@ -276,6 +276,7 @@ export async function studio(b,client,key){
   return studio({op:'get',id:p.id},client)
  }
  const result=await action(b,client)
+ result.offline=process.env.KH_TEXT_LIVE!=='1'
  result.connection=status(b.id,client,result.studio.config)
  return result
 }

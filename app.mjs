@@ -1,3 +1,4 @@
+import {serveImage} from './backend/images.mjs'
 import http from 'node:http'
 import fs from 'node:fs'
 import {resolve} from 'node:path'
@@ -16,10 +17,11 @@ export const server=http.createServer(async(req,res)=>{
   const path=req.url.slice(1)
   const client=req.headers.cookie?.match(/(?:^|; *)kh31=([a-f0-9-]{36})(?:;|$)/)?.[1]
   if(req.method==='GET'){
-   if(path==='health')return send({hasFF,provider,schema:2,textProvider:"mock",liveText:"manual",imageEnabled:false,videoAIEnabled:false})
+   if(path==='health')return send({hasFF,provider,schema:3,textProvider:"mock",liveText:process.env.KH_TEXT_LIVE==='1'?'manual':'disabled',imageEnabled:false,videoAIEnabled:false})
+   if(path.startsWith('reference/'))return serveImage(path,res)
    const name=path.split('?')[0]||'index.html'
    if(name==='studio.html'&&!client)res.setHeader('Set-Cookie','kh31='+crypto.randomUUID()+'; Path=/; HttpOnly; SameSite=Strict')
-   if(!['index.html','ui.js','studio.html','studio.js','studio.css'].includes(name)&&!clip.test(name))return send({},404)
+   if(!['index.html','ui.js','studio.html','studio.js','studio.css','library.html','library.css','library.js','creative.mjs'].includes(name)&&!clip.test(name))return send({},404)
    const file=clip.test(name)?local(name):resolve(root,name)
    if(!fs.existsSync(file))return send({},404)
    const size=fs.statSync(file).size
@@ -30,7 +32,7 @@ export const server=http.createServer(async(req,res)=>{
     start=+m[1];if(m[2])end=Math.min(end,+m[2]);if(end<start)return send({},416)
     status=206;res.setHeader('Content-Range','bytes '+start+'-'+end+'/'+size)
    }
-   res.writeHead(status,{'Content-Type':name.endsWith('.html')?'text/html;charset=utf-8':name==='studio.css'?'text/css;charset=utf-8':name.endsWith('.js')?'text/javascript;charset=utf-8':'video/mp4','Accept-Ranges':'bytes','Content-Length':end-start+1})
+   res.writeHead(status,{'Content-Type':name.endsWith('.html')?'text/html;charset=utf-8':name.endsWith('.css')?'text/css;charset=utf-8':/\.m?js$/.test(name)?'text/javascript;charset=utf-8':'video/mp4','Accept-Ranges':'bytes','Content-Length':end-start+1})
    fs.createReadStream(file,{start,end}).on('error',()=>res.destroy()).pipe(res);return
   }
   check(req.method==='POST'&&req.headers.origin===origin&&req.headers['content-type']==='application/json','Chỉ cho phép giao diện cục bộ.')

@@ -4,6 +4,9 @@ Tệp data/khung.sqlite, WAL, synchronous FULL, foreign_keys ON, busy_timeout 50
 
 ```mermaid
 erDiagram
+ projects ||--o{ library_versions : changes
+ library_versions ||--o{ reference_images : introduces
+ assets ||--o| reference_images : file
  projects ||--|{ scripts : revisions
  projects ||--o{ scenes : contains
  projects ||--o{ assets : owns
@@ -128,3 +131,10 @@ Không migration mới. usage_logs.estimate dùng cho dự toán theo giá provi
 ## Phase 03.1 • AI văn bản
 
 Giữ SQLite schema 2. usage_logs.estimate ghi ước tính nếu có giá. meta.hold ghi khoản dự phòng, meta.price lưu thông tin giá. Bản cũ dùng estimate làm dự phòng khi thiếu hold. Xem nguồn từng bước trong origins. Cấu hình provider được lưu trong dự án, khóa và cookie không được ghi vào SQLite. Khởi động lại cần kết nối và kích hoạt lại.
+
+## Migration 003 • SQLite v3
+
+- library_versions có khóa chính (project, seq), khóa ngoại project tới projects, chỉ mục (project, changed, seq). changed là UUID ổn định trong phạm vi dự án. doc là JSON của riêng hồ sơ gồm type, name, version, source, fields, refs, locks, links, prompts, archived. Không sửa dòng trước. Tái dựng hiện trạng bằng dòng cuối mỗi UUID.
+- reference_images có khóa (project, image), FK (project, asset) đến assets và (project, seq) đến library_versions. Chỉ mục (project, seq). Lưu mime, width, height, bytes, sha. Đường dẫn tương đối ở assets.path.
+- project_snapshots.library_seq chốt mốc khôi phục, 0 cho bản cũ. rev riêng của kịch bản không đổi khi chỉnh hồ sơ. Kiểm tra liên kết trong JSON tại tầng ứng dụng theo dự án, bản duyệt và ID cảnh, không có FK SQL bên trong JSON. Dùng chung bảng cho năm loại thay vì nhân năm bảng có vòng đời giống nhau. Tổng 12 bảng ứng dụng.
+- Chỉ thay đổi bằng migration mới. Chi tiết [003.sql](../backend/migrations/003.sql).

@@ -19,3 +19,7 @@ Xem OPENROUTER_SETUP.md. Dùng Cấu hình → Thử riêng từng bước để
 ## Phase 03.1 • AI văn bản
 
 Trong Cấu hình → Thử riêng từng bước, chọn một thao tác rồi kiểm tra kết quả trước khi tiếp tục. Viết lại riêng cảnh cần có kịch bản và cảnh chưa khóa. Quick, Standard và Professional vẫn có sẵn. Khi Live mỗi lần xác nhận chỉ chạy một bước. Kết nối không tự khởi chạy quy trình. Kiểm tra nguồn từng kết quả vì nội dung cũ có thể được tạo ở Mock.
+
+## Phase 04
+
+Trên bản đã duyệt chọn Tài sản cảnh để mở đúng bản và cảnh. Xem [quy trình](ASSET_MANAGEMENT.md). Chế độ mặc định ngoại tuyến, kết nối thật hoãn đến Phase 13.

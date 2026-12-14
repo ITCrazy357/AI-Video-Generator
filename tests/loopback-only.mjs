@@ -8,4 +8,5 @@ globalThis.fetch=(url,opts)=>{
  assert(['openrouter.ai','api.openai.com'].includes(u.hostname))
  return transport(fixture+u.pathname,opts)
 }
+process.env.KH_TEXT_LIVE='1' // Only after installing the loopback-only transport.
 await import('../app.mjs')

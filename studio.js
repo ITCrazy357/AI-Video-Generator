@@ -141,6 +141,7 @@ function side(){
 }
 $('mode').onchange=()=>act(()=>save({mode:$('mode').value}))
 $('flow').onclick=()=>act(flow)
+$('library').onclick=()=>act(()=>location.assign('/library.html?id='+id+'&rev='+v.rev))
 $('openSettings').onclick=()=>act(()=>page='settings')
 $('export').onclick=()=>act(()=>saveFile({project:v.title,version:v.rev,status:s.status,origin:s.meta,origins:s.origins,brief:s.brief,outline:s.outline,script:s.script,review:s.review}))
 $('draft').onclick=()=>saveFile(s)
@@ -242,6 +243,7 @@ function script(){
   const card=node('article','',locked?'locked':'')
   content.append(card)
   card.append(div('row space',tag,button(locked?'Mở khóa':'Khóa cảnh',()=>command('lock',{sceneId:a.sceneId}))))
+  if(s.status==='APPROVED')card.append(button('Tài sản cảnh',()=>location.assign('/library.html?id='+id+'&rev='+v.rev+'&scene='+encodeURIComponent(a.sceneId)+'#mapping')))
   const area=edit(a,'action','Hành động',on,'area')
   const duration=field('Giây',a.duration,x=>{
    a.duration=x;recalc(d)
@@ -369,6 +371,7 @@ function settings(){
  if(cn.error)e.append(node('p',cn.error,'warn'))
  if(cn.elapsed!=null)e.append(node('p','Còn lại theo khóa '+dollars(cn.limit)+'  ·  Tín dụng tài khoản '+dollars(cn.credits)))
  e.append(node('p','Kiểm tra chỉ đọc thông tin kết nối. Ngắt hoặc khởi động lại máy chủ để bỏ khóa.'))
+ if(v.offline)e.replaceChildren(node('h2','Biên kịch ngoại tuyến'),node('p','Chỉ dùng dữ liệu mô phỏng. Kết nối nhà cung cấp thật được hoãn đến Phase 13.'),mock)
  const summary=panel('Chi phí văn bản','USD • Ngân sách nội bộ không phải giới hạn hóa đơn tại nhà cung cấp.')
  const a=v.accounting,metrics=div('metrics')
  for(const [label,value] of [['Lượt gọi',a.requests],['Token vào',a.input],['Token ra',a.output],['Tổng token',a.total],['Dự phòng còn giữ',dollars(a.reserved)],['Ước tính theo giá',a.unpriced===a.requests?'—':dollars(a.estimated)],['Thực tế đã biết',a.unknown===a.requests?'—':dollars(a.actual)],['Ngân sách còn',dollars(a.remaining)]]){

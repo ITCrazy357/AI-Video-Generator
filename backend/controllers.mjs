@@ -1,3 +1,5 @@
+import {sample} from './samples.mjs'
+import {library} from './library.mjs'
 import {studio} from './text/workflow.mjs'
 import {list,detail,history,read} from './repository.mjs'
 import {change,assemble} from './services.mjs'
@@ -8,7 +10,7 @@ import {invoke} from './providers.mjs'
 import {check} from './errors.mjs'
 import {text} from './validators.mjs'
 export const routes=new Map([
- ['studio',studio],
+ ['sample',sample],['library',library],['studio',studio],
  ['list',b=>list(text(b.q))],['get',b=>detail(b.id)],
  ...['create','save','rename','duplicate','archive','delete','restore','select'].map(op=>[op,b=>change(op,b)]),
  ['history',b=>history(b.id)],['script',b=>read(b.id,b.rev)],
@@ -20,7 +22,7 @@ export const routes=new Map([
 ])
 export function dispatch(path,b,key,client){
  check(routes.has(path)&&b&&typeof b==='object','Yêu cầu không hợp lệ.')
- if(!['list','create','migrate','database-backup','ideas','write'].includes(path))check(typeof b.id==='string')
+ if(!['sample','list','create','migrate','database-backup','ideas','write'].includes(path))check(typeof b.id==='string')
  if(path==='studio')return studio(b,client,b.op==='connect'?key:undefined)
  return routes.get(path)(b,key)
 }

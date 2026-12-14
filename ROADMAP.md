@@ -1,6 +1,6 @@
 # Lộ trình Khung Hình
 
-Phase 01–03.1 đã hoàn thành trong phạm vi ngoại tuyến. Phase 04 chưa bắt đầu. Các mốc còn lại là đề xuất theo thứ tự phụ thuộc. Mỗi mốc giữ luồng tự soạn và bộ kiểm thử cục bộ.
+Phase 01–03.1 đã hoàn thành trong phạm vi ngoại tuyến. Phase 04 đã triển khai cục bộ. Các mốc còn lại là đề xuất theo thứ tự phụ thuộc. Mỗi mốc giữ luồng tự soạn và bộ kiểm thử cục bộ.
 
 | Phase | Phạm vi | Tiêu chí hoàn thành |
 | --- | --- | --- |
@@ -8,12 +8,15 @@ Phase 01–03.1 đã hoàn thành trong phạm vi ngoại tuyến. Phase 04 chư
 | 02 | Độ bền dữ liệu dự án (đã hoàn thành) | SQLite, migration, CRUD, lịch sử, autosave có kiểm tra rev, job mock bền vững, kiểm tra thiếu media, phục hồi backup sang ID mới |
 | 03 | Ý tưởng và kịch bản (đã kiểm thử mock) | Tách cấu hình nhà cung cấp, kiểm tra cấu trúc phản hồi và cho duyệt kịch bản trước khi chia cảnh. Kiểm thử ngoại tuyến cho phản hồi lỗi, rỗng và sai định dạng |
 | 03.1 | Kết nối AI văn bản (đã thử HTTP giả) | Khóa phiên, kiểm tra quyền, bật Live thủ công, giới hạn chi phí, hủy, xử lý lỗi, bộ thử 7 bài. Chưa thử trả phí. |
-| 04 | Phân tích kịch bản | Hồ sơ nhân vật, vật thể, môi trường, thời gian và phong cách có thể sửa. Hỗ trợ phim không có nhân vật và nhiều thể loại |
-| 05 | Phân cảnh và storyboard | Sắp xếp cảnh, tạo prompt ảnh và chuyển động riêng, duyệt khung đầu/cuối cùng ảnh tham chiếu. Giữ liên kết khi đổi thứ tự |
-| 06 | Tạo video từng cảnh | Kiểm chứng tác vụ với provider thực được duyệt, giới hạn chi phí, tránh gửi trùng, tiếp tục sau gián đoạn và giữ phiên bản cũ khi dựng lại. Tách kết quả mô phỏng khỏi lần thử thật được duyệt |
-| 07 | Kiểm tra tính nhất quán | So sánh đặc điểm đã duyệt và ranh giới cảnh, nêu sai lệch cụ thể, cho phép bỏ qua hoặc dựng lại riêng cảnh bị ảnh hưởng |
-| 08 | Dựng phim | Kiểm tra metadata, chuẩn hóa clip trước khi ghép nếu cần, xác minh thứ tự và thời lượng trên bộ clip khác định dạng |
-| 09 | Âm thanh và phụ đề | Thu hoặc tổng hợp lời, trộn nhạc và tiếng nền, căn phụ đề theo timeline, kiểm thử cả phim im lặng và phim có thoại |
-| 10 | Xuất bản hoàn chỉnh | Chọn cấu hình đầu ra, xem trước, xuất MP4 và phụ đề rời hoặc gắn vào phim, kiểm tra đồng bộ và phục hồi dự án trên máy khác |
+| 04 | Character, Environment và Prop Management | Thư viện 5 loại, ảnh, liên kết cảnh, kiểm tra metadata, prompt và phục hồi. Đã kiểm thử offline |
+| 05 | Storyboard và Shot Planning | Đề xuất chia shot cho cảnh đã duyệt, chỉnh thứ tự, thời lượng và kế thừa tài sản theo bản |
+| 06 | Video Generation Pipeline | Hàng đợi, chống gửi trùng, hủy và tiếp tục bằng clip cục bộ và mock |
+| 07 | Visual Consistency và Quality Control | Kiểm tra metadata và chất lượng media, thiết kế giao diện Vision với mock |
+| 08 | Professional Timeline Editor | Nhiều track, cắt, sắp xếp, chuyển cảnh và hoàn tác |
+| 09 | Audio, Voice, Music và Lip-sync | Đồng bộ, trộn âm cục bộ, provider mô phỏng cho tác vụ AI |
+| 10 | Rendering và Export | Cấu hình xuất, render FFmpeg, kiểm tra kết quả |
+| 11 | End-to-end Automation | Pipeline từ ý tưởng đến xuất, checkpoint và phục hồi |
+| 12 | UI/UX và Performance Optimization | Đo hiệu năng, tối ưu thư viện lớn và trải nghiệm đa thiết bị |
+| 13 | Real AI Provider Integration, Benchmarking và Production Validation | So sánh cloud và local, quyền riêng tư, chi phí, chất lượng, độ ổn định và kiểm chứng production khi được phép |
 
-Trước khi chạy dịch vụ có phí cần thống nhất nhà cung cấp, ngân sách và phạm vi thử. Đánh giá chất lượng bằng nhiều dự án độc lập, gồm cả cảnh không có người. Chỉ xem luồng tích hợp thực là đã đạt khi có kết quả thực tế tương ứng.
+Hoàn thiện hệ thống trước khi chọn model thật. Từ Phase 04 đến hết Phase 12 không yêu cầu hoặc tìm API key, không kết nối AI thật, không bật Live, không nạp tiền, không tải model. Xử lý cục bộ những gì có thể. Mỗi tính năng AI mới phải có Mock Provider ghi nhãn rõ và interface trung lập cho cloud và local. Hoãn lựa chọn, benchmark và xác minh nhà cung cấp thật đến Phase 13.

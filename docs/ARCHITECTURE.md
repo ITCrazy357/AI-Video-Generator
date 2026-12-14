@@ -48,3 +48,7 @@ studio.js quản lý lựa chọn kiểm tra tách khỏi model đang chạy. ap
 ## Phase 03.1 • AI văn bản
 
 studio.js tách lựa chọn đang kiểm tra khỏi chế độ đang chạy. app.mjs kiểm tra Origin và dùng cookie kh31 HttpOnly, SameSite=Strict. backend/text/session.mjs giữ khóa và trạng thái trong RAM theo phiên trình duyệt và dự án. adapters.mjs cố định máy chủ, hỗ trợ hủy qua AbortSignal và lọc lỗi. workflow.mjs kiểm tra phiên, rev, model, xác nhận và ngân sách trước khi tạo nội dung. Kiểm tra kết nối chỉ dùng GET phía nhà cung cấp. Không tự đổi model hoặc trả kết quả Mock khi Live lỗi.
+
+## Phase 04 • Thư viện
+
+Trang dựng và Xưởng mở library.html theo ID dự án. Từ bản duyệt truyền rev và scene. creative.mjs dùng chung quy tắc đọc dữ liệu, phân tích, dựng prompt, kiểm tra và lớp provider. backend/library.mjs xác thực ghi trong transaction. backend/images.mjs quản lý tệp, giải mã và sao chép. backend/samples.mjs tạo mẫu độc lập. Các thao tác lưu hồ sơ không viết thêm bản kịch bản. Đọc [quản lý tài sản](ASSET_MANAGEMENT.md).

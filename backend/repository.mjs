@@ -1,7 +1,8 @@
+import fs from 'node:fs'
 import {randomUUID as uid} from 'node:crypto'
 import {all,one,run,now} from './database.mjs'
 import {check,conflict} from './errors.mjs'
-import {dirs,exists,copy,target} from './storage.mjs'
+import {local,dirs,exists,copy,target} from './storage.mjs'
 import {spec,validate} from './validators.mjs'
 export const active="status IN ('PENDING','SUBMITTING','RUNNING','UNKNOWN')"
 export const pending=id=>all('SELECT * FROM generation_jobs WHERE project=? AND '+active,id)
@@ -28,7 +29,7 @@ export function detail(id){
   const s=p.shots.find(s=>s.id===j.scene)
   if(s)s.job=j.id
  }
- p.missing=all('SELECT path FROM assets WHERE project=?',id).map(a=>a.path).filter(f=>!exists(f))
+ p.missing=all('SELECT path FROM assets WHERE project=?',id).map(a=>a.path).filter(f=>f.includes('/references/')?!fs.existsSync(local(f)):!exists(f))
  return p
 }
 export function asset(id,file){

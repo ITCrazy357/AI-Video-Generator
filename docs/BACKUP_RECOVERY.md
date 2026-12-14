@@ -48,3 +48,7 @@ Backup lưu cấu hình văn bản, lịch sử, nguồn đầu ra và chi phí,
 ## Phase 03.1 • AI văn bản
 
 Backup không chứa khóa và cookie phiên. Sau khi khôi phục sang ID mới hoặc khởi động lại, kiểm tra kết nối rồi xác nhận lại nếu muốn chạy Live. Nếu có lượt UNKNOWN, đối soát Activity trước khi thử tiếp. Không tự gửi lại.
+
+## Phase 04
+
+Chụp trạng thái ghi thêm library_seq. Sao lưu cả video cũng ghi lịch sử thư viện, toàn bộ ảnh hiện tại và cũ dưới tên ref-N cùng metadata và SHA-256 trong manifest. Phục hồi kiểm tra trước khi ghi. Snapshot nhẹ vẫn cần ảnh gốc. Bản cũ không có library được đọc như thư viện trống. Backup SQLite riêng không chứa file ảnh. Nhân bản dự án có thư viện phát lại lịch sử kịch bản để giữ số bản nguồn và sao chép tệp vào thư mục độc lập. ID hồ sơ và ảnh định danh theo cặp dự án và UUID.

@@ -339,4 +339,5 @@ async function boot(){
 }
 boot().catch(e=>{$('warning').textContent='Không mở được dự án. '+e.message})
 
+$('library').onclick=()=>run(()=>location.assign('/library.html?id='+p.id))
 $('writer').onclick=()=>run(()=>location.assign('/studio.html?id='+p.id))

@@ -16,9 +16,9 @@ Nếu dùng Codex, có thể mở PowerShell trong thư mục này, chạy codex
 
 Dự án Thung lũng thức giấc gồm 3 cảnh hoạt hình vẽ bằng mã, mỗi cảnh 4 giây. Nhấn Ghép MP4 rồi tải bản hoàn chỉnh. Nhấn Tải phụ đề SRT để có phụ đề rời. Dự án mẫu không chứng minh chất lượng đầu ra của Veo. Tạo dự án mới để làm nội dung khác. Muốn tự viết kịch bản, chọn Tự soạn từng cảnh, mở Chỉnh prompt và điền mô tả cho từng cảnh. Bản này không có mô hình chạy trên máy để dựng video mới miễn phí.
 
-3. AI văn bản trong Xưởng biên kịch
+3. Thư viện tài sản và Xưởng biên kịch
 
-Mặc định là Mock. Xem docs/OPENROUTER_SETUP.md trước khi nhập khóa trong Cấu hình → Kết nối AI văn bản. Chỉ xác nhận tạo nội dung khi chấp nhận chi phí và được phép gửi dữ liệu cho nhà cung cấp. Xem docs/LIVE_AI_TESTING.md để thử từng bước.
+Chọn Tài sản hoặc mở http://127.0.0.1:4286/library.html. Chọn Dự án mẫu để tạo riêng ví dụ. Từ Phase 04 chạy ngoại tuyến, không cần API key. Xem docs/ASSET_MANAGEMENT.md. Sao lưu cả video để giữ cả tệp ảnh và lịch sử hồ sơ.
 
 4. Sao lưu
 

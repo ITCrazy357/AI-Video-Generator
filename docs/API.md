@@ -82,3 +82,7 @@ GET /health cho biết mặc định của máy chủ. Xem trạng thái từng 
 | mock | Người dùng chủ động chọn lại mô phỏng |
 | generate | Với Live, thêm expectedProvider, expectedModel và confirm=true cho đúng một bước |
 | cancel | token UUID của lượt đang chạy. Hủy không đảm bảo miễn phí |
+
+## Phase 04
+
+POST /library dùng id và op=get để đọc items, history, images, scripts đã duyệt, rev dự án và seq thư viện. Gửi cả rev và seq khi ghi. op=save gửi item với version hiện tại. op=upload thêm file gồm name và data base64 thuần, view và tùy chọn replace là ID ảnh. op=reuse gửi from là dự án nguồn, profile và version nguồn. HTTP 409 khi cũ. GET /reference/{project}/{image} trả ảnh đã kiểm tra hoặc 404. POST /sample với index 0–4 tạo một dự án độc lập. Không dùng header khóa. /health trả schema 3, liveText disabled mặc định.

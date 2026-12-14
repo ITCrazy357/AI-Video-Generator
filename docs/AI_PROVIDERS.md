@@ -16,3 +16,7 @@ Theo [Structured Outputs](https://openrouter.ai/docs/guides/features/structured-
 ## Kiểm chứng
 
 Chỉ kiểm tra ngoại tuyến bằng HTTP giả và hợp đồng JSON. Không xác nhận quyền, giá, độ trễ, chất lượng hoặc hóa đơn tài khoản thật. Xem OPENROUTER_SETUP.md, API_KEY_MANAGEMENT.md, COST_MANAGEMENT.md và LIVE_AI_TESTING.md. Không dùng biến môi trường chứa khóa. KH_TEXT_LIVE=0 dành cho harness cũ để chặn connect. Bật Live luôn cần người dùng xác nhận trong từng phiên.
+
+## Phase 04
+
+Hoàn thiện hệ thống trước khi chọn model thật. Từ Phase 04 đến hết Phase 12 không yêu cầu hoặc tìm API key, không kết nối AI thật, không bật Live, không nạp tiền, không tải model. Xử lý cục bộ những gì có thể. Mỗi tính năng AI mới phải có Mock Provider ghi nhãn rõ và interface trung lập cho cloud và local. Hoãn lựa chọn, benchmark và xác minh nhà cung cấp thật đến Phase 13. Kết nối văn bản bị tắt mặc định. Bộ thử 03.1 chỉ có đường truyền loopback. Xem [provider hình ảnh](IMAGE_PROVIDERS.md).

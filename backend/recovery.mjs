@@ -1,3 +1,4 @@
+import {bundle,restoreLibrary} from './images.mjs'
 import fs from 'node:fs'
 import {DatabaseSync,backup} from 'node:sqlite'
 import {randomUUID as uid} from 'node:crypto'
@@ -24,10 +25,11 @@ export function snapshots(id){
 }
 export function snapshot(b,media){
  const p=current(b,false),id=uid(),dir=folder(p.id,id)
+ const seq=one('SELECT max(seq) n FROM library_versions WHERE project=?',p.id).n||0
  let checksum=null
  if(media){
   mkdir(dir)
-  const files=all('SELECT path FROM assets WHERE project=?',p.id).map(({path},i)=>{
+  const files=all("SELECT path FROM assets WHERE project=? AND path LIKE '%.mp4'", p.id).map(({path},i)=>{
    check(exists(path),'Thiếu video '+path)
    const name=i+'.mp4',sha=digest(path)
    copy(path,dir+'/'+name)
@@ -38,12 +40,12 @@ export function snapshot(b,media){
   const jobs=all('SELECT * FROM generation_jobs WHERE project=?',p.id)
   const attempts=all('SELECT a.* FROM generation_attempts a JOIN generation_jobs j ON j.id=a.job WHERE j.project=?',p.id)
   const textUsage=all('SELECT * FROM usage_logs WHERE project=? AND job IS NULL',p.id)
-  const data=JSON.stringify({schema:1,project:p,files,scripts,jobs,attempts,textUsage})
+  const data=JSON.stringify({schema:1,library:bundle(p.id,seq,dir),project:p,files,scripts,jobs,attempts,textUsage})
   fs.writeFileSync(local(dir+'/manifest.json'),data,{flag:'wx',flush:true})
   checksum=hash(data)
   fs.writeFileSync(local(dir+'/manifest.sha256'),checksum,{flag:'wx'})
  }
- run('INSERT INTO project_snapshots VALUES(?,?,?,?,?)',id,p.id,p.rev,now(),checksum)
+ run('INSERT INTO project_snapshots VALUES(?,?,?,?,?,?)',id,p.id,p.rev,now(),checksum,seq)
  return {id,checksum,dir:media?dir:null}
 }
 export function restore(b){
@@ -56,14 +58,18 @@ export function offline(id,snapshot,checksum){
  check([id,snapshot].every(v=>/^[a-f0-9-]{36}$/.test(v))&&/^[a-f0-9]{64}$/.test(checksum))
  return restoreSnapshot({id},{id:snapshot,checksum})
 }
+export function duplicateLibrary(p){
+ return restoreSnapshot({id:p.id},{rev:p.rev,created:now(),duplicate:true})
+}
 function restoreSnapshot(b,snap){
  const dir=folder(b.id,snap.id)
- let scripts,files,textUsage=[]
+ let library,scripts,files,textUsage=[]
  if(snap.checksum){
   const data=fs.readFileSync(local(dir+'/manifest.json'))
   check(hash(data)===snap.checksum,'Metadata không khớp.')
   const bundle=JSON.parse(data)
   check(bundle.schema===1&&bundle.project.id===b.id&&bundle.scripts.length===(snap.rev??bundle.project.rev))
+  library=bundle.library
   scripts=bundle.scripts;files=bundle.files
   textUsage=bundle.textUsage||[]
   const paths=new Set(files.map(f=>f.path))
@@ -73,6 +79,7 @@ function restoreSnapshot(b,snap){
    check([doc.final,...doc.shots.map(s=>s.file)].every(f=>!f||paths.has(f)),'Thiếu mục media trong bản sao.')
   }
  }else{
+  library=bundle(b.id,snap.library_seq)
   scripts=all('SELECT doc,created FROM scripts WHERE project=? AND rev<=? ORDER BY rev',b.id,snap.rev)
   textUsage=all('SELECT * FROM usage_logs WHERE project=? AND job IS NULL AND rev<=? AND created<=?',b.id,snap.rev,snap.created)
   const paths=new Set()
@@ -87,9 +94,13 @@ function restoreSnapshot(b,snap){
   const source=f.name?dir+'/'+f.name:f.path
   check(fs.existsSync(local(source))&&(!f.sha||digest(source)===f.sha),'Thiếu hoặc hỏng media '+f.path)
  }
- if(b.verify)return {verified:true,count:files.length}
+ const mediaDir=snap.checksum?dir:null
+ if(b.verify){
+  restoreLibrary(library,null,mediaDir)
+  return {verified:true,count:files.length+(library?.files.length||0)}
+ }
  return tx(()=>{
-  const name=JSON.parse(scripts.at(-1).doc).title+' • Phục hồi'
+  const name=JSON.parse(scripts.at(-1).doc).title+(snap.duplicate?' • Bản sao':' • Phục hồi')
   const id=init(name),paths=new Map(),versions=new Map()
   for(const f of files){
    const dst=target(id,f.path.includes('/exports/')?'exports':'videos')
@@ -106,6 +117,7 @@ function restoreSnapshot(b,snap){
    const p=commit(id,doc,{time:row.created})
    p.shots.forEach((s,i)=>versions.set(old[i],s.version))
   }
+  restoreLibrary(library,id,mediaDir)
   for(const r of textUsage){
    run(`INSERT INTO usage_logs(id,project,rev,operation,step,provider,model,status,input_tokens,output_tokens,total_tokens,cost,estimate,elapsed_ms,created,meta)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,uid(),id,r.rev,r.operation,r.step,r.provider,r.model,r.status==='GENERATING'?'UNKNOWN':r.status,
