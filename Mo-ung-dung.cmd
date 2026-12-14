@@ -2,16 +2,16 @@
 setlocal
 cd /d "%~dp0"
 set "runtime=node"
-node -e "process.exit(Number(process.versions.node.split('.')[0]) >= 22 ? 0 : 1)" >nul 2>nul && goto run
+node -e "require('node:sqlite').backup || process.exit(1); process.exit(Number(process.versions.node.split('.')[0]) >= 22 ? 0 : 1)" >nul 2>nul && goto run
 for /d %%D in ("%LOCALAPPDATA%\Author Software\nvm\installs\v*") do (
  if exist "%%~fD\node.exe" (
-  "%%~fD\node.exe" -e "process.exit(Number(process.versions.node.split('.')[0]) >= 22 ? 0 : 1)" >nul 2>nul && (
+  "%%~fD\node.exe" -e "require('node:sqlite').backup || process.exit(1); process.exit(Number(process.versions.node.split('.')[0]) >= 22 ? 0 : 1)" >nul 2>nul && (
    set "runtime=%%~fD\node.exe"
    goto run
   )
  )
 )
-echo Can Node.js 22 tro len. Tai tu https://nodejs.org/
+echo Can Node.js 22.16+ ho tro node:sqlite backup. Tai tu https://nodejs.org/
 pause
 exit /b 1
 :run

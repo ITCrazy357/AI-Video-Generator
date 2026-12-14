@@ -2,7 +2,7 @@ KHUNG HÌNH   /   HƯỚNG DẪN WINDOWS 11
 
 1. Chạy trên máy
 
-Giải nén ZIP vào thư mục bạn có quyền ghi. Cần Node.js 22 trở lên. Nếu đã cài, có thể xem phiên bản bằng node --version trong PowerShell. Nếu chưa có, cài bản LTS từ https://nodejs.org/.
+Giải nén ZIP vào thư mục bạn có quyền ghi. Khuyến nghị Node.js 22.23.2 hoặc bản có node:sqlite và backup. Nếu đã cài, có thể xem phiên bản bằng node --version trong PowerShell. Nếu chưa có, cài bản LTS từ https://nodejs.org/.
 
 Nhấp đúp Mo-ung-dung.cmd. Nếu trình duyệt chưa mở, truy cập http://127.0.0.1:4286 rồi giữ cửa sổ lệnh mở trong khi dùng. Có thể chạy bằng lệnh node app.mjs từ thư mục này. Dừng bằng Ctrl+C. Không cần npm install.
 
@@ -14,9 +14,9 @@ Nếu dùng Codex, có thể mở PowerShell trong thư mục này, chạy codex
 
 2. Thử miễn phí trên máy
 
-Dự án Thung lũng thức giấc gồm 3 cảnh hoạt hình vẽ bằng mã, mỗi cảnh 4 giây. Nhấn Ghép MP4 rồi tải bản hoàn chỉnh. Nhấn Tải phụ đề SRT để có phụ đề rời. Dự án mẫu không chứng minh chất lượng đầu ra của Veo. Tạo dự án mới để làm nội dung khác. Muốn tự viết kịch bản, chọn Tự soạn từng cảnh, mở Chỉnh prompt gửi cho Veo và điền mô tả cho từng cảnh. Bản này không có mô hình chạy trên máy để dựng video mới miễn phí.
+Dự án Thung lũng thức giấc gồm 3 cảnh hoạt hình vẽ bằng mã, mỗi cảnh 4 giây. Nhấn Ghép MP4 rồi tải bản hoàn chỉnh. Nhấn Tải phụ đề SRT để có phụ đề rời. Dự án mẫu không chứng minh chất lượng đầu ra của Veo. Tạo dự án mới để làm nội dung khác. Muốn tự viết kịch bản, chọn Tự soạn từng cảnh, mở Chỉnh prompt và điền mô tả cho từng cảnh. Bản này không có mô hình chạy trên máy để dựng video mới miễn phí.
 
-3. Khi dùng API thật
+3. Tích hợp API cũ (chỉ áp dụng nếu đã bật riêng OpenRouter, mặc định Phase 02 dùng mô phỏng và ẩn chức năng trả phí)
 
 Tạo khóa riêng ở https://openrouter.ai/settings/keys và đặt giới hạn chi tiêu. Kiểm tra số dư, quyền truy cập và giá hiện tại cho cả hai model. Dán khóa vào ô Khóa OpenRouter trên trang cục bộ, không gửi trong chat. Ứng dụng không ghi khóa vào dự án, localStorage hay tệp. Nội dung gửi để viết hoặc dựng phim sẽ đi qua OpenRouter tới nhà cung cấp mô hình. Chỉ sử dụng nội dung được phép chia sẻ.
 
@@ -34,7 +34,7 @@ Duyệt từng clip, dựng lại riêng cảnh chưa đạt rồi ghép MP4. Th
 
 4. Sao lưu
 
-Các dự án nằm trong bộ nhớ của trình duyệt tại đúng địa chỉ trên. Hãy dùng cùng trình duyệt và tránh chế độ riêng tư. Tải JSON để lưu kịch bản, mã tác vụ và đường dẫn clip. Sao lưu thêm thư mục output và demo vì JSON không chứa video. Trên máy khác, sao chép các thư mục này đúng vị trí rồi Mở JSON. Nên lưu bản JSON trước khi sửa lớn. Dự án dùng chung một cấu hình thời lượng, tỷ lệ và âm thanh để ghép các clip cùng định dạng.
+Các dự án lưu trong SQLite. Lần mở đầu tự nhập khung-1 nếu trình duyệt có dữ liệu cũ. Dùng Sao lưu và khôi phục để lưu SQLite và sao lưu cả video. Xem docs/BACKUP_RECOVERY.md. Hãy dùng cùng trình duyệt và tránh chế độ riêng tư. Tải JSON để lưu kịch bản, mã tác vụ và đường dẫn clip. Sao lưu thêm thư mục storage, output và demo vì JSON không chứa video. Trên máy khác, sao chép các thư mục này đúng vị trí rồi Mở JSON. Nên lưu bản JSON trước khi sửa lớn. Dự án dùng chung một cấu hình thời lượng, tỷ lệ và âm thanh để ghép các clip cùng định dạng.
 
 5. Giới hạn
 

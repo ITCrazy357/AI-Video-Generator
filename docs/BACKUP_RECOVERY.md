@@ -1,0 +1,36 @@
+# Sao lưu và phục hồi
+
+## Các lớp bảo vệ
+
+1. Mở ứng dụng bằng đúng trình duyệt và địa chỉ Phase 01. Giao diện đọc khung-1 rồi gửi tới /migrate. Máy chủ sao lưu chuỗi gốc vào data/legacy/SHA256.json, xác minh hash, kiểm tra toàn bộ lô, nhập và đọc đối chiếu từng dự án trước COMMIT. Nếu lỗi sẽ rollback phần SQL. Không xóa khóa cũ. Dữ liệu nghi chứa khóa bị từ chối trước khi ghi. Dữ liệu JSON hỏng có thể sửa trên bản sao, giữ nguyên bản ban đầu. Dùng Mở JSON cho từng dự án đơn.
+2. Khi sửa, chờ Đã lưu trước khi đóng. Nếu gặp xung đột hãy chọn Giữ thành bản sao, so sánh rồi hợp nhất thủ công. Tải lại bản đã lưu sẽ bỏ nháp của tab sau xác nhận.
+3. Mục Lịch sử phiên bản và tác vụ cho phép xem rồi chọn phiên bản. Video cũ được giữ. Với job RUNNING, chọn Kiểm tra tác vụ. UNKNOWN cần xác nhận với nhà cung cấp trước khi nhập mã hoặc xác nhận chưa gửi. Không chuyển job giữa mock và OpenRouter.
+4. Trong Sao lưu và khôi phục, Chụp trạng thái chỉ ghi mốc revision, cần database và tệp gốc. Sao lưu cả video ghi manifest.json, manifest.sha256 và các MP4 của mọi phiên bản vào storage/PROJECT/backups/SNAPSHOT. Kiểm tra đối chiếu hash trước khi phục hồi bản đầy đủ. Với snapshot nhẹ chỉ kiểm tra sự hiện diện tệp. Phục hồi luôn tạo dự án và ID mới, sao chép media, phát lại lịch sử. Job và attempt gốc được đóng gói để đối chiếu, không tạo lại hàng đợi hoặc tính lại chi phí trong bản mới.
+5. Sao lưu SQLite dùng backup của node:sqlite rồi kiểm tra integrity_check và foreign_key_check, ghi data/backups/UUID.sqlite và .sha256. Bản này chứa trạng thái công việc của toàn bộ thư viện. Sao lưu riêng demo/, output/ và storage/ để có đủ media. Không chép riêng khung.sqlite đang mở vì WAL có thể còn thay đổi chưa hợp nhất.
+
+Giữ bản sao và checksum ở thiết bị khác. Bản sao trong cùng ổ đĩa không chống mất ổ. SHA-256 giúp phát hiện hỏng dữ liệu, không chứng minh nguồn gốc. Chỉ phục hồi bản tin cậy. Dữ liệu cục bộ chưa mã hóa.
+
+## Mất database
+
+Dừng ứng dụng. Giữ nguyên thư mục cũ. Tạo thư mục phục hồi trống, đặt KH_HOME trỏ tới đó và chép demo/, output/, storage/ từ bản sao theo đúng cấu trúc. Lệnh mẫu dưới đây chạy từ thư mục mã nguồn, trong cùng cửa sổ PowerShell. Thay đường dẫn tệp sao lưu bằng đường dẫn thật.
+
+~~~powershell
+$node = "$env:LOCALAPPDATA\Author Software\nvm\installs\v22.23.2\node.exe"
+$env:KH_HOME = 'F:\AI\KhungHinh-Recovered'
+$source = 'F:\BanSao\UUID.sqlite'
+if ((Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash -ne (Get-Content -Raw "$source.sha256").Trim()) { throw 'Sai SHA-256' }
+$dir = Join-Path $env:KH_HOME 'data'
+if (Test-Path $dir) { throw 'Hãy dùng thư mục dữ liệu trống' }
+New-Item -ItemType Directory -Path $dir | Out-Null
+Copy-Item -LiteralPath $source -Destination (Join-Path $dir 'khung.sqlite')
+& $node app.mjs
+~~~
+
+Nếu chỉ còn bản sao một dự án, dùng thư mục phục hồi trống khác và chép nguyên storage/PROJECT/backups/SNAPSHOT vào đúng vị trí dưới KH_HOME. Khi ứng dụng đã dừng, chạy lệnh sau với UUID và SHA-256 manifest đã giữ riêng. Công cụ tạo SQLite nếu thiếu. Không cần database cũ.
+
+~~~powershell
+& $node backend/restore-offline.mjs PROJECT SNAPSHOT SHA256
+& $node app.mjs
+~~~
+
+Kiểm tra danh sách, video và lịch sử trước khi tiếp tục. Khi dùng KH_HOME khác, luôn khởi động với cùng biến môi trường. Nếu thấy cảnh báo thiếu media, kiểm tra đường dẫn trong /get, khôi phục từ backup hoặc dùng bản sao đầy đủ. Không tự động dựng lại.

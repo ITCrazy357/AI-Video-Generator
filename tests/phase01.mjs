@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import {execFileSync} from 'node:child_process'
 const {chromium}=createRequire(import.meta.url)(process.env.PW || 'playwright-core')
 const browser=await chromium.launch({channel:'chrome'})
-const url='http://127.0.0.1:4286'
+import {url,home,stop} from './harness.mjs'
 try {
  const page=await browser.newPage({viewport:{width:1366,height:850}})
  page.setDefaultTimeout(6000)
@@ -12,7 +12,7 @@ try {
  page.on('pageerror',e=>errors.push(e.message))
  await page.route('**/*',route=>{
   const r=route.request()
-  if(new URL(r.url()).origin!==url || (r.method()!=='GET' && r.url()!==url+'/join')){
+  if(new URL(r.url()).origin!==url || (r.method()!=='GET' && !['/create','/list','/get','/save','/join'].includes(new URL(r.url()).pathname))){
    requests.push(r.url());return route.abort()
   }
   return route.continue()
@@ -21,7 +21,7 @@ try {
  await page.waitForSelector('#cards video')
  assert(await page.isHidden('#stop'))
  await page.waitForFunction(()=>[...document.querySelectorAll('video')].every(v=>v.duration===4))
- const out='output/phase01'
+ const out=home+'/phase01'
  fs.mkdirSync(out,{recursive:true})
  const download=async id=>{
   const [d]=await Promise.all([page.waitForEvent('download'),page.click(id)])
@@ -45,7 +45,7 @@ try {
  await page.waitForFunction(()=>document.querySelector('#player video').duration===12)
  const file=(await page.getAttribute('#player video','src')).slice(1)
  console.log(file)
- const frames=path=>execFileSync('./ffmpeg.exe',['-v','error','-i',path,'-an','-f','framemd5','-'],{encoding:'utf8'}).split('\n').filter(l=>/^0,/.test(l)).map(l=>l.split(',').pop())
+ const frames=path=>execFileSync('./ffmpeg.exe',['-v','error','-i',home+'/'+path,'-an','-f','framemd5','-'],{encoding:'utf8'}).split('\n').filter(l=>/^0,/.test(l)).map(l=>l.split(',').pop())
  const actual=frames(file)
  assert.equal(actual.length,288)
  assert.deepEqual(actual,demo.shots.flatMap(s=>frames(s.file)))
@@ -55,14 +55,17 @@ try {
  await page.fill('#idea','Mưa đầu mùa')
  await page.click('#manual')
  await page.locator('.scene textarea').first().fill('Giọt nước')
+ await page.waitForFunction(()=>document.querySelector('#saveState').textContent==='Đã lưu')
  await page.reload()
  await page.waitForSelector('.scene')
  assert.equal(await page.inputValue('#idea'),'Mưa đầu mùa')
  assert.equal(await page.locator('.scene textarea').first().inputValue(),'Giọt nước')
  page.once('dialog',d=>d.accept())
  await page.selectOption('#secs','6')
+ await page.waitForFunction(()=>document.querySelector('#projects').length===3)
  assert.equal(await page.locator('#projects option').count(),3)
  await page.selectOption('#projects','1')
+ await page.waitForFunction(()=>document.querySelector('#secs').value==='4')
  assert.equal(await page.inputValue('#secs'),'4')
  await page.setInputFiles('#import',out+'/kich-ban.json')
  await page.waitForFunction(()=>document.querySelector('#projects').value==='3')
@@ -74,4 +77,4 @@ try {
  assert.equal(await page.locator('#projects option').count(),4)
  assert.deepEqual(requests,[])
  console.log('Projects, persistence, import and offline checks OK')
-}finally{await browser.close()}
+}finally{await browser.close();await stop()}

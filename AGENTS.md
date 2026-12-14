@@ -9,3 +9,9 @@
 - Giữ máy chủ trên loopback, kiểm tra nguồn yêu cầu và giới hạn đường dẫn media. Dùng đối số tách biệt khi gọi FFmpeg.
 - Kiểm tra cú pháp và chạy lại luồng liên quan sau khi sửa. Xem cách chạy trong PROGRESS.md. Ghi rõ dữ liệu đầu vào, kết quả, lỗi còn lại và giới hạn kiểm chứng. Không dùng demo để kết luận về chất lượng AI.
 - Cập nhật PROGRESS.md sau mỗi đợt làm việc, cập nhật bối cảnh và lộ trình nếu thay đổi. Không đưa binary công cụ, dữ liệu riêng hay phim thử vào Git.
+
+## Phase 02
+- Đọc docs/ARCHITECTURE.md, docs/DATABASE.md, docs/API.md và docs/BACKUP_RECOVERY.md khi thay đổi lưu trữ hoặc API.
+- Chạy tests/phase01.mjs và tests/phase02.mjs bằng Node có node:sqlite và backup. Hai bộ tự tạo KH_HOME và port tạm. Không trỏ kiểm thử vào data hoặc storage của người dùng.
+- Giữ KH_PROVIDER mặc định mock. Không dùng khóa thật. Giữ token chống gửi trùng, trạng thái UNKNOWN và điều kiện rev khi thay đổi dự án.
+- Thêm migration tuần tự và kiểm tra mở lại database. Không sửa dữ liệu Phase 01, không xóa media cũ khi thay phiên bản.

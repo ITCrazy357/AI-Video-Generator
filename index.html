@@ -5,8 +5,34 @@
 [hidden]{display:none!important}
 header select{width:230px}
 @media(max-width:600px){header select{flex:1;min-width:150px}header input{width:100%}}
+.library{max-width:1440px;margin:auto;padding:12px 4vw;background:#151619}
+.library input,.library select{width:auto;max-width:100%}
+.library details{margin-top:10px}
+.library summary{color:#ffca82;font-weight:600}
+.library .row{margin-top:8px}
+#saveState{margin-left:auto;color:#ffca82}
+#preview{white-space:pre-wrap;overflow-wrap:anywhere;max-height:350px;overflow:auto}
+#preview video{max-height:220px;width:auto;max-width:100%}
+#jobList,#warning{overflow-wrap:anywhere;white-space:pre-line;color:#ffca82}
+@media(max-width:600px){.library .row>*{flex:auto;min-width:0}#saveState{width:100%}}
 </style>
 <header><b><svg width="34" height="34" viewBox="0 0 34 34" fill="none"><rect x="1" y="4" width="32" height="26" rx="7" stroke="currentColor" stroke-width="2"/><path d="M13 10L24 17L13 24Z" fill="currentColor"/><path d="M6 8V26M28 8V26" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/></svg> Khung Hình</b><select id="projects" aria-label="Dự án"></select><button id="create">＋ Dự án mới</button><input id="key" type="password" autocomplete="off" placeholder="Khóa OpenRouter" aria-label="Khóa OpenRouter"></header>
+<div class="library">
+<div class="row">
+<input type="search" id="search" placeholder="Tìm dự án" aria-label="Tìm dự án">
+<select id="filter" aria-label="Trạng thái dự án"><option value="ACTIVE">Đang làm</option><option value="ARCHIVED">Đã lưu trữ</option><option value="DELETED">Thùng rác</option></select>
+<button id="rename">Đổi tên</button><button id="duplicate">Nhân bản</button><button id="archive">Lưu trữ</button><button id="trash">Vào thùng rác</button><button id="undo" hidden>Phục hồi</button>
+<small role="status" id="saveState">Đang mở…</small></div>
+<div id="warning" role="alert"></div>
+<div class="row" id="retryBar" hidden><button id="retry">Lưu lại</button><button id="fork">Giữ thành bản sao</button><button id="reload">Tải lại bản đã lưu</button></div>
+<details id="history"><summary>Lịch sử phiên bản và tác vụ</summary>
+<div class="row"><select id="versions" aria-label="Chọn phiên bản"></select><button id="apply">Dùng phiên bản này</button></div>
+<div id="preview"></div><p id="jobList"></p></details>
+<details id="recovery"><summary>Sao lưu và khôi phục</summary>
+<div class="row"><button id="snapshot">Chụp trạng thái</button><button id="bundle">Sao lưu cả video</button><button id="database">Sao lưu SQLite</button></div>
+<div class="row"><select id="copies" aria-label="Bản sao"></select><button id="verify">Kiểm tra</button><button id="recover">Phục hồi thành dự án mới</button></div>
+<small id="result"></small></details>
+</div>
 <main><aside><fieldset id="brief"><span class="tag">01 &nbsp; / &nbsp; Ý TƯỞNG</span><h2>Bạn muốn làm phim gì?</h2>
 <label>Ý tưởng hoặc kịch bản<textarea id="idea" rows="5" placeholder="Nhập chủ đề, dán kịch bản hoặc để trống để AI gợi ý…"></textarea></label>
 <button id="suggest" class="wide">✧ &nbsp; Gợi ý 3 ý tưởng</button><div id="ideas"></div>
@@ -17,10 +43,10 @@ header select{width:230px}
 <button id="write" class="wide primary">Viết kịch bản và chia cảnh</button>
 <button id="manual" class="wide">Tự soạn từng cảnh</button>
 </fieldset>
-<div class="panel"><h2>Thiết lập</h2><p>GPT-4o mini viết kịch bản. Veo 3.1 Lite dựng video 720p. Các yêu cầu AI sử dụng một khóa OpenRouter và có thể tính phí.</p>
-<a class="small" target="_blank" rel="noreferrer" href="https://openrouter.ai/settings/keys">Tạo khóa và đặt hạn mức ↗</a><p id="ff"></p>
+<div class="panel"><h2>Thiết lập</h2><p id="provider">GPT-4o mini viết kịch bản. Veo 3.1 Lite dựng video 720p. Các yêu cầu AI sử dụng một khóa OpenRouter và có thể tính phí.</p>
+<a id="keyLink" class="small" target="_blank" rel="noreferrer" href="https://openrouter.ai/settings/keys">Tạo khóa và đặt hạn mức ↗</a><p id="ff"></p>
 <div class="row"><button id="backup">Lưu JSON</button><button id="restore">Mở JSON</button></div><input type="file" id="import" accept=".json" hidden style="display:none">
-<p>Trình duyệt lưu kịch bản trên máy. Hãy tải JSON để sao lưu. Video nằm trong thư mục output.</p></div>
+<p>SQLite lưu dự án trên máy. JSON chỉ chứa dữ liệu và đường dẫn. Dùng Sao lưu cả video để giữ media.</p></div>
 </aside>
 <section><span class="tag">02 &nbsp; / &nbsp; PHÂN CẢNH</span><div class="bar"><h1 id="title"></h1><span class="pill" id="progress"></span></div>
 <div id="status"></div><div id="player"></div>

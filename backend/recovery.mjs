@@ -1,0 +1,109 @@
+import fs from 'node:fs'
+import {DatabaseSync,backup} from 'node:sqlite'
+import {randomUUID as uid} from 'node:crypto'
+import {db,one,all,run,tx,now} from './database.mjs'
+import {local,hash,mkdir,copy,digest,target,exists,clip} from './storage.mjs'
+import {check} from './errors.mjs'
+import {current,init,commit,detail} from './repository.mjs'
+import {validate} from './validators.mjs'
+export async function databaseBackup(){
+ mkdir('data/backups')
+ const file='data/backups/'+uid()+'.sqlite'
+ await backup(db,local(file))
+ const snapshot=new DatabaseSync(local(file),{readOnly:true})
+ try{
+  check(snapshot.prepare('PRAGMA integrity_check').get().integrity_check==='ok'&&!snapshot.prepare('PRAGMA foreign_key_check').get(),'Database sao lưu bị lỗi.')
+ }finally{snapshot.close()}
+ const sha=digest(file)
+ fs.writeFileSync(local(file+'.sha256'),sha,{flag:'wx'})
+ return {file,sha}
+}
+const folder=(project,id)=>'storage/'+project+'/backups/'+id
+export function snapshots(id){
+ return all('SELECT * FROM project_snapshots WHERE project=? ORDER BY rowid DESC',id)
+}
+export function snapshot(b,media){
+ const p=current(b,false),id=uid(),dir=folder(p.id,id)
+ let checksum=null
+ if(media){
+  mkdir(dir)
+  const files=all('SELECT path FROM assets WHERE project=?',p.id).map(({path},i)=>{
+   check(exists(path),'Thiếu video '+path)
+   const name=i+'.mp4',sha=digest(path)
+   copy(path,dir+'/'+name)
+   check(sha===digest(dir+'/'+name),'Bản sao media không khớp.')
+   return {path,name,sha}
+  })
+  const scripts=all('SELECT rev,created,doc FROM scripts WHERE project=? ORDER BY rev',p.id)
+  const jobs=all('SELECT * FROM generation_jobs WHERE project=?',p.id)
+  const attempts=all('SELECT a.* FROM generation_attempts a JOIN generation_jobs j ON j.id=a.job WHERE j.project=?',p.id)
+  const data=JSON.stringify({schema:1,project:p,files,scripts,jobs,attempts})
+  fs.writeFileSync(local(dir+'/manifest.json'),data,{flag:'wx',flush:true})
+  checksum=hash(data)
+  fs.writeFileSync(local(dir+'/manifest.sha256'),checksum,{flag:'wx'})
+ }
+ run('INSERT INTO project_snapshots VALUES(?,?,?,?,?)',id,p.id,p.rev,now(),checksum)
+ return {id,checksum,dir:media?dir:null}
+}
+export function restore(b){
+ const snap=one('SELECT * FROM project_snapshots WHERE project=? AND id=?',b.id,b.snapshot)
+ check(snap,'Không có bản sao.')
+ return restoreSnapshot(b,snap)
+}
+// Offline only. The operator supplies a SHA-256 retained outside the database.
+export function offline(id,snapshot,checksum){
+ check([id,snapshot].every(v=>/^[a-f0-9-]{36}$/.test(v))&&/^[a-f0-9]{64}$/.test(checksum))
+ return restoreSnapshot({id},{id:snapshot,checksum})
+}
+function restoreSnapshot(b,snap){
+ const dir=folder(b.id,snap.id)
+ let scripts,files
+ if(snap.checksum){
+  const data=fs.readFileSync(local(dir+'/manifest.json'))
+  check(hash(data)===snap.checksum,'Metadata không khớp.')
+  const bundle=JSON.parse(data)
+  check(bundle.schema===1&&bundle.project.id===b.id&&bundle.scripts.length===(snap.rev??bundle.project.rev))
+  scripts=bundle.scripts;files=bundle.files
+  const paths=new Set(files.map(f=>f.path))
+  check(files.every((f,i)=>f.name===i+'.mp4'&&/^[a-f0-9]{64}$/.test(f.sha)))
+  for(const row of scripts){
+   const doc=validate(JSON.parse(row.doc))
+   check([doc.final,...doc.shots.map(s=>s.file)].every(f=>!f||paths.has(f)),'Thiếu mục media trong bản sao.')
+  }
+ }else{
+  scripts=all('SELECT doc,created FROM scripts WHERE project=? AND rev<=? ORDER BY rev',b.id,snap.rev)
+  const paths=new Set()
+  for(const {doc} of scripts){
+   const p=JSON.parse(doc)
+   for(const f of [p.final,...p.shots.map(s=>s.file)])if(f)paths.add(f)
+  }
+  files=[...paths].map(path=>({path}))
+ }
+ for(const f of files){
+  check(clip.test(f.path))
+  const source=f.name?dir+'/'+f.name:f.path
+  check(fs.existsSync(local(source))&&(!f.sha||digest(source)===f.sha),'Thiếu hoặc hỏng media '+f.path)
+ }
+ if(b.verify)return {verified:true,count:files.length}
+ return tx(()=>{
+  const name=JSON.parse(scripts.at(-1).doc).title+' • Phục hồi'
+  const id=init(name),paths=new Map(),versions=new Map()
+  for(const f of files){
+   const dst=target(id,f.path.includes('/exports/')?'exports':'videos')
+   copy(f.name?dir+'/'+f.name:f.path,dst)
+   if(f.sha)check(digest(dst)===f.sha,'Sao chép lỗi.')
+   paths.set(f.path,dst)
+  }
+  for(const row of scripts){
+   const doc=JSON.parse(row.doc)
+   validate(doc)
+   doc.final=paths.get(doc.final)
+   const old=doc.shots.map(s=>s.version)
+   for(const s of doc.shots){s.file=paths.get(s.file);s.version=versions.get(s.version)}
+   const p=commit(id,doc,{time:row.created})
+   p.shots.forEach((s,i)=>versions.set(old[i],s.version))
+  }
+  commit(id,{...detail(id),title:name})
+  return detail(id)
+ })
+}

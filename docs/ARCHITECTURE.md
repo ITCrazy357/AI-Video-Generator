@@ -1,0 +1,34 @@
+# Kiến trúc Phase 02
+
+Một tiến trình Node.js trên loopback phục vụ một người dùng Windows, nhiều tab. Dùng Node đã kiểm tra 22.23.2, SQLite 3.51.3 tích hợp. Launcher kiểm tra khả năng nạp node:sqlite và backup. Không cần npm cho ứng dụng. Node hiện in cảnh báo thử nghiệm cho module này.
+
+| Tệp | Trách nhiệm |
+| --- | --- |
+| index.html, ui.js | Hiển thị, chuyển dự án, kiểm tra bản cũ, debounce, bản nháp từng tab, điều phối thao tác và xuất JSON/SRT |
+| app.mjs | HTTP, kiểm tra Host và Origin, giới hạn body, GET theo danh sách cho phép và hỗ trợ Range |
+| backend/config.mjs, errors.mjs | Đường dẫn, port, provider, FFmpeg và lỗi công khai |
+| controllers.mjs | Bảng định tuyến POST, chọn thao tác và chuyển dữ liệu |
+| validators.mjs, services.mjs | Chuẩn hóa dữ liệu được phép, vòng đời dự án và ghép phim |
+| database.mjs, migrations/ | SQLite, transaction đồng bộ và phiên bản schema |
+| repository.mjs | Đọc ghi phiên bản, liên kết cảnh, asset, chi tiết dự án |
+| migration.mjs | Chuyển dữ liệu trình duyệt có sao lưu, đối chiếu và chống nhập lặp |
+| jobs.mjs, providers.mjs, openrouter.mjs | Nhật ký gửi và polling, khôi phục khi khởi động, bộ mô phỏng và bộ chuyển tiếp cũ |
+| storage.mjs, recovery.mjs, restore-offline.mjs | Đường dẫn, kiểm tra tệp, sao chép, FFmpeg, backup và phục hồi |
+
+## Bất biến dữ liệu
+
+SQLite là nguồn dữ liệu chính. Mỗi lần lưu bắt đầu BEGIN IMMEDIATE, đọc lại rev, ghi tài liệu và phiên bản cảnh cần thiết rồi cập nhật projects trong cùng transaction. Mỗi dự án chỉ có một bản hiện hành. Chọn bản cũ tạo revision mới. Đổi cấu hình sau khi có cảnh tạo dự án khác. Cảnh được định danh theo project và vị trí cố định trong Phase 02, chưa có kéo thả sắp xếp.
+
+Trình duyệt debounce 450 ms, tuần tự hóa request, đẩy thay đổi trước khi chuyển dự án. Xung đột trả 409, giữ bản nháp cho phép sao chép hoặc bỏ sau xác nhận. sessionStorage giữ bản nháp theo tab để tải lại, localStorage giữ ID mở gần nhất và nguyên dữ liệu khung-1. Nếu đóng hẳn trình duyệt khi chưa lưu, ổ đĩa đầy hoặc trình duyệt chặn lưu trữ, phần chưa được SQLite xác nhận có thể mất.
+
+## Tác vụ
+
+Gửi có token UUID. Ghi SUBMITTING và attempt SUBMIT trước I/O. Khi nhận mã chuyển RUNNING. Poll chỉ dùng external đã có. Mỗi lần kiểm tra được ghi riêng. Hoàn thành ghi phiên bản có video, model, request, thời gian, chi phí nếu biết và liên kết asset trong một transaction. Tác vụ không rõ kết quả gửi chuyển UNKNOWN. Khởi động lại không phát sinh request AI. Người dùng cần đối soát trước khi gắn mã ngoài hoặc xác nhận chưa gửi. Dựng lại cần thao tác mới và token mới. Không tự retry generation. PENDING được schema dự phòng, luồng trực tiếp bắt đầu ở SUBMITTING.
+
+Mặc định dùng mock, sao chép demo ngang 4 giây và báo chi phí 0. Không đánh giá chất lượng hình, âm thanh, tỷ lệ hoặc thời lượng theo prompt. Bộ OpenRouter Phase 01 vẫn nằm sau lựa chọn KH_PROVIDER=openrouter, chưa kiểm thử với dịch vụ thật. Khóa chỉ qua header cho các thao tác AI. Không ghi header vào DB hay log. Tránh dán bí mật vào trường nội dung.
+
+## Phạm vi
+
+Mỗi thư mục dữ liệu chỉ chạy một tiến trình. KH_HOME đổi thư mục dữ liệu, KH_PORT đổi cổng, KHUNG_HINH_NO_BROWSER=1 ngăn mở Explorer. Khi đổi KH_HOME cần cung cấp demo/ và output/ cũ nếu dùng đường dẫn tương ứng. Giao diện không có xác thực đa người dùng. Mọi tab trên cùng máy dùng chung thư viện SQLite. Không công khai cổng.
+
+Các tệp đầu ra mới có tên UUID. Giao dịch SQL không rollback filesystem. Sự cố có thể để lại tệp hoặc thư mục không được tham chiếu. Không tự dọn. Sao chép, tính hash và truy vấn SQLite đồng bộ có thể làm giao diện chờ khi dự án lớn. Để đổi DB cần thay lớp truy vấn SQL ở repository, jobs, recovery, migration và driver. Thêm provider qua providers.mjs và kiểm tra mapping trạng thái, model, metadata trước khi kích hoạt.

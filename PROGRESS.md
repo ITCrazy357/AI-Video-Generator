@@ -1,3 +1,62 @@
+# Phase 02 hoàn thành ngày 14/12/2026
+
+Đã khởi động lại bằng Mo-ung-dung.cmd. GET http://127.0.0.1:4286/health trả HTTP 200, hasFF=true, provider=mock, schema=1. Đã kiểm tra Node.js 22.23.2 và SQLite 3.51.3. Ứng dụng chạy trên thư mục chính. Mọi kiểm thử ghi dữ liệu trong KH_HOME tạm và Chrome tách riêng. Chưa đọc localStorage thật của người dùng. Migration chạy khi mở đúng hồ sơ trình duyệt trên địa chỉ cũ.
+
+## Chạy lại kiểm thử hiện tại
+
+Từ thư mục dự án, dùng PowerShell. Không cần dừng máy chủ chính. Bộ thử tự chọn cổng, sao chép demo vào thư mục tạm và không ghi output Phase 01.
+
+~~~powershell
+$node = "$env:LOCALAPPDATA\Author Software\nvm\installs\v22.23.2\node.exe"
+$env:PW = Get-Content "$env:LOCALAPPDATA\ms-playwright\.links\*" | Where-Object { Test-Path $_ } | Select-Object -First 1
+& $node tests/phase01.mjs
+& $node tests/phase02.mjs
+~~~
+
+Cần Chrome và playwright-core (PW trỏ thư mục gói). Kiểm tra cú pháp app.mjs, ui.js, backend và tests đạt. Hai bộ thoát mã 0. Phase 01 điều chỉnh danh sách route nội bộ, đường dẫn tạm và chờ thao tác bất đồng bộ. Các bước giao diện desktop/mobile, JSON, SRT 3 câu, FFmpeg 12 giây 288 frame đúng thứ tự, tạo và chuyển dự án, lưu qua reload, nhập lại và từ chối JSON lỗi đều đạt. Ba phim cũ vẫn có SHA-256 như trước.
+
+## Kết quả Phase 02
+
+| # | Nội dung | Kết quả |
+| --- | --- | --- |
+| 1 | Migration v1, integrity_check và khóa ngoại | Đạt |
+| 2 | Tạo, chi tiết, liệt kê, tìm Unicode, sửa, đổi tên, từ chối rev cũ | Đạt |
+| 3 | Nhân bản và ID cảnh độc lập | Đạt |
+| 4 | Lưu trữ, chặn sửa và phục hồi | Đạt |
+| 5 | Xóa mềm, chặn sửa và phục hồi | Đạt |
+| 6 | Validate và rollback khi ép lỗi ghi dự án thứ hai | Đạt |
+| 7 | Sao lưu dữ liệu cũ, nhập lặp, giữ job ngoài và tách provider | Đạt |
+| 8 | Gửi mock, chống trùng và polling lần đầu | Đạt |
+| 9 | Dừng tiến trình, mở lại, hoàn tất job, một lần submit, chi phí 0 | Đạt |
+| 10 | Chọn phiên bản cảnh, phục hồi kịch bản, giữ media, từ chối phiên bản khác dự án | Đạt |
+| 11 | Mô phỏng SUBMITTING bị gián đoạn, UNKNOWN, đối soát rồi poll | Đạt |
+| 12 | Snapshot sang dự án độc lập | Đạt |
+| 13 | Phát hiện thiếu media và phục hồi đủ lịch sử từ backup | Đạt |
+| 14 | Phục hồi ngoại tuyến vào thư mục mới chỉ từ gói media, không cần DB gốc | Đạt |
+| 15 | Từ chối video và manifest đã bị sửa | Đạt |
+| 16 | Sao lưu SQLite, đọc lại, đối chiếu số dự án và tính toàn vẹn | Đạt |
+| 17 | Giới hạn đường dẫn, chặn chuỗi dạng khóa, kiểm tra FK sau restore | Đạt |
+| 18 | Hai tab nhập bản cũ một lần và giữ nguyên khung-1 | Đạt |
+| 19 | Autosave ý tưởng, nội dung cảnh và reload | Đạt |
+| 20 | Xung đột hai tab, giữ nháp thành bản sao | Đạt |
+| 21 | Chrome dựng mock, mở lịch sử, backup và phục hồi | Đạt |
+| 22 | Reload trong khoảng debounce | Đạt |
+| 23 | Sửa prompt, tự lưu và reload | Đạt |
+| 24 | Lưu trữ, phục hồi, tìm kiếm trên giao diện | Đạt |
+| 25 | Thay đổi khi request trước bị trì hoãn giữ nội dung mới nhất | Đạt |
+| 26 | localStorage hỏng vẫn giữ nguyên, hiển thị cảnh báo | Đạt |
+
+## Thay đổi, giới hạn và việc tiếp theo
+
+- Khắc phục nguy cơ ghi đè giữa các tab bằng rev, lưu tuần tự và bản sao nháp. Giữ liên kết trường nhập sau autosave. Bảo vệ phiên bản đang dựng, không tự phát lại lệnh khi mất phản hồi. Bổ sung phục hồi ngoại tuyến để không phụ thuộc bảng snapshot gốc.
+- Tác vụ mock sao chép clip demo, không gọi OpenRouter. Chưa kiểm chứng AI thật, chất lượng, chi phí thực hoặc dịch vụ từ xa. Chưa thử mất điện phần cứng. node:sqlite vẫn có cảnh báo thử nghiệm.
+- Lịch sử ghi toàn bộ tài liệu, sao chép media đồng bộ có thể tốn dung lượng và làm chậm giao diện. Không có tự sao lưu định kỳ. Bản nháp chưa xác nhận có thể mất khi đóng hẳn trình duyệt. Snapshot nhẹ phụ thuộc media gốc. Xem docs/BACKUP_RECOVERY.md.
+- Không còn công việc Phase 02 đang chạy ngoài máy chủ. Phase 03 chưa triển khai. Đề xuất kiểm thử hợp đồng JSON kịch bản ngoại tuyến và thêm bước duyệt trước chia cảnh.
+
+---
+
+# Tiến độ ngày 14/12/2026
+
 ## Phase 01 đã hoàn thành
 
 Đã đọc toàn bộ mã ban đầu gồm app.mjs, ui.js, index.html, Mo-ung-dung.cmd và hướng dẫn BAT-DAU.txt. Đã giải mã cả ba video mẫu. Thư mục chưa phải kho Git.

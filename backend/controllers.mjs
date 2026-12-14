@@ -1,0 +1,23 @@
+import {list,detail,history,read} from './repository.mjs'
+import {change,assemble} from './services.mjs'
+import {migrate} from './migration.mjs'
+import {start,poll,reconcile} from './jobs.mjs'
+import {snapshot,snapshots,restore,databaseBackup} from './recovery.mjs'
+import {invoke} from './providers.mjs'
+import {check} from './errors.mjs'
+import {text} from './validators.mjs'
+export const routes=new Map([
+ ['list',b=>list(text(b.q))],['get',b=>detail(b.id)],
+ ...['create','save','rename','duplicate','archive','delete','restore','select'].map(op=>[op,b=>change(op,b)]),
+ ['history',b=>history(b.id)],['script',b=>read(b.id,b.rev)],
+ ['migrate',b=>migrate(b.raw)],['join',assemble],
+ ['start',start],['poll',poll],['reconcile',reconcile],
+ ['ideas',(b,k)=>invoke('ideas',b,k)],['write',(b,k)=>invoke('write',b,k)],
+ ['snapshots',b=>snapshots(b.id)],['snapshot',b=>snapshot(b,false)],['backup',b=>snapshot(b,true)],
+ ['recover',restore],['database-backup',databaseBackup]
+])
+export function dispatch(path,b,key){
+ check(routes.has(path)&&b&&typeof b==='object','Yêu cầu không hợp lệ.')
+ if(!['list','create','migrate','database-backup','ideas','write'].includes(path))check(typeof b.id==='string')
+ return routes.get(path)(b,key)
+}
