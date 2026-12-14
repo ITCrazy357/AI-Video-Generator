@@ -16,7 +16,7 @@ export const url='http://127.0.0.1:'+port
 let child
 export async function boot(){
  const databaseUrl=testDatabaseUrl()
- child=spawn(process.execPath,['app.mjs'],{windowsHide:true,env:{...process.env,NODE_ENV:'test',HOST:'127.0.0.1',
+ child=spawn(process.execPath,['app.mjs'],{windowsHide:true,env:{...process.env,APP_MODE:'local',NODE_ENV:'test',HOST:'127.0.0.1',
   PORT:String(port),PUBLIC_ORIGIN:url,KH_HOME:home,DATABASE_DRIVER:databaseUrl?'postgres':'sqlite',DATABASE_URL:databaseUrl||'',
   DATABASE_AUTO_MIGRATE:'1',STORAGE_PROVIDER:'local',MEDIA_WORKERS_ENABLED:'1',
   KH_AI_MODE:process.env.KH_TEST_AI_MODE||'mock',KH_PROVIDER:'mock',KH_TEXT_LIVE:'0',KHUNG_HINH_NO_BROWSER:'1'},stdio:['ignore','pipe','inherit']})

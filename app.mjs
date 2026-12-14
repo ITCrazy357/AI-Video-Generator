@@ -3,10 +3,12 @@ import {execFile} from 'node:child_process'
 
 async function start(){
  const {config}=await import('./backend/config.mjs')
- const {handleRequest}=await import('./backend/http/router.mjs')
- const {closeDatabase}=await import('./backend/database.mjs')
+ const {handleRequest}=config.features.demoWorkspace
+  ?await import('./backend/http/demo-router.mjs')
+  :await import('./backend/http/router.mjs')
+ const closeDatabase=config.features.demoWorkspace?()=>{}:(await import('./backend/database.mjs')).closeDatabase
  const stops=[]
- if(config.workers){
+ if(!config.features.demoWorkspace&&config.workers){
   const {recover}=await import('./backend/jobs.mjs')
   const {startScheduler}=await import('./backend/video-queue.mjs')
   const {startQuality}=await import('./backend/quality-queue.mjs')
@@ -14,7 +16,7 @@ async function start(){
   await recover()
   stops.push(startScheduler(),startQuality(),startTimeline())
  }
- const server=http.createServer({requestTimeout:120000,headersTimeout:10000,maxHeaderSize:16384},handleRequest)
+ const server=http.createServer({requestTimeout:config.features.demoWorkspace?10000:120000,headersTimeout:10000,maxHeaderSize:16384},handleRequest)
  try{
   await new Promise((resolve,reject)=>{
    server.once('error',reject)
@@ -39,7 +41,7 @@ async function start(){
  }
  process.once('SIGINT',shutdown)
  process.once('SIGTERM',shutdown)
- console.log('Khung Hinh  |  '+config.origin+'  |  Ctrl+C de dung')
+ console.log('Khung Hinh  |  '+config.appMode+'  |  '+config.origin+'  |  Ctrl+C de dung')
  if(process.platform==='win32'&&config.autoBrowser)execFile('explorer.exe',[config.origin],()=>{})
  return server
 }

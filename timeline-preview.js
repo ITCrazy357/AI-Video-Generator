@@ -3,8 +3,8 @@ import {audioPlan,dbGain,duckValue,envelopeValue,rate,secondsAt,unitsAt} from '.
 import {subtitleTracks} from './subtitle-model.mjs'
 
 export class TimelinePreview {
- constructor(ui,onFrame){
-  Object.assign(this,{ui,onFrame,nodes:new Map(),frame:0,playing:false})
+ constructor(ui,onFrame,{primeVideo=false}={}){
+  Object.assign(this,{ui,onFrame,primeVideo,nodes:new Map(),frame:0,playing:false})
  }
  configure(doc,assets){
   this.doc=doc;this.assets=assets;this.frames=lengthOf(doc)
@@ -17,6 +17,15 @@ export class TimelinePreview {
  get total(){return this.frames||0}
  pauseMedia(){
   for(const {media} of this.nodes.values())media.pause?.()
+ }
+ waitForMedia(){
+  if(!this.primeVideo){this.pauseMedia();return}
+  for(const {media,active} of this.nodes.values()){
+   if(active&&media instanceof HTMLVideoElement&&media.readyState<2&&!media.error){
+    media.muted=true
+    if(media.paused)void media.play().catch(()=>{})
+   }else media.pause?.()
+  }
  }
  pause(){
   this.playing=false;cancelAnimationFrame(this.animation)
@@ -70,7 +79,7 @@ export class TimelinePreview {
    const next=this.baseWall===null?this.frame:Math.min(this.total,this.baseFrame+Math.floor((time-this.baseWall)/1000/secondsAt(this.doc,1)))
    const ready=this.paint(next,this.baseWall===null)
    this.status(!ready)
-   if(!ready){this.pauseMedia();this.baseWall=null;this.position(next)}
+   if(!ready){this.waitForMedia();this.baseWall=null;this.position(next)}
    else{
     if(this.baseWall===null){this.baseWall=time;this.baseFrame=next}
     this.position(next)

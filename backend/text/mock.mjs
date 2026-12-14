@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto'
 import {criteria,factual} from './schema.mjs'
-import {TextError} from './adapters.mjs'
+import {TextError} from './errors.mjs'
 // Deterministic fixtures only. No network, no video or image creation.
 const forms=[
  [/quảng cáo|advert/i,['Nhu cầu','Trở ngại','Trình diễn','Lợi ích','Mời thử']],

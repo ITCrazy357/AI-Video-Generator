@@ -1,0 +1,98 @@
+[
+  {
+    "key": "train",
+    "genre": "Điện ảnh",
+    "title": "Chuyến tàu cuối",
+    "tag": "Phim ngắn điện ảnh",
+    "idea": "Trước chuyến tàu cuối, Lam trao lại cho Minh tấm vé mà cả hai từng giữ làm kỷ niệm.",
+    "characters": [
+      "Lam",
+      "Minh"
+    ],
+    "scenes": [
+      [
+        "Tấm vé",
+        "Sân ga",
+        "Lam siết tấm vé trong tay khi đoàn tàu tiến vào sân ga.",
+        "Lam",
+        "Minh, vé của cậu đây."
+      ],
+      [
+        "Lời chào",
+        "Cửa toa",
+        "Minh nhận vé và quay lại nhìn Lam trước khi bước lên tàu.",
+        "Minh",
+        "Hẹn gặp ở chuyến sau nhé."
+      ],
+      [
+        "Rời ga",
+        "Sân ga",
+        "Lam giơ tay chào khi ánh đèn toa cuối khuất dần.",
+        "Lam",
+        "Đi đường bình an."
+      ]
+    ]
+  },
+  {
+    "key": "product",
+    "genre": "Quảng cáo",
+    "title": "Bình giữ nhiệt",
+    "tag": "Quảng cáo sản phẩm",
+    "idea": "Giới thiệu bình giữ nhiệt qua chất liệu, thao tác mở nắp và khoảnh khắc sử dụng.",
+    "characters": [],
+    "scenes": [
+      [
+        "Chất liệu",
+        "Bàn trưng bày",
+        "Máy quay lướt sát bề mặt thép và dừng ở đường viền của nắp.",
+        "",
+        "Bề mặt thép, thiết kế tối giản."
+      ],
+      [
+        "Nắp bình",
+        "Góc cận sản phẩm",
+        "Chuyển sang góc trên cao khi nắp bình được mở.",
+        "",
+        "Mở nắp nhanh bằng một thao tác."
+      ],
+      [
+        "Sẵn sàng lên đường",
+        "Bàn cạnh cửa sổ",
+        "Bình đứng cạnh túi và tách ở khung hình cuối.",
+        "",
+        "Mang theo đồ uống bạn yêu thích."
+      ]
+    ]
+  },
+  {
+    "key": "water",
+    "genre": "Giáo dục",
+    "title": "Vòng nước",
+    "tag": "Video kiến thức",
+    "idea": "Giải thích ba bước trong vòng tuần hoàn nước với sơ đồ chuyển động đơn giản.",
+    "characters": [],
+    "scenes": [
+      [
+        "Bay hơi",
+        "Mặt hồ",
+        "Các chấm màu nhạt di chuyển lên khỏi mặt hồ để minh họa sự bay hơi.",
+        "",
+        "Nhiệt làm nước trên mặt hồ bay hơi."
+      ],
+      [
+        "Ngưng tụ",
+        "Tầng mây",
+        "Hơi nước gặp lớp không khí lạnh và các giọt nhỏ tụ lại.",
+        "",
+        "Hơi nước lạnh đi và ngưng tụ thành giọt."
+      ],
+      [
+        "Mưa",
+        "Sườn đồi",
+        "Các giọt nước rơi xuống, chảy về hồ rồi tiếp tục vòng tuần hoàn.",
+        "",
+        "Mưa đưa nước trở lại mặt đất."
+      ]
+    ]
+  }
+]

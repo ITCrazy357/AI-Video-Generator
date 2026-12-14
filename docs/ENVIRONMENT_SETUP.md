@@ -19,3 +19,9 @@ Node.js từ 22.16 có `node:sqlite.backup`. SQLite cục bộ giữ launcher `M
 Không đưa `.env` thật, private key, SQLite, output, backup hoặc thư mục lưu trữ vào Git hay Docker build context. Công cụ migration dùng `MIGRATION_DATABASE_URL` riêng. Các lỗi khởi động công khai chỉ nêu tên cấu hình hoặc loại lỗi. Giao diện không nhận các giá trị bí mật.
 
 `/health` kiểm tiến trình. `/ready` thực hiện truy vấn nhẹ và trả 503 nếu mất database. Thử production offline cần B2 fixture và PostgreSQL TLS có chứng chỉ tin cậy. Không dùng biến tắt xác minh TLS.
+
+## Chọn APP_MODE từ Phase 09.2
+
+`APP_MODE=local` là mặc định. `NODE_ENV` chọn môi trường chạy độc lập với mode. Để mở cả hai cùng lúc, giữ Local ở cổng 4286 và chạy Demo với `APP_MODE=demo NODE_ENV=test PORT=4287`. Profile test bỏ qua `.env` gốc. Trong Demo, `DATABASE_DRIVER` trống hoặc `none`, `STORAGE_PROVIDER` trống hoặc `public`, `DATABASE_URL` rỗng, Live và workers tắt.
+
+Production Demo yêu cầu `PUBLIC_ORIGIN` HTTPS. Có thể dùng HTTP loopback trong container chạy thử. `PORTFOLIO_REPOSITORY_URL` là URL HTTPS GitHub tùy chọn. Hướng dẫn production với PostgreSQL/B2 ở phần trên áp dụng cho profile Local readiness Phase 09.1. [Feature flags](FEATURE_FLAGS.md).

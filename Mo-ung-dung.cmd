@@ -1,5 +1,6 @@
 @echo off
 setlocal
+set "APP_MODE=local"
 cd /d "%~dp0"
 set "runtime=node"
 node -e "require('node:sqlite').backup || process.exit(1); process.exit(Number(process.versions.node.split('.')[0]) >= 22 ? 0 : 1)" >nul 2>nul && goto run

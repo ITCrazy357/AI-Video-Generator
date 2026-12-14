@@ -1,13 +1,8 @@
 import {classify} from '../../ai-contract.mjs'
 import {openRouterChat} from '../openrouter.mjs'
 import {models} from './config.mjs'
-import {PublicError} from '../errors.mjs'
-
-export class TextError extends PublicError{
- constructor(code,unknown=false,usage={}){
-  super(code,422);this.unknown=unknown;this.usage=usage||{}
- }
-}
+import {TextError} from './errors.mjs'
+export {TextError} from './errors.mjs'
 const messages={
  400:'Yêu cầu hoặc tham số không hợp lệ',401:'Khóa API không hợp lệ',402:'Không đủ số dư hoặc hạn mức',
  403:'Không có quyền truy cập model hoặc tài nguyên',404:'Không tìm thấy model hoặc endpoint',

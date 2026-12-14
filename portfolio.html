@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="vi">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>Khung Hình · Bản trình diễn</title>
+ <link rel="stylesheet" href="/portfolio.css">
+</head>
+<body>
+ <header class="masthead">
+  <a class="brand" href="#home" id="homeLink"><span aria-hidden="true">◩</span> Khung Hình</a>
+  <nav aria-label="Điều hướng chính"><a href="#samples">Dự án mẫu</a><a href="#workflow">Quy trình</a><a href="#architecture">Kiến trúc</a><a id="repository" hidden>GitHub</a></nav>
+  <span class="badge">DEMO MODE</span>
+ </header>
+ <main id="main">
+  <section id="home" class="hero">
+   <div class="intro">
+    <h1>Xưởng video <em>Khung Hình</em></h1>
+    <p>Bạn đang trải nghiệm phiên bản Demo của Khung Hình. Một số chức năng AI sử dụng dữ liệu mô phỏng. Bạn có thể tự do khám phá mà không cần API key.</p>
+    <div class="actions"><a class="primary" href="#samples">Bắt đầu trải nghiệm</a><a class="button" href="#new-project">Tạo dự án tạm</a></div>
+   </div>
+   <figure class="featured"><video id="featuredVideo" controls playsinline preload="none" poster="/portfolio-media/train.r1.jpg" src="/portfolio-media/train.r1.mp4" aria-label="Video mẫu Chuyến tàu cuối"></video><figcaption><span>Chuyến tàu cuối</span><span>Phim ngắn điện ảnh · 12 giây · Video mẫu</span></figcaption></figure>
+  </section>
+  <section id="samples" class="page-section">
+   <div class="heading"><h2>Dự án mẫu</h2><p>Mỗi dự án mở thành một bản sao có thể chỉnh sửa.</p></div>
+   <div id="samplesList" class="sample-grid"></div>
+  </section>
+  <section id="new-project" class="page-section drafts-section">
+   <div class="heading"><h2>Bản nháp của bạn</h2><p id="storageState">Bản nháp lưu trong trình duyệt này.</p></div>
+   <form id="newProject"><label>Tên dự án<input name="title" required maxlength="80"></label><label>Thể loại<select name="genre"><option>Tự do</option><option>Điện ảnh</option><option>Quảng cáo</option><option>Giáo dục</option></select></label><button class="primary">Tạo dự án tạm</button></form>
+   <div id="drafts" class="drafts"></div>
+  </section>
+  <section id="workspace" class="page-section workspace" hidden aria-labelledby="projectTitle">
+   <div class="heading workspace-head"><div><span id="projectGenre" class="muted"></span><h2 id="projectTitle"></h2></div><div class="actions"><button id="exportJson">Tải JSON</button><button id="exportSrt">Tải SRT</button><button id="reset">Khôi phục Demo</button></div></div>
+   <div class="editor-nav" id="stageNav" aria-label="Các bước sản xuất"></div>
+   <div id="editor"></div>
+  </section>
+  <section id="workflow" class="page-section">
+   <div class="heading"><h2>Quy trình sản xuất</h2><a href="#samples">Mở dự án mẫu</a></div>
+   <ol class="workflow"><li>Ý tưởng và kịch bản</li><li>Nhân vật và bối cảnh</li><li>Storyboard và prompt</li><li>Hàng đợi và kiểm tra</li><li>Timeline và phụ đề</li></ol>
+   <details><summary>Hướng dẫn sử dụng</summary><p>Mở một bản mẫu hoặc tạo dự án tạm. Thử thay lời thoại, đổi prompt, lập hàng đợi mô phỏng rồi dùng Timeline để gắn các clip mẫu và sửa phụ đề. Tải JSON hoặc SRT trước khi khôi phục bản nháp.</p></details>
+  </section>
+  <section id="architecture" class="page-section">
+   <div class="heading"><h2>Kiến trúc hệ thống</h2><p>Một mã nguồn cho sản xuất cục bộ và bản Demo trình duyệt.</p></div>
+   <div class="architecture"><article><h3>Nghiệp vụ dùng chung</h3><p>HTML, CSS và JavaScript thuần. Storyboard, phân tích tài sản, mốc frame và SRT dùng các module của Khung Hình. Demo lưu bản sao giới hạn dung lượng theo trình duyệt.</p></article><article><h3>Backend cục bộ</h3><p>Node.js, SQLite hoặc PostgreSQL, revision chống ghi đè và backup kiểm checksum. Hàng đợi FFmpeg có lease, retry, phục hồi và cập nhật SSE.</p></article><article><h3>Ranh giới Demo</h3><p>Node.js chỉ cung cấp tài nguyên công khai và Mock lời văn. Video và âm thanh thu sẵn có nhãn; job video là mô phỏng. Worker dựng phim chạy ở Local. Tích hợp AI trả phí thuộc lộ trình tiếp theo.</p></article></div>
+  </section>
+ </main>
+ <footer><span>Khung Hình</span><span>Bản trình diễn kỹ thuật và quy trình dựng phim</span></footer>
+ <dialog id="resetDialog"><h2>Khôi phục Demo</h2><p>Xóa các bản nháp Demo trong trình duyệt này. Bạn có thể tải JSON và SRT trước khi tiếp tục.</p><form method="dialog" class="actions"><button value="cancel">Giữ bản nháp</button><button class="primary" value="reset">Khôi phục</button></form></dialog>
+ <dialog id="shotDialog"><h2>Clip mẫu có sẵn</h2><div class="shot-preview"></div><form method="dialog"><button>Đóng</button></form></dialog>
+ <output id="notice" role="status" aria-live="polite"></output>
+ <script type="module" src="/portfolio.js"></script>
+</body>
+</html>

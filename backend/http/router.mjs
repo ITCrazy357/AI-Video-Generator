@@ -16,7 +16,7 @@ import {handleError,readJSON,sendJSON,session} from './request.mjs'
 
 function health(client){
  return {hasFF,provider,schema:schemaVersion,videoMode:inspect(client,'video').mode,textProvider:inspect(client,'text').mode,
-  liveText:config.live?'manual':'disabled',imageEnabled:false,videoAIEnabled:false}
+  appMode:config.appMode,liveText:config.live?'manual':'disabled',imageEnabled:false,videoAIEnabled:false}
 }
 export async function handleRequest(req,res){
  const send=(value,status)=>sendJSON(res,value,status)
@@ -25,7 +25,7 @@ export async function handleRequest(req,res){
   res.setHeader('Cache-Control','no-store')
   res.setHeader('X-Content-Type-Options','nosniff')
   const [path]=req.url.slice(1).split('?')
-  if(config.production){
+  if(config.features.readinessOnly){
    if(!['GET','HEAD'].includes(req.method)||!['health','ready'].includes(path))return send({error:'Dịch vụ đang ở chế độ kiểm tra triển khai.'},503)
    if(path==='health')return send({ok:true})
    try{await one('SELECT 1 AS ok');return send({ok:true,database:databaseDriver})}

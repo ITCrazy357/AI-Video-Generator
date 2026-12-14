@@ -1,3 +1,36 @@
+# Phase 09.2 · Local Production và Portfolio Demo · 15/12/2026
+
+- Tách hai đường khởi động bằng `APP_MODE` phía server. Local giữ launcher, editor và đường dữ liệu SQLite/PostgreSQL trên cổng 4286. Demo chạy cổng 4287, chỉ phục vụ tài nguyên công khai và Mock văn bản qua allowlist. Profile `APP_MODE=local NODE_ENV=production` giữ khóa readiness Phase 09.1. [Kiến trúc](docs/ARCHITECTURE.md) · [Feature flags](docs/FEATURE_FLAGS.md)
+- Có ba mẫu Chuyến tàu cuối, Bình giữ nhiệt và Vòng nước. Demo hỗ trợ bản nháp theo trình duyệt, sửa kịch bản, hồ sơ, storyboard, chỉnh Timeline, phát media mẫu, xuất JSON/SRT và khôi phục. Mock ý tưởng/kịch bản có cấu trúc, hàng đợi video mô phỏng. QC kiểm liên kết bản dựng, còn ví dụ nhận xét hình ảnh có nhãn MOCK. [Hướng dẫn Demo](docs/DEMO_MODE.md) · [Nguồn media](docs/DEMO_DATA.md)
+- Kiểm thử Chrome desktop và viewport 390 px, hai profile hoàn toàn riêng, storage bị từ chối, tải JSON/SRT có chỉnh sửa, reset, restart, cache, Range, body limit, rate limit, Origin và route riêng tư. Kiểm tra các cấu hình Demo không an toàn bị từ chối. [Dashboard](output/phase092/demo-dashboard.png) · [Timeline](output/phase092/demo-timeline.png) · [Giao diện di động](output/phase092/demo-mobile.png)
+- Hồi quy SQLite Phase 01–09 đạt 16/16 qua lượt chạy chính và lượt chạy lại Phase 02. Sửa fixture Phase 02 để chờ khóa SQLite khi worker đang ghi rồi chạy lại đủ 26 kiểm tra. Phase 09 đạt video 12 giây, 13 giây, 300 giây và 300,3 giây. Tích hợp 09.1 đạt SQLite và PostgreSQL 17 Docker, gồm backup/restore, 25 bảng khớp checksum, rollback, xung đột hai tab và phục hồi job WAV sau restart. Sau thay đổi preview, chạy lại Phase 08 và phần SQLite của Phase 09.1 trong terminal đặt `APP_MODE=demo` để xác minh các fixture vẫn chọn Local. FFmpeg giải mã đủ 288 frame và 12 giây cho cả ba MP4 mẫu. [Tích hợp 09.1](output/phase092/postgres-integration.json)
+- Sao lưu trước sửa và xác minh SQLite bằng integrity check và foreign-key check. Giao diện Local mở được dự án đã lưu, ghi nhận bốn dự án. [Source](output/phase092/source-before-092.tar.gz) · [SQLite](output/phase092/sqlite-before-092.sqlite) · [Ảnh Local](output/phase092/local.png)
+- Chuẩn bị Docker Demo và mẫu cấu hình Render. Chưa push GitHub, triển khai Render, kết nối Neon/B2 hay gọi AI thật. Phase 09.3 kiểm quyền repository và biến runtime Render, sau đó xác minh health, Range và URL truy cập. [Chuẩn bị Render](docs/RENDER_DEPLOYMENT.md)
+
+## Phạm vi thay đổi Phase 09.2
+
+- Thêm `portfolio.html`, `portfolio.css`, `portfolio.js`, `portfolio-media/`, `backend/http/demo-router.mjs`, `backend/text/errors.mjs`, `render.yaml`, `README.md`, `tests/phase092.mjs` và `tests/benchmark092.mjs`.
+- Cập nhật `app.mjs`, `backend/config.mjs`, router Local, bộ xử lý văn bản, launcher, nhãn chế độ trên editor, player Timeline, Dockerfile, cấu hình mẫu, metadata package và fixture hồi quy. Dùng lại module tài sản, storyboard, audio, phụ đề và Timeline. Không di chuyển source hay migration đã có.
+- Cập nhật bốn tài liệu quản lý cùng audit, sơ đồ kiến trúc, cấu hình môi trường và kế hoạch deploy. Bổ sung [Local](docs/LOCAL_MODE.md), [Demo](docs/DEMO_MODE.md), [feature flags](docs/FEATURE_FLAGS.md), [dữ liệu mẫu](docs/DEMO_DATA.md), [portfolio](docs/PORTFOLIO_GUIDE.md), [Render](docs/RENDER_DEPLOYMENT.md) và [an toàn công khai](docs/PUBLIC_DEMO_SECURITY.md).
+
+## Benchmark Demo Phase 09.2
+
+Docker Desktop Linux, image Demo chạy bằng user `node` với 512 MiB và 0,1 CPU. Đo từ lúc gọi Docker đến khi ready mất 3,145 giây. Restart và nhận lại cùng ETag mẫu mất 5,608 giây. Bộ nhớ đỉnh 20,76 MiB. CPU trung bình trong lượt benchmark là 3,07% của một lõi. Docker báo image 61.859.064 byte và dữ liệu mẫu tổng cộng 355.431 byte. Đối chiếu 23 tệp dưới `/app`, gồm frontend, module tối thiểu và mẫu công khai. [Chỉ số container](output/phase092/docker-bench.json) · [Danh sách image](output/phase092/image-inventory.txt)
+
+| Thao tác | 1 phiên | 3 phiên | 5 phiên | 10 phiên |
+| --- | ---: | ---: | ---: | ---: |
+| Dashboard | 335,1 / 335,1 | 621,2 / 628,7 | 1081,8 / 1117,1 | 2412,3 / 2856,7 |
+| Mở dự án mẫu | 88,0 / 88,0 | 58,9 / 71,8 | 285,7 / 364,2 | 528,8 / 745,7 |
+| Mở Storyboard | 151,0 / 151,0 | 51,2 / 55,1 | 254,3 / 265,9 | 552,3 / 687,9 |
+| Mở Timeline và hình sẵn sàng | 104,6 / 104,6 | 123,1 / 144,2 | 236,8 / 303,3 | 803,3 / 4110,6 |
+| Bắt đầu phát video mẫu | 589,5 / 589,5 | 412,8 / 431,6 | 755,2 / 820,9 | 1101,5 / 1512,2 |
+| Bắt đầu phát Timeline | 278,6 / 278,6 | 281,3 / 299,0 | 468,9 / 782,7 | 2625,2 / 3643,9 |
+| API đọc cấu hình | 38,1 / 38,1 | 14,3 / 20,5 | 38,1 / 91,2 | 22,5 / 1061,3 |
+| Range 8 KiB | 13,5 / 13,5 | 17,7 / 17,8 | 32,6 / 232,8 | 25,4 / 145,5 |
+| API Mock văn bản | 36,7 / 36,7 | 14,8 / 24,3 | 65,5 / 102,7 | 34,6 / 130,4 |
+
+Các ô là p50 / p95 theo mili giây. Mỗi nhóm đo một lượt trên mỗi phiên Chrome mở đồng thời trên cùng host. Nhóm nhỏ nên p95 là giá trị lớn nhất. Trước sửa buffering có 5/10 phiên Timeline chờ quá 15 giây trong lượt so sánh. Bản cuối đạt 10/10 và bài kiểm thử xác nhận player phát qua điểm cắt shot. Số đo bao gồm Chrome và Docker Desktop cục bộ. Cần đo lại cold start và tải Internet ở Phase 09.4. Demo không chạy job render video phía server. [Lượt trước sửa preview](output/phase092/browser-bench-before-preview.json) · [Lượt bàn giao](output/phase092/browser-bench.json)
+
 # Phase 09.1 · Production Readiness và Database Migration · 15/12/2026
 
 - Rà kiến trúc Windows, SQL, browser storage, workers, khóa AI, media và quyền truy cập. Giữ giao diện và SQLite schema 7. Production chỉ mở health/readiness trước khi có xác thực và luồng B2 bền vững. [Audit](docs/PRODUCTION_READINESS.md)

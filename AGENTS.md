@@ -74,3 +74,10 @@ Hoàn thiện hệ thống trước khi chọn model thật. Từ Phase 04 đế
 - Đọc docs/PRODUCTION_READINESS.md, docs/ENVIRONMENT_SETUP.md, docs/POSTGRESQL_SETUP.md và docs/DATABASE_MIGRATION.md.
 - SQLite schema 7 giữ nguyên. Mỗi cập nhật PostgreSQL dùng migration mới, thứ tự rõ và checksum. Kiểm thử trên database loopback tạm và giữ bản sao nguồn. Không gán chủ sở hữu khi nhập dữ liệu cũ.
 - Cấu hình production chỉ phục vụ probe trong phase này. Giữ Live tắt, giữ khóa ngoài Git, log, artefact và trình duyệt. Không push hoặc deploy trong Phase 09.1.
+
+## Phase 09.2 và các phase tiếp theo
+
+- Khung Hình là công cụ sản xuất video cá nhân và portfolio Backend Developer. Một source, hai mode do server chọn, Local đầy đủ trên loopback và Demo công khai với bản nháp trong trình duyệt.
+- Không tiếp tục thiết kế đăng ký, đăng nhập, JWT/OAuth, ownership theo tài khoản, phân quyền tài khoản, SaaS, thanh toán hoặc multi-tenant khi chưa được yêu cầu. Giữ migration Phase 09.1 đã áp dụng. Bảo toàn dữ liệu người dùng.
+- Demo mặc định từ chối route. Kiểm allowlist HTTP, tài nguyên công khai, Range, giới hạn đầu vào, rate limit và cô lập mode. Chỉ dùng mẫu được phép chia sẻ, ghi nhãn Mock và không bắt buộc API key, Neon hay B2. Giữ Live tắt. Không push hoặc deploy trong Phase 09.2.
+- Đo Docker 512 MiB / 0,1 CPU, chạy `tests/phase092.mjs`, giữ bằng chứng và lặp lại kiểm thử Phase 01–09.1.

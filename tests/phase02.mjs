@@ -10,7 +10,11 @@ const browser=await chromium.launch({channel:'chrome'})
 let n=0
 const ok=name=>console.log(++n,'PASS',name)
 const base={title:'Mưa',idea:'Mây',audio:false,ratio:'16:9',secs:4,count:1,shots:[{beat:'A',prompt:'P',line:'L',file:'demo/1.mp4'}]}
-const database=()=>new DatabaseSync(home+'/data/khung.sqlite')
+function database(){
+ const fixture=new DatabaseSync(home+'/data/khung.sqlite')
+ fixture.exec('PRAGMA busy_timeout=5000')
+ return fixture
+}
 const ref=p=>({id:p.id,rev:p.rev})
 try{
  let db=database()

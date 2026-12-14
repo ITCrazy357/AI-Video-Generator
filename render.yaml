@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: khung-hinh-portfolio
+    runtime: docker
+    plan: free
+    autoDeployTrigger: "off"
+    healthCheckPath: /ready
+    envVars:
+      - key: APP_MODE
+        value: demo
+      - key: PUBLIC_ORIGIN
+        sync: false
+      - key: PORTFOLIO_REPOSITORY_URL
+        sync: false

@@ -1,6 +1,10 @@
-# Phase 09.1 · Đánh giá sẵn sàng triển khai
+# Đánh giá sẵn sàng triển khai
 
-## Quyết định
+## Định hướng Phase 09.2
+
+Khung Hình phục vụ sản xuất cá nhân và Demo portfolio. Local giữ phạm vi loopback. Demo có allowlist riêng, dữ liệu mẫu công khai, Mock văn bản và bản nháp trong trình duyệt. Image Demo không cần FFmpeg, database, Neon, B2 hay media cá nhân. Profile Local production Phase 09.1 giữ chức năng probe. Kế hoạch nhiều tài khoản và quyền sở hữu theo người dùng đã dừng. [Ranh giới công khai](PUBLIC_DEMO_SECURITY.md) · [Chuẩn bị Render](RENDER_DEPLOYMENT.md)
+
+## Kết quả audit Phase 09.1 trước khi đổi định hướng
 
 Có thể dùng profile production để kiểm tra image Linux, biến môi trường, TLS và kết nối PostgreSQL. Profile này chỉ phục vụ `/health` và `/ready` và trả 503 với API, UI, media và SSE. Tại localhost, development và test vẫn phục vụ toàn bộ chức năng. Mở ứng dụng cho người dùng cần xác thực, phân quyền và lưu media bền vững.
 
@@ -21,6 +25,6 @@ Render Free cấp 512 MB RAM và 0,1 CPU. Web service có thể ngủ sau 15 ph�
 | Cách ly dữ liệu | Route, media và SSE hiện kiểm phạm vi theo UUID dự án chứ chưa kiểm quyền người dùng. Do đó không đưa giao diện hiện tại ra Internet. Dữ liệu migrate có `owner_user_id` rỗng. |
 | Tải bộ nhớ | Ghép/join, decode FFmpeg, upload, JSON base64, ZIP và backup có thao tác filesystem đồng bộ hoặc bộ đệm theo khối. Chưa có SLA cho tác vụ nặng hay tải đồng thời. Probe production độc lập với xử lý media. |
 
-## Phạm vi vận hành
+## Kiểm tra vận hành tiếp theo
 
-Bước triển khai sau audit cần kết nối B2 private, có quota upload và quota hàng đợi theo tài khoản, thêm bộ đo queue lag/RSS/disk, chống xung đột khi mở nhiều tiến trình app và thử lại trên môi trường staging. Có thể giữ web/API trên Render Free để kiểm tra và đặt worker FFmpeg ở nơi có tài nguyên, thời gian chạy và scratch phù hợp. Lộ trình cụ thể ở [Deployment Plan](DEPLOYMENT_PLAN.md).
+Phase 09.3 dùng image Demo để xác minh health, origin HTTPS, media Range và quyền repository trên Render. FFmpeg và dữ liệu sản xuất tiếp tục chạy trong Local. Xem [Deployment Plan](DEPLOYMENT_PLAN.md).

@@ -30,7 +30,7 @@ async function open(home,driver,port){
  }
  const url='http://127.0.0.1:'+port
  const child=spawn(process.execPath,['app.mjs'],{windowsHide:true,env:{...process.env,PORT:String(port),HOST:'127.0.0.1',PUBLIC_ORIGIN:url,
-  NODE_ENV:'test',DATABASE_DRIVER:driver,DATABASE_URL:driver==='postgres'?secretUrl:'',DATABASE_AUTO_MIGRATE:'1',
+  APP_MODE:'local',NODE_ENV:'test',DATABASE_DRIVER:driver,DATABASE_URL:driver==='postgres'?secretUrl:'',DATABASE_AUTO_MIGRATE:'1',
   KH_HOME:home,KH_AI_MODE:'mock',KH_TEXT_LIVE:'0',KHUNG_HINH_NO_BROWSER:'1',STORAGE_PROVIDER:'local',
   MEDIA_WORKERS_ENABLED:'1'},stdio:['ignore','pipe','pipe']})
  children.add(child)

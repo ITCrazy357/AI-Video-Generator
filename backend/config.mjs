@@ -27,12 +27,31 @@ function url(value,name,protocols){
 }
 export function configuration(env){
  const mode=choice(env,'NODE_ENV',['development','test','production'],'development'),production=mode==='production'
+ const appMode=choice(env,'APP_MODE',['local','demo'],'local')
+ const features=Object.freeze({demoWorkspace:appMode==='demo',localWorkspace:appMode==='local'&&!production,readinessOnly:appMode==='local'&&production})
+ if(production&&env.NODE_TLS_REJECT_UNAUTHORIZED==='0')invalid('NODE_TLS_REJECT_UNAUTHORIZED')
  const host=choice(env,'HOST',production?['0.0.0.0','127.0.0.1','::1']:['127.0.0.1','::1'],production?'0.0.0.0':'127.0.0.1')
  const port=integer({...env,PORT:env.PORT??env.KH_PORT},'PORT',4286,1,65535)
  const bindHost=host.includes(':')?'['+host+']':host
  const publicValue=env.PUBLIC_ORIGIN||(!production?'http://'+bindHost+':'+port:'')
- const publicUrl=url(publicValue,'PUBLIC_ORIGIN',production?['https:']:['http:','https:'])
+ const publicUrl=url(publicValue,'PUBLIC_ORIGIN',['http:','https:'])
+ if(production&&publicUrl.protocol!=='https:'&&!(features.demoWorkspace&&['127.0.0.1','[::1]','localhost'].includes(publicUrl.hostname)))invalid('PUBLIC_ORIGIN HTTPS')
  if(publicUrl.pathname!=='/'||publicUrl.search||publicUrl.hash||publicUrl.username||publicUrl.password)invalid('PUBLIC_ORIGIN')
+ if(features.demoWorkspace){
+  if(env.KH_TEXT_LIVE!==undefined&&env.KH_TEXT_LIVE!=='0')invalid('KH_TEXT_LIVE')
+  if(env.MEDIA_WORKERS_ENABLED!==undefined&&env.MEDIA_WORKERS_ENABLED!=='0')invalid('MEDIA_WORKERS_ENABLED')
+  if(env.DATABASE_DRIVER&&env.DATABASE_DRIVER!=='none')invalid('DATABASE_DRIVER')
+  if(env.DATABASE_URL)invalid('DATABASE_URL')
+  if(env.STORAGE_PROVIDER&&env.STORAGE_PROVIDER!=='public')invalid('STORAGE_PROVIDER')
+  let repository=null
+  if(env.PORTFOLIO_REPOSITORY_URL){
+   const link=url(env.PORTFOLIO_REPOSITORY_URL,'PORTFOLIO_REPOSITORY_URL',['https:'])
+   if(link.host!=='github.com'||link.username||link.password||link.search||link.hash||!/^\/[a-z\d_.-]+\/[a-z\d_.-]+\/?$/i.test(link.pathname))invalid('PORTFOLIO_REPOSITORY_URL')
+   repository=link.href
+  }
+  return Object.freeze({appMode,features,mode,production,host,port,origin:publicUrl.origin,address:publicUrl.host,
+   live:false,workers:false,autoBrowser:false,dbDriver:'none',storageProvider:'public',jsonLimit:4096,repository})
+ }
  const dbDriver=choice(env,'DATABASE_DRIVER',['sqlite','postgres'],env.DATABASE_URL||production?'postgres':'sqlite')
  const databaseUrl=env.DATABASE_URL
  if(dbDriver==='postgres'){
@@ -41,7 +60,6 @@ export function configuration(env){
   if(production&&pg.searchParams.get('sslmode')!=='verify-full')invalid('DATABASE_URL sslmode=verify-full')
  }
  const storageProvider=choice(env,'STORAGE_PROVIDER',['local','b2'],production?'b2':'local')
- if(production&&env.NODE_TLS_REJECT_UNAUTHORIZED==='0')invalid('NODE_TLS_REJECT_UNAUTHORIZED')
  if(production&&dbDriver!=='postgres')invalid('DATABASE_DRIVER')
  if(production&&storageProvider!=='b2')invalid('STORAGE_PROVIDER')
  if(!production&&storageProvider!=='local')invalid('STORAGE_PROVIDER chưa hỗ trợ ghi B2')
@@ -56,7 +74,7 @@ export function configuration(env){
  const ffmpeg=env.FFMPEG_PATH||(process.platform==='win32'&&fs.existsSync(path.join(root,'ffmpeg.exe'))?path.join(root,'ffmpeg.exe'):'ffmpeg')
  const ffprobe=env.FFPROBE_PATH||env.KH_FFPROBE||(process.platform==='win32'&&fs.existsSync(path.join(root,'ffprobe.exe'))?path.join(root,'ffprobe.exe'):'ffprobe')
  const home=path.resolve(env.KH_HOME||root)
- return Object.freeze({mode,production,host,port,origin:publicUrl.origin,address:publicUrl.host,dbDriver,databaseUrl,storageProvider,ffmpeg,ffprobe,home,
+ return Object.freeze({appMode,features,mode,production,host,port,origin:publicUrl.origin,address:publicUrl.host,dbDriver,databaseUrl,storageProvider,ffmpeg,ffprobe,home,
   live,workers,autoBrowser:!production&&mode!=='test'&&env.KHUNG_HINH_NO_BROWSER!=='1',
   mediaWorkers:integer(env,'MAX_MEDIA_WORKERS',production?1:6,1,6),dbPool:integer(env,'DATABASE_POOL_SIZE',production?2:4,1,12),
   autoMigrate:choice(env,'DATABASE_AUTO_MIGRATE',['0','1'],production?'0':'1')==='1',
@@ -68,5 +86,5 @@ export function configuration(env){
 export const config=configuration(process.env)
 export const {home,port,host,address,origin,ffmpeg:ff}=config
 export const real=false
-export const hasFF=spawnSync(ff,['-version'],{windowsHide:true,timeout:5000,stdio:'ignore'}).status===0
-if(config.production&&!hasFF)invalid('FFMPEG_PATH')
+export const hasFF=!config.features.demoWorkspace&&spawnSync(ff,['-version'],{windowsHide:true,timeout:5000,stdio:'ignore'}).status===0
+if(config.features.readinessOnly&&!hasFF)invalid('FFMPEG_PATH')

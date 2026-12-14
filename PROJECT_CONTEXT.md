@@ -72,3 +72,9 @@ AI Cloud audio, nhạc và lip-sync kiểm tra quyền bằng Phase 04.1. Live g
 ## Phase 09.1 · Chuẩn bị vận hành
 
 Giữ Node HTTP và frontend tĩnh. Facade database có SQLite cho local và PostgreSQL thử qua Docker. Schema PostgreSQL giữ dữ liệu Phase 01–09 và thêm cấu trúc owner nullable, registry migration và registry nhập dữ liệu. Cấu hình tập trung qua môi trường. Image Linux đóng gói Node, FFmpeg, FFprobe và font. Profile production chỉ kiểm tra health/readiness đến khi có xác thực, phân quyền và luồng media bền vững. Xem [Audit](docs/PRODUCTION_READINESS.md) · [Deployment Plan](docs/DEPLOYMENT_PLAN.md).
+
+## Định hướng hiện hành từ Phase 09.2
+
+Khung Hình có hai mục tiêu là sản xuất video cá nhân và trình diễn portfolio Backend Developer. Local Mode giữ editor và pipeline cục bộ. Demo Mode dùng nguồn mẫu công khai, mock văn bản, storyboard/Timeline dùng module chung, bản nháp và queue mô phỏng riêng trong trình duyệt. Một source, lựa chọn mode do cấu hình máy chủ quyết định. Render dự kiến chỉ chạy Demo. Neon và B2 là tùy chọn lưu trữ trong tương lai, nằm ngoài dependency của Demo hiện tại.
+
+Kế hoạch tài khoản, đăng nhập, quản lý gói, thanh toán, SaaS và multi-tenant đã dừng. Các migration Phase 09.1 được giữ để tương thích. Trường ownership nullable chưa được dùng. [Local Mode](docs/LOCAL_MODE.md) · [Demo Mode](docs/DEMO_MODE.md).

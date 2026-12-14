@@ -84,3 +84,7 @@ timeline-model.mjs là engine frame dùng chung. Timeline HTML/JS/CSS dùng time
 ## Phase 09.1 · Lớp database và runtime
 
 `backend/database.mjs` định tuyến one/all/run/tx. `backend/db/sqlite.mjs` bọc SQLite và tuần tự hóa truy vấn ngoài transaction. `backend/db/postgres.mjs` bọc pg pool, cú pháp khác biệt và advisory locks. Các repository, controller và worker await thao tác dữ liệu. SSE phát thay đổi sau commit. Image Linux giữ frontend và phân quyền cục bộ hiện có trong profile test. Profile production khóa API/media/SSE trong giai đoạn chuẩn bị. [Cấu hình](ENVIRONMENT_SETUP.md) · [PostgreSQL](POSTGRESQL_SETUP.md)
+
+## Phase 09.2 · Hai mode
+
+App chọn router Local hoặc Demo trước khi nạp database. Demo router dùng allowlist, mock văn bản dùng chung, và phục vụ media gói sẵn với Range/ETag. Browser tạo bản sao dự án, sử dụng module tài sản, storyboard và Timeline hiện có. Xác định chức năng được phép chạy trên từng mode tại [Feature flags](FEATURE_FLAGS.md).
