@@ -1,3 +1,5 @@
+> Tài liệu lịch sử Phase 03.1. Từ Phase 04 ứng dụng mặc định tắt kết nối thật. Hoãn các bước thử thật đến Phase 13.
+
 # Kiểm thử AI thật có kiểm soát
 
 Tất cả bài dưới đây **chưa chạy thật**. Dùng [hướng dẫn kết nối](OPENROUTER_SETUP.md) trước. Dữ liệu nằm trong [cases.json](../examples/live/cases.json). Bài 01 đã có dự án riêng. Có thể nhập các tệp test-01.json, test-02.json, test-06.json hoặc test-07.json từ trang dựng bằng Mở JSON để tạo thêm dự án. Các tệp này chỉ điền chủ đề ban đầu. Cần chỉnh brief theo số giây và tùy chọn dưới đây. Bài 03–05 dùng lại kịch bản 02.
@@ -23,3 +25,4 @@ tests/live-openrouter.mjs không thuộc regression. Chưa chạy script này. D
 ~~~
 
 Nhập khóa trên Chrome. Sau khi kiểm tra, tự bấm bật Live, xác nhận trong terminal bằng CO. Tự bấm Tạo 3 ý tưởng và xác nhận lần nữa trong terminal. Không gõ khóa vào terminal. Script chờ tối đa 10 phút cho thao tác, kiểm tra đúng một lượt, in số liệu, ngắt kết nối và đóng Chrome. Không lặp nếu kết quả chưa rõ.
+

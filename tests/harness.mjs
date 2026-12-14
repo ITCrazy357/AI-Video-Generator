@@ -26,3 +26,4 @@ export async function api(route,b={},status=200){
 process.on('exit',()=>child?.kill())
 console.log('Test data',home)
 await boot()
+

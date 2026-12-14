@@ -24,3 +24,4 @@ export async function invoke(op,request,key){
 import {MockTextProvider} from './text/mock.mjs'
 import {OpenAITextProvider,OpenRouterTextProvider} from './text/adapters.mjs'
 export const textProviders={mock:new MockTextProvider(),openrouter:new OpenRouterTextProvider(),openai:new OpenAITextProvider()}
+

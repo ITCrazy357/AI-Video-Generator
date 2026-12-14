@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'">
+<title>Kiểm tra chất lượng • Khung Hình</title>
+<link rel="stylesheet" href="storyboard.css"><link rel="stylesheet" href="video-production.css"><link rel="stylesheet" href="quality.css">
+</head><body>
+<header><a class="brand" href="/">◩ Khung Hình</a><strong>Kiểm tra chất lượng</strong><select id="project" aria-label="Dự án"></select><a id="production">Sản xuất video</a><button id="apiCenter">Quản lý API</button></header>
+<div id="qualityApp">
+<section id="qualityBar">
+ <div class="row"><label>Storyboard<select id="board"></select></label><label>Đợt phân tích<select id="runs"></select></label><label>Batch sản xuất<select id="batch"></select></label></div>
+ <div id="counts" role="status" aria-live="polite"></div>
+ <div class="row"><label>Phạm vi<select id="scope"><option value="storyboard">Toàn bộ storyboard</option><option value="take">Take hiện tại</option><option value="scene">Cảnh hiện tại</option><option value="shots">Shot đã chọn</option><option value="changed">Video mới hoặc thay đổi</option><option value="batch">Batch sản xuất</option><option value="rough">Rough Cut</option><option value="import">Video nhập</option></select></label>
+ <label id="targetLabel" hidden>Video<select id="external"></select></label>
+ <label>Mức lấy mẫu<select id="mode"><option>Quick</option><option selected>Standard</option><option>Deep</option></select></label>
+ <label>Ưu tiên<select id="priority"><option value="1">Bình thường</option><option value="2">Cao</option><option value="0">Thấp</option></select></label>
+ <button id="start" class="gold">Phân tích</button><button id="pause">Tạm dừng</button><button id="resume">Tiếp tục</button>
+ <button id="cancel">Hủy hàng đợi</button><button id="presets">Preset</button><button id="export">Xuất báo cáo</button>
+ </div>
+</section>
+<main id="qualityGrid">
+ <details class="q-panel" id="libraryPanel" open><summary>Shot và video</summary>
+  <input id="search" type="search" aria-label="Tìm shot hoặc video" placeholder="Tìm shot hoặc video">
+  <div class="q-filters">
+  <select id="severity" aria-label="Mức độ"><option value="">Mọi mức độ</option><option>INFO</option><option>WARNING</option><option>ERROR</option><option>CRITICAL</option></select>
+  <select id="type" aria-label="Loại cảnh báo"><option value="">Mọi loại</option></select>
+  <select id="source" aria-label="Nguồn phân tích"><option value="">Mọi nguồn</option><option>TECHNICAL</option><option>LOCAL</option><option>METADATA</option></select>
+  </div><div id="shots"></div>
+ </details>
+ <section class="q-panel" id="monitor">
+  <div class="space"><h1 id="title">Kiểm tra chất lượng</h1><span class="tag" id="status">Chưa kiểm tra</span></div>
+  <div id="takeChoice"></div>
+  <div id="previewBox"><video id="player" controls playsinline preload="metadata"></video><p id="noVideo">Chọn shot, take hoặc Rough Cut để xem.</p></div>
+  <div class="row"><button id="prev">Shot trước</button><button id="next">Shot sau</button><button id="stepBack">−1 frame</button><button id="stepForward">+1 frame</button><output id="timecode">00:00:00:00</output><button id="fullscreen">Toàn màn hình</button></div>
+  <div id="markers" aria-label="Mốc cảnh báo theo thời gian"></div>
+  <div class="row"><button id="compare">So sánh khung hình</button><button id="frames">Trích xuất frame</button><button id="repair">Tạo bản sửa</button><button id="reanalyze">Phân tích lại</button><button id="vision">Vision AI</button></div>
+  <div id="framePanel"></div>
+ </section>
+ <details class="q-panel" id="inspector" open><summary>Kết quả và duyệt</summary><div id="scores"></div><div id="insights"></div><div id="findings"></div><div id="review"></div></details>
+</main>
+<details class="q-panel" id="qualityQueue" open><summary>Hàng đợi, mốc cảnh báo và lịch sử</summary><div id="jobs"></div></details>
+</div><article id="printReport" hidden></article><dialog id="popup"></dialog><div id="toast" role="status" hidden></div>
+<script type="module" src="quality.js"></script></body></html>

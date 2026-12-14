@@ -98,4 +98,5 @@ export function restoreProduction(bundle,id,folder){
  }
  for(const u of bundle.usage)run(`INSERT INTO usage_logs(id,job,project,rev,operation,step,provider,model,status,cost,estimate,created,meta)
    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`,uid(),newId(u.job),id,u.rev,newId(u.operation),u.step,u.provider,u.model,u.status,u.cost,u.estimate,u.created,JSON.stringify({...JSON.parse(u.meta||'{}'),copiedFrom:u.id}))
+ return {ids,paths}
 }

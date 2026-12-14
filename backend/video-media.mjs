@@ -93,6 +93,9 @@ export async function normalize(source,dest,s,meta,options={}){
  const {width:w,height:h,fps,frames,trimIn,speed,hold,fit}=s
  const seconds=frames/fps,start=trimIn/fps
  const filters=['setpts=(PTS-STARTPTS)/'+speed,'fps='+fps,scale(w,h,fit),'setsar=1']
+ if(s.brightness!==undefined||s.contrast!==undefined||s.saturation!==undefined){
+  filters.push('eq=brightness='+(s.brightness??0)+':contrast='+(s.contrast??1)+':saturation='+(s.saturation??1))
+ }
  if(hold)filters.push('tpad=stop_mode=clone:stop_duration='+seconds)
  filters.push('trim=start_frame='+trimIn+':end_frame='+(trimIn+frames),'setpts=PTS-STARTPTS')
  const audio=meta.audio?['-map','0:a:0','-af','atempo='+speed+',atrim=start='+start+',asetpts=PTS-STARTPTS,apad']:['-map','1:a:0']

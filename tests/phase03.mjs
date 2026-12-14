@@ -37,7 +37,7 @@ try{
  old.exec('DROP TABLE video_usage_v1');old.close()
  upgrade()
  const migrated=new DatabaseSync(dir+'/data/khung.sqlite')
- assert.equal(migrated.prepare('pragma user_version').get().user_version,5)
+ assert.equal(migrated.prepare('pragma user_version').get().user_version,6)
  for(const table of ['projects','assets','scene_versions','scripts','generation_jobs','usage_logs'])assert.equal(migrated.prepare('SELECT count(*) n FROM '+table).get().n,1)
  assert.equal(migrated.prepare('SELECT cost FROM usage_logs').get().cost,0.25)
  assert.equal(migrated.prepare('pragma foreign_key_check').all().length,0)

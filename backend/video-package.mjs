@@ -14,7 +14,7 @@ function crc32(data){
  for(const byte of data)crc=(crc>>>8)^crcTable[(crc^byte)&255]
  return (crc^0xffffffff)>>>0
 }
-async function zip(dest,entries){
+export async function zip(dest,entries){
  return atomic(dest,async temp=>{
   const file=await fs.promises.open(local(temp),'wx')
   const central=[]

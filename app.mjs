@@ -1,3 +1,5 @@
+import {qualityFile} from './backend/quality.mjs'
+import {startQuality} from './backend/quality-queue.mjs'
 import {receiveVideo} from './backend/video-production.mjs'
 import {productionFile,uuid} from './backend/video-media.mjs'
 import {stream,startScheduler} from './backend/video-queue.mjs'
@@ -21,7 +23,7 @@ export const server=http.createServer(async(req,res)=>{
   const path=req.url.slice(1)
   const client=req.headers.cookie?.match(/(?:^|; *)kh31=([a-f0-9-]{36})(?:;|$)/)?.[1]
   if(req.method==='GET'){
-   if(path==='health')return send({hasFF,provider,schema:5,videoMode:inspect(client,'video').mode,textProvider:inspect(client,'text').mode,liveText:process.env.KH_TEXT_LIVE==='1'?'manual':'disabled',imageEnabled:false,videoAIEnabled:false})
+   if(path==='health')return send({hasFF,provider,schema:6,videoMode:inspect(client,'video').mode,textProvider:inspect(client,'text').mode,liveText:process.env.KH_TEXT_LIVE==='1'?'manual':'disabled',imageEnabled:false,videoAIEnabled:false})
    if(path.startsWith('production-events/')){
     const id=path.slice('production-events/'.length)
     check(uuid(id)&&(!req.headers.origin||req.headers.origin===origin))
@@ -29,9 +31,9 @@ export const server=http.createServer(async(req,res)=>{
    }
    if(path.startsWith('reference/'))return serveImage(path,res)
    const name=path.split('?')[0]||'index.html'
-   if(['index.html','studio.html','library.html','api-settings.html','storyboard.html','video-production.html'].includes(name)&&!client)res.setHeader('Set-Cookie','kh31='+crypto.randomUUID()+'; Path=/; HttpOnly; SameSite=Strict')
-   const isMedia=clip.test(name)||productionFile.test(name)
-   if(!['index.html','ui.js','studio.html','studio.js','studio.css','library.html','library.css','library.js','creative.mjs','ai-contract.mjs','ai-ui.js','ai.css','api-settings.html','api-settings.js','storyboard.html','storyboard.js','storyboard.css','planning.mjs','camera.mjs','production.mjs','board-media.js','board-pdf.js','video-production.html','video-production.js','video-production.css'].includes(name)&&!isMedia)return send({},404)
+   if(['index.html','studio.html','library.html','api-settings.html','storyboard.html','video-production.html','quality.html'].includes(name)&&!client)res.setHeader('Set-Cookie','kh31='+crypto.randomUUID()+'; Path=/; HttpOnly; SameSite=Strict')
+   const isMedia=clip.test(name)||productionFile.test(name)||qualityFile.test(name)
+   if(!['index.html','ui.js','studio.html','studio.js','studio.css','library.html','library.css','library.js','creative.mjs','ai-contract.mjs','ai-ui.js','ai.css','api-settings.html','api-settings.js','storyboard.html','storyboard.js','storyboard.css','planning.mjs','camera.mjs','production.mjs','board-media.js','board-pdf.js','video-production.html','video-production.js','video-production.css','quality.html','quality.js','quality.css','quality-compare.js'].includes(name)&&!isMedia)return send({},404)
    const file=isMedia?local(name):resolve(root,name)
    if(!fs.existsSync(file))return send({},404)
    const size=fs.statSync(file).size
@@ -58,6 +60,11 @@ export const server=http.createServer(async(req,res)=>{
 }).on('error',()=>console.error('Khong mo duoc cong 4286. Kiem tra cua so dang chay.')).listen(port,'127.0.0.1',()=>{
  recover()
  startScheduler()
+ startQuality()
  console.log('Khung Hinh  |  '+origin+'  |  Ctrl+C de dung')
  if(process.platform==='win32'&&process.env.KHUNG_HINH_NO_BROWSER!=='1')execFile('explorer.exe',[origin],()=>{})
 })
+
+
+
+

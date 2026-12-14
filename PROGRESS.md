@@ -1,3 +1,64 @@
+# Phase 07 • Kiểm tra chất lượng và tính liên tục • 14/12/2026
+
+## Kết quả
+
+- [Ứng dụng](http://127.0.0.1:4286/health) đang chạy schema 6 với 21 bảng. Bản sao [schema 5](data/backups/pre-v5-ea2fe3dd-1118-4306-bb34-4a29adc7659d.sqlite) có SHA-256 khớp. Đối chiếu 17 bảng cũ theo toàn bộ cột cũ trước khi chạy demo. Integrity và FK đạt.
+- Đã mở [Kiểm tra chất lượng • Rough Cut Chuyến tàu cuối](http://127.0.0.1:4286/quality.html?id=89150bdd-6866-463e-bcf3-b7881299cc87&board=34077882-e193-49a4-b050-5dab7907b1c9&version=11&run=f2c5a5e0-5e12-43f6-b2aa-d5816db4df58). Giải mã 640×360, 24 FPS, 288 frame, 12,00 giây. 4 WARNING, 2 INFO, không có lỗi kỹ thuật mức ERROR/CRITICAL, giữ 4 ảnh bằng chứng. 4 take có lượt phân tích riêng và trạng thái NEEDS_REVIEW. Demo giữ nguyên video và không thay người dùng xác nhận ngoại lệ.
+- [PDF A4](examples/phase07/Quality-Report.pdf), [JSON](examples/phase07/Quality-Report.json), [CSV](examples/phase07/Issues.csv), [HTML](examples/phase07/Quality-Summary.html), [Evidence ZIP](examples/phase07/Frame-Evidence.zip) và [Quality Approval Manifest](examples/phase07/Quality-Approval-Manifest.json). [Desktop](examples/phase07/desktop.png), [mobile](examples/phase07/mobile.png), [hàng đợi](examples/phase07/queue.png), [so sánh](examples/phase07/rough-comparison.png), [bằng chứng](examples/phase07/evidence.png), [Vision guard](examples/phase07/vision-guard.png).
+- Local gồm giải mã, lấy mẫu, metrics, phụ thuộc metadata, ZIP, snapshot, lịch sử, sửa cục bộ qua take mới và báo cáo. Manual quyết định duyệt, ngoại lệ và chọn take. Nguồn MOCK chỉ trả kịch bản định trước và không tính điểm. Vision Cloud/Local inference chưa có adapter; Live tắt và 0 lượt API thật.
+
+## Kiểm thử
+
+Chạy tests/phase07.mjs, tests/phase07-controls.mjs và tests/benchmark07.mjs bằng Node 22.23.2 và Chrome trên kho tạm. Các ca A–G đạt, gồm kiểm tra 288 và 7.200 frame, bộ dữ liệu 30 video, take mới làm lượt cũ OUTDATED, recovery, snapshot, backup/restore/duplication, thiếu khóa Vision và điều hướng. Ca bổ sung tắt giữa lúc FFmpeg chạy thật, phục hồi đúng item, khóa token và giới hạn ưu tiên, pause, resume, cancel. SSE đã reconnect trong Chrome khi backend đổi. Cả 9 bộ cũ từ Phase 01 đến Phase 06 và bộ media đều trả mã 0. [Nhật ký](examples/phase07/tests.txt).
+
+## Detector
+
+30 video tổng hợp với nhãn, thông số và dung sai trong [labels.json](examples/phase07/dataset/labels.json). Xem [toàn bộ chỉ số theo nhóm](examples/phase07/detectors.json).
+
+| Tín hiệu | TP | FP | TN | FN | Precision | Recall | F1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Màn đen | 1 | 0 | 4 | 0 | 100% | 100% | 100% |
+| Màn trắng | 1 | 0 | 1 | 0 | 100% | 100% | 100% |
+| Đứng hình | 1 | 2 | 2 | 0 | 33% | 100% | 50% |
+| Mờ | 0 | 0 | 2 | 1 | — | 0% | 0% |
+| Nhấp nháy | 1 | 0 | 1 | 0 | 100% | 100% | 100% |
+| Điểm cắt | 1 | 1 | 1 | 0 | 50% | 100% | 67% |
+| Nhảy chuyển động | 0 | 0 | 0 | 1 | — | 0% | 0% |
+| Trùng SHA-256 | 1 | 0 | 0 | 0 | 100% | 100% | 100% |
+| Gần trùng theo nhiều mẫu | 1 | 0 | 1 | 0 | 100% | 100% | 100% |
+
+Mỗi hàng chỉ có vài ca có nhãn. Precision không xác định nếu không phát hiện ca nào. Bộ dữ liệu chưa tách được tập hiệu chỉnh và tập đánh giá độc lập. Sửa detector flicker để theo dấu đảo chiều qua đoạn ổn định rồi chạy lại. Không dùng các tỷ lệ này để khẳng định độ chính xác trên phim thật.
+
+## Benchmark metadata
+
+Ba lượt cho mỗi mức. Các phép đo là median; heap lấy sau GC. Hàng đợi tạm dừng nên không gồm thời gian decode.
+
+| Shot | Tạo queue ms | Đọc state ms | Tải UI ms | Xuất JSON ms | Heap MiB |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 10 | 12,39 | 6,84 | 269,43 | 16,00 | 2,21 |
+| 50 | 12,11 | 10,79 | 276,76 | 20,81 | 2,65 |
+| 100 | 12,57 | 15,19 | 281,79 | 29,40 | 3,13 |
+| 500 | 40,84 | 20,33 | 481,19 | 82,57 | 7,18 |
+
+## Benchmark giải mã thật
+
+| Media | Quick ms | Standard ms | Deep ms |
+| --- | ---: | ---: | ---: |
+| Rough Cut 12 giây | 334 | 314 | 503 |
+| Clip 30 giây | 963 | 760 | 1.538 |
+| Clip 60 giây | 1.166 | 1.206 | 3.276 |
+| Rough Cut 5 phút, 7.200 frame | 1.156 | 1.598 | 4.239 |
+| 720p, 6 giây | 562 | 640 | 644 |
+| 1080p, 6 giây | 782 | 752 | 1.202 |
+
+Đo một lượt mỗi tổ hợp. Cache hit 18/18 khi chạy lại cùng clip/cấu hình trong cùng dự án. Node peak RSS khoảng 164 MiB theo high-water mark của tiến trình thử. Không gồm CPU/RAM FFmpeg. Có thời gian chờ, số frame mẫu mỗi giây, đọc cache, byte media, byte ảnh và thời gian xuất báo cáo trong [benchmark.json](examples/phase07/benchmark.json).
+
+## Giới hạn và bước tiếp
+
+FFprobe chưa có trên máy, đường metadata có hỗ trợ khi binary sẵn nhưng kết quả hiện tại dùng fallback FFmpeg. Probe fallback không có mọi trường audio duration, average FPS hoặc rotation nếu stream không báo. Tỷ lệ fade/đứng hình và độ nét chỉ là chỉ dấu. Không có nhận dạng danh tính, optical flow, hiểu động tác hoặc so khớp prompt bằng Vision thật. So sánh hiệu chỉnh sai lệch timestamp nhưng chưa khóa hai decoder vào cùng clock. Kiểm tra responsive dựa trên viewport Chrome. Bộ benchmark chưa đo riêng tài nguyên tiến trình FFmpeg.
+
+[Tài liệu](docs/QUALITY_CONTROL.md). Đề xuất Phase 08 đọc Video Assembly Manifest và Quality Approval Manifest khi mở Timeline Editor, hiển thị take thiếu/cũ/cần sửa và giữ dấu ngoại lệ cạnh mỗi shot. Dừng triển khai ở Phase 07.
+
 # Phase 06 • Sản xuất video và hàng đợi render • 14/12/2026
 
 ## Kết quả và phạm vi

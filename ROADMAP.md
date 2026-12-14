@@ -1,6 +1,6 @@
 # Lộ trình Khung Hình
 
-Phase 01–06 đã triển khai và kiểm thử trong phạm vi ngoại tuyến. Các mốc từ Phase 07 là đề xuất theo thứ tự phụ thuộc. Mỗi mốc giữ luồng tự soạn và bộ kiểm thử cục bộ.
+Phase 01–07 đã triển khai và kiểm thử trong phạm vi ngoại tuyến. Các mốc từ Phase 08 là đề xuất theo thứ tự phụ thuộc. Mỗi mốc giữ luồng tự soạn và bộ kiểm thử cục bộ.
 
 | Phase | Phạm vi | Tiêu chí hoàn thành |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ Phase 01–06 đã triển khai và kiểm thử trong phạm vi ngoại tuyến
 | 04.1 | Centralized AI API Configuration and Access Control | Đã kiểm thử ngoại tuyến. Quản lý API độc lập, guard hai lớp, cấu hình theo nhóm, chỉ mô phỏng khi chủ động chọn |
 | 05 | Storyboard và Shot Planning | Đã chạy local, duyệt theo phiên bản, Canvas, prompt, dự toán, manifest 1.0 và xuất animatic FFmpeg. Xem [hướng dẫn](docs/STORYBOARD.md) |
 | 06 | Video Generation Pipeline | Đã chạy Local FFmpeg, Manual Import và Mock với SQLite, take, frame-accurate trim, Rough Cut và Video Assembly Manifest. Xem [Sản xuất video](docs/VIDEO_GENERATION.md) |
-| 07 | Visual Consistency và Quality Control | Kiểm tra metadata và chất lượng media, thiết kế giao diện Vision với mock |
+| 07 | Visual Consistency và Quality Control | Giải mã, lấy mẫu, so metadata, bằng chứng, duyệt, sửa theo take và bàn giao. Vision có Mock riêng. Xem [Kiểm tra chất lượng](docs/QUALITY_CONTROL.md) |
 | 08 | Professional Timeline Editor | Nhiều track, cắt, sắp xếp, chuyển cảnh và hoàn tác |
 | 09 | Audio, Voice, Music và Lip-sync | Đồng bộ, trộn âm cục bộ, provider mô phỏng cho tác vụ AI |
 | 10 | Rendering và Export | Cấu hình xuất, render FFmpeg, kiểm tra kết quả |
@@ -21,3 +21,4 @@ Phase 01–06 đã triển khai và kiểm thử trong phạm vi ngoại tuyến
 | 13 | Real AI Provider Integration, Benchmarking và Production Validation | So sánh cloud và local, quyền riêng tư, chi phí, chất lượng, độ ổn định và kiểm chứng production khi được phép |
 
 Hoàn thiện hệ thống trước khi chọn model thật. Từ Phase 04 đến hết Phase 12 không yêu cầu hoặc tìm API key, không kết nối AI thật, không bật Live, không nạp tiền, không tải model. Xử lý cục bộ những gì có thể. Mỗi tính năng AI mới phải có Mock Provider ghi nhãn rõ và interface trung lập cho cloud và local. Hoãn lựa chọn, benchmark và xác minh nhà cung cấp thật đến Phase 13.
+

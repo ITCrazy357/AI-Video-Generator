@@ -78,3 +78,4 @@ try {
  assert.deepEqual(requests,[])
  console.log('Projects, persistence, import and offline checks OK')
 }finally{await browser.close();await stop()}
+

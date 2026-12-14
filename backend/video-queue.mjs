@@ -151,7 +151,8 @@ function claim(){
  const jobs=all("SELECT j.* FROM generation_jobs j JOIN generation_batches b ON b.id=j.batch JOIN projects p ON p.id=j.project "+
   "WHERE b.state='RUNNING' AND p.status='ACTIVE' AND j.status IN ("+readySql+") ORDER BY j.priority DESC,j.created,j.rowid")
  const running=all("SELECT project,provider FROM generation_jobs WHERE batch IS NOT NULL AND status IN ("+runningSql+")")
- if(running.length>=6)return null
+ const checking=one("SELECT count(*) n FROM quality_items WHERE state IN ('RUNNING','CANCEL_REQUESTED')").n
+ if(running.length+checking>=6)return null
  const prefs=new Map(), batchJobs=new Map()
  for(const j of jobs){
   if(!prefs.has(j.project))prefs.set(j.project,preferences(j.project).limits)

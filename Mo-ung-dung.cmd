@@ -17,3 +17,4 @@ exit /b 1
 :run
 "%runtime%" app.mjs
 pause
+

@@ -1,0 +1,5 @@
+# Kiểm tra liên tục
+
+Dùng asset, cảnh và camera từ bản storyboard đã chốt. Phase 05 cung cấp kết quả metadata về ID và phiên bản nhân vật, thuộc tính khóa, trang phục, đạo cụ, môi trường, hướng nhìn, trục máy và khung nối. Phase 07 bổ sung so sánh thuộc tính giữa các shot cùng cảnh và đối chiếu take cha đang chọn. Khi có khung nối và metadata ánh sáng, thời tiết, thời điểm phù hợp, đối chiếu histogram khung đầu với khung cuối shot trước. So ảnh chuẩn theo màu chỉ dùng pixel, không nhận diện người. Khác cảnh hoặc thay đổi ánh sáng đã ghi thì bỏ so histogram giữa take.
+
+Cửa sổ so sánh đặt hai video, khung đầu/cuối hoặc ảnh thư viện cạnh nhau, chồng, chia vạch, luân phiên hoặc hiển thị khác biệt. Phóng to và kéo trên canvas. Pixel RGB là pixel bản preview. Hai video có thể đồng bộ theo timestamp, chỉnh tốc độ nhẹ và tua khi lệch trên 120 ms. FPS dùng để đặt bước xem cho video chủ; đồng bộ vẫn theo thời gian. Khác biệt liên tục mang tính gợi ý khi không đủ dữ liệu về góc máy hoặc động tác.

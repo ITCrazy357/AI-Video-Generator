@@ -124,10 +124,6 @@ Giữ 10 bảng. Không sửa 001.sql. Trước khi nâng database v1, sao lưu 
 
 Trường scripts.doc.studio tái sử dụng lịch sử hiện có. Mỗi lần thay đổi ghi parent, created và reason. Lần gọi mô hình ghi thêm cấu hình, model, provider, promptVersion và request. Tra cứu usage_logs theo request để xem token, cost và thời gian. Tài liệu cũ thiếu studio được khởi tạo trong bộ nhớ tới lần ghi đầu tiên. Không tạo lại ID cảnh video để biểu diễn cảnh nội dung.
 
-## Phase 03.1
-
-Không migration mới. usage_logs.estimate dùng cho dự toán theo giá provider khi biết, meta.hold ghi phần dự phòng và meta.price lưu đơn giá tại thời điểm kiểm tra. Dữ liệu trước 03.1 không có hold, estimate cũ được xem là dự phòng. Không ghi API key hoặc cookie vào DB. studio.origins ghi provider, model và mã request theo bước mới nhất. Trạng thái kích hoạt Live chỉ có trong bộ nhớ, khác với cấu hình provider của dự án.
-
 ## Phase 03.1 • AI văn bản
 
 Giữ SQLite schema 2. usage_logs.estimate ghi ước tính nếu có giá. meta.hold ghi khoản dự phòng, meta.price lưu thông tin giá. Bản cũ dùng estimate làm dự phòng khi thiếu hold. Xem nguồn từng bước trong origins. Cấu hình provider được lưu trong dự án, khóa và cookie không được ghi vào SQLite. Khởi động lại cần kết nối và kích hoạt lại.
@@ -138,6 +134,7 @@ Giữ SQLite schema 2. usage_logs.estimate ghi ước tính nếu có giá. meta
 - reference_images có khóa (project, image), FK (project, asset) đến assets và (project, seq) đến library_versions. Chỉ mục (project, seq). Lưu mime, width, height, bytes, sha. Đường dẫn tương đối ở assets.path.
 - project_snapshots.library_seq chốt mốc khôi phục, 0 cho bản cũ. rev riêng của kịch bản không đổi khi chỉnh hồ sơ. Kiểm tra liên kết trong JSON tại tầng ứng dụng theo dự án, bản duyệt và ID cảnh, không có FK SQL bên trong JSON. Dùng chung bảng cho năm loại thay vì nhân năm bảng có vòng đời giống nhau. Tổng 12 bảng ứng dụng.
 - Chỉ thay đổi bằng migration mới. Chi tiết [003.sql](../backend/migrations/003.sql).
+
 
 ## Schema 4 • 004.sql
 
@@ -189,3 +186,19 @@ erDiagram
 ```
 
 Job cũ có scene/version, job production có batch/shot. Unique batch/shot và project/token. Truy vấn lease là claim dưới BEGIN IMMEDIATE. Unique take chính theo project/board/version/shot. Ảnh và video nằm trong kho, JSON ghi đường dẫn tương đối.
+
+## Schema 6 • 006.sql
+
+21 bảng. Bốn bảng mới và cột quality_state trên project_snapshots. Migration giữ nguyên các bảng và cột cũ. Tạo bản sao schema 5 cùng hash trước khi nâng cấp.
+
+```mermaid
+erDiagram
+ PROJECTS ||--o{ QUALITY_RUNS : queues
+ PROJECTS ||--o{ QUALITY_PRESETS : configures
+ STORYBOARD_VERSIONS ||--o{ QUALITY_RUNS : scopes
+ QUALITY_RUNS ||--o{ QUALITY_ITEMS : analyzes
+ QUALITY_ITEMS ||--o{ QUALITY_ISSUES : detects
+ VIDEO_VERSIONS ||--o{ QUALITY_ITEMS : identifies_in_JSON
+```
+
+quality_runs giữ snapshot preset, token và scope. quality_items giữ target, lease, report JSON, hash, điểm theo report và quyết định người duyệt. quality_issues lưu phát hiện, trạng thái, nhận xét, chủ đích và ảnh bằng chứng. Route restore ánh xạ ID và đường dẫn. BLOB video và ảnh không nằm trong SQLite.

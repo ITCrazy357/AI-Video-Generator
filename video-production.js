@@ -184,6 +184,7 @@ function prompt(){
 }
 function openShot(id){
  current=id;selectedTake=null
+ $('qualityLink').href='/quality.html?id='+project+'&board='+board+'&version='+version+'&shot='+id
  $('shotTitle').textContent=shot().number+' · '+shot().title
  query.set('shot',id);history.replaceState(null,'','?'+query)
  shotList();takes(true);prompt();settings()
@@ -334,6 +335,7 @@ async function boot(){
  project=projects.some(p=>p.id===project)?project:projects[0]?.id
  $('projects').replaceChildren(...projects.map(p=>new Option(p.title,p.id)));$('projects').value=project||''
  $('projects').onchange=()=>location.assign('?id='+$('projects').value)
+ $('qualityLink').href='/quality.html?id='+encodeURIComponent(project||'')
  $('boardLink').href='/storyboard.html?id='+encodeURIComponent(project||'')
  if(!project){$('status').textContent='Tạo dự án và duyệt storyboard để bắt đầu.';return}
  overview=await refreshOverview()
@@ -347,6 +349,7 @@ async function boot(){
  $('boards').onchange=()=>{const [key,v]=$('boards').value.split('/');location.assign('?id='+project+'&board='+key+'&version='+v)}
  $('batches').onchange=handle(()=>{batch=$('batches').value;queuePage=0;return refresh()})
  plan=await api('plan',opts());manifest=plan.manifest
+ batch=query.get('batch')||batch
  batchOptions();await refresh()
  const first=manifest.shots.find(s=>s.id===query.get('shot'))||manifest.shots[0]
  if(first)openShot(first.id)
@@ -381,14 +384,14 @@ async function boot(){
   download('Video-Assembly-Manifest.json',JSON.stringify(report,null,2))
  })
  $('rough').onclick=()=>{
-  const allow=input('checkbox',false)
+  const allow=input('checkbox',false),quality=input('checkbox',false)
   modal('Xuất Rough Cut',p('Ghép theo thứ tự storyboard. Shot thiếu sẽ chặn xuất trừ khi dùng khung ghi rõ PLACEHOLDER.'),
-   node('label','inline',allow,'Cho phép placeholder'),button('Ghép MP4',async e=>{
+   node('label','inline',allow,'Cho phép placeholder'),node('label','inline',quality,'Xác nhận xuất nháp nếu kiểm tra chất lượng chưa đạt'),button('Ghép MP4',async e=>{
     e.target.disabled=true;const btn=e.target
     try{
-     const result=await api('rough',{...opts(),placeholder:allow.checked,...(chosen.size?{shots:[...chosen]}:{})})
+     const result=await api('rough',{...opts(),placeholder:allow.checked,confirmQuality:quality.checked,...(chosen.size?{shots:[...chosen]}:{})})
      modal('Rough Cut',p(result.meta.frames+' frame · '+result.meta.seconds+' s · '+result.meta.width+' × '+result.meta.height),
-      link('Tải Rough Cut',result.file,'Rough-Cut.mp4'))
+      link('Tải Rough Cut',result.file,'Rough-Cut.mp4'),link('Kiểm tra Rough Cut','quality.html?id='+project+'&board='+board+'&version='+version+'&rough='+encodeURIComponent(result.file)))
     }finally{btn.disabled=false}
    },'gold'))
  }

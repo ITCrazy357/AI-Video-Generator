@@ -76,3 +76,4 @@ export function review(r,script){
  check(r.criteria.every(c=>c.sceneIds.every(id=>script.scenes.some(s=>s.sceneId===id))),'Đánh giá tham chiếu cảnh lạ.')
  return r
 }
+

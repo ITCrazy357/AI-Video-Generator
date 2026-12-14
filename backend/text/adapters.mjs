@@ -63,3 +63,5 @@ class Chat {
 }
 export class OpenAITextProvider extends Chat{url='https://api.openai.com/v1/chat/completions'}
 export class OpenRouterTextProvider extends Chat{url=openRouterChat}
+
+

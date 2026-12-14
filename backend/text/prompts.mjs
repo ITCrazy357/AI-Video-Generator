@@ -9,3 +9,4 @@ export function prompt(step,ctx){
  return {name:t.name,version:t.version,output:t.outputSchema,schema:schemas[t.outputSchema],
   messages:[{role:'system',content:t.system},{role:'user',content:JSON.stringify(input)}]}
 }
+

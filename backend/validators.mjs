@@ -19,3 +19,4 @@ export function validate(j){
    return {beat:text(s.beat),line:text(s.line),prompt:text(s.prompt),file:file(s.file),job:s.job||undefined}
   })}
 }
+

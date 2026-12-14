@@ -26,3 +26,4 @@ export async function assemble(b){
  const final=await join(p)
  return tx(()=>detail(commit(p.id,{...current(b),final}).id))
 }
+

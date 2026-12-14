@@ -17,8 +17,6 @@ Mỗi tệp có name, version, purpose, inputVariables, outputSchema, system và
 
 Trước khi thay đổi, kiểm tra tên schema trong backend/text/schema.mjs, tên biến có trong context của workflow.mjs và chạy tests/phase03.mjs. Mock không thực thi ngữ nghĩa prompt. Phải đánh giá riêng bằng phản hồi thật khi được phép.
 
-Phiên bản 1.1 giữ nguyên 8 tệp v1 để đối chiếu. Bổ sung tiêu chí tiếng Việt tự nhiên, quan hệ xưng hô, mạch nhân quả, hook và kết, khả năng quay, giới hạn chỉnh sửa cục bộ. Không gắn nhân vật hoặc bối cảnh cố định. Chất lượng chưa được đo trên mô hình thật.
-
 ## Phase 03.1 • AI văn bản
 
 Rà soát 8 mẫu v1.1, giữ v1 để đối chiếu. Chú ý tiếng Việt tự nhiên, lời thoại theo vai, mở đầu, quan hệ nhân quả, cảm xúc, cao trào khi phù hợp và kết thúc. Ưu tiên hành động có thể quay, vừa thời lượng, khả thi khi dựng video AI. Không buộc nhân vật hoặc bối cảnh cố định. Chất lượng thực tế chờ đánh giá bằng các bài trong LIVE_AI_TESTING.md.

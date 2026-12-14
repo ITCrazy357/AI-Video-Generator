@@ -288,3 +288,6 @@ export async function studio(b,client,key){
  result.connection={ready:false,...session?.info,active:result.access.state==='READY'&&result.studio.config.provider===result.access.provider&&result.studio.config.model===result.access.model}
  return result
 }
+
+
+

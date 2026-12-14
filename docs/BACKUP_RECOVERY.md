@@ -41,10 +41,6 @@ Việc nâng schema 1 lên 2 tạo pre-v1-UUID.sqlite kèm checksum trước tra
 
 Xuất kịch bản JSON từ xưởng dùng để đọc và trao đổi. Muốn giữ toàn bộ phiên bản, ý tưởng và nhật ký cần sao lưu dự án. Không dùng Mở JSON của trang dựng để khôi phục tệp xuất từ xưởng.
 
-## Phase 03.1
-
-Backup lưu cấu hình văn bản, lịch sử, nguồn đầu ra và chi phí, không chứa cookie hay khóa kết nối. Sau restore hoặc restart, nếu provider là OpenRouter hoặc OpenAI, giao diện báo đã ngắt. Phải kiểm tra và kích hoạt lại hoặc chủ động chọn mock. Lượt UNKNOWN không phát lại. Dữ liệu dự phòng cũ vẫn đọc được.
-
 ## Phase 03.1 • AI văn bản
 
 Backup không chứa khóa và cookie phiên. Sau khi khôi phục sang ID mới hoặc khởi động lại, kiểm tra kết nối rồi xác nhận lại nếu muốn chạy Live. Nếu có lượt UNKNOWN, đối soát Activity trước khi thử tiếp. Không tự gửi lại.
@@ -60,3 +56,7 @@ Ghi lại board_seq cùng snapshot. Bản đầy đủ và nhân bản chứa l�
 ## Phase 06
 
 Full backup và nhân bản giữ video nhập, file take, khung tách, thumbnail, proxy nếu có, ZIP, Rough Cut và metadata SQLite. Dữ liệu media kiểm tra SHA-256. Bản copy đổi ID job, batch, take, import, đường dẫn dự án và tham chiếu. Batch phục hồi ở ARCHIVED, job đang chờ hoặc chạy được đóng để tránh thực thi lại. Snapshot nhẹ kiểu cũ chỉ giữ phạm vi tới Phase 05. SQLite backup giữ metadata và cần bản sao kho media để phục hồi đầy đủ.
+
+## Phase 07
+
+Full backup, nhân bản và snapshot có QC giữ cấu hình, báo cáo, nhận xét và ảnh đã giữ. Snapshot nhẹ lưu metadata và tham chiếu hash của media cũ nên cần file nguồn. Full backup chép kèm file. Cache frame chưa giữ và ZIP xuất tạm không vào backup. Khi phục hồi, ID lượt, item, issue, take, import và đường dẫn đổi theo dự án mới. Lượt đang chạy trong bản sao được đóng, khác với restart trên cùng database, nơi job có lease quá hạn được phục hồi.

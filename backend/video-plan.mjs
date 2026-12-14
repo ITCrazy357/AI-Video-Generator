@@ -25,7 +25,7 @@ export function overrides(value={}){
  const result={}
  for(const [k,v] of Object.entries(value)){
   const ok={
-   mode:modes.includes(v),height:integer(v,144,1080)&&v%2===0,speed:number(v,.5,2),hold:typeof v==='boolean',
+   brightness:number(v,-.5,.5),contrast:number(v,.5,2),saturation:number(v,0,2),mode:modes.includes(v),height:integer(v,144,1080)&&v%2===0,speed:number(v,.5,2),hold:typeof v==='boolean',
    fit:['pad','crop'].includes(v),effect:['static','pan','zoom','ken-burns'].includes(v),
    transition:['cut','crossfade'].includes(v),fade:typeof v==='boolean',scenario:scenarios.includes(v),delay:integer(v,0,30000),
    importId:uuid(v),trimIn:integer(v,0,864000),trimOut:integer(v,0,864000),withoutDependency:typeof v==='boolean'

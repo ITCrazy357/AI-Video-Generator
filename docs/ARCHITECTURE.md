@@ -41,10 +41,6 @@ studio.script.scenes đại diện phân cảnh kể chuyện độc lập với
 
 Các mô-đun và giới hạn gọi thật xem AI_PROVIDERS.md. Quy tắc kiểm tra xem SCRIPT_SCHEMA.md. Hướng dẫn sử dụng xem SCRIPT_WORKFLOW.md.
 
-## Phase 03.1 • Phiên kết nối
-
-studio.js quản lý lựa chọn kiểm tra tách khỏi model đang chạy. app.mjs cấp cookie phiên HttpOnly, kiểm tra Origin và chuyển ID phiên cho workflow. session.mjs lưu Map theo dự án và phiên cùng bộ hủy tác vụ. adapters.mjs dùng host cố định và AbortSignal, kiểm tra phản hồi và chỉ trả lỗi đã chuẩn hóa. workflow.mjs kiểm tra điều kiện phiên, provider, model, xác nhận và ngân sách trước khi gửi. Không tự chuyển model hoặc chạy mock khi lỗi. Chỉ tải lại trang không tự phát sinh yêu cầu AI. Không thay schema SQLite.
-
 ## Phase 03.1 • AI văn bản
 
 studio.js tách lựa chọn đang kiểm tra khỏi chế độ đang chạy. app.mjs kiểm tra Origin và dùng cookie kh31 HttpOnly, SameSite=Strict. backend/text/session.mjs giữ khóa và trạng thái trong RAM theo phiên trình duyệt và dự án. adapters.mjs cố định máy chủ, hỗ trợ hủy qua AbortSignal và lọc lỗi. workflow.mjs kiểm tra phiên, rev, model, xác nhận và ngân sách trước khi tạo nội dung. Kiểm tra kết nối chỉ dùng GET phía nhà cung cấp. Không tự đổi model hoặc trả kết quả Mock khi Live lỗi.
@@ -64,3 +60,7 @@ storyboard.js điều phối giao diện. planning.mjs tính timeline. camera.mj
 ## Phase 06
 
 video-production.js chọn nguồn và điều phối màn hình. video-plan.mjs xác minh manifest với dữ liệu nguồn và lập đồ thị. video-queue.mjs dùng SQLite worker lease, ghi trạng thái và phát SSE. video-providers.mjs công bố adapter có thật, video-media.mjs quản lý FFmpeg, video-package.mjs tạo ZIP offline. video-recovery.mjs phục hồi production sang ID mới. Xem [Sản xuất video](VIDEO_GENERATION.md).
+
+## Phase 07
+
+quality-metrics.mjs giải mã và tính dấu hiệu cục bộ. quality-analysis.mjs kiểm tra nguồn, metadata, hình ảnh và độ bao phủ. quality-queue.mjs lưu lượt phân tích độc lập với job render, dùng chung tầng SQLite transaction, hạn mức tải máy và SSE. quality.mjs điều phối duyệt, sửa qua Phase 06 và manifest. quality-compare.js vẽ canvas và đồng bộ hai video theo timestamp. quality-recovery.mjs sao lưu ảnh đã giữ.

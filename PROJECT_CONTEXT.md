@@ -4,6 +4,17 @@
 
 Tạo video nhiều thể loại từ ý tưởng người dùng hoặc đề xuất AI. Người dùng có thể duyệt kịch bản, hồ sơ nhân vật và bối cảnh, storyboard, prompt hình ảnh và chuyển động, rồi sửa và dựng lại từng cảnh. Đích cuối là phim có kiểm tra liên tục giữa các cảnh, âm thanh, lồng tiếng và phụ đề.
 
+
+## Hiện trạng sau Phase 02
+
+Ứng dụng Windows tại http://127.0.0.1:4286/ dùng Node.js 22.23.2, node:sqlite và FFmpeg 7.1. Chạy Mo-ung-dung.cmd. Không cần npm để dùng ứng dụng. Kiểm thử tự động dùng Chrome và playwright-core.
+
+- Giao diện HTML/CSS/JavaScript thuần, backend Node HTTP chia module. SQLite trong data/khung.sqlite lưu thư viện dùng chung trên máy. localStorage khung-1 chỉ đọc để chuyển dữ liệu. Bản nháp tạm theo tab trong sessionStorage.
+- Dự án có UUID, trạng thái, thời gian, revision và các phiên bản kịch bản, cảnh. Cấu hình 1–30 cảnh, 4/6/8 giây, 9:16 hoặc 16:9, âm thanh tùy chọn. Sửa cấu hình sau khi có cảnh tạo bản mới. JSON lưu một dự án hiện hành, đường dẫn và mã ngoài tương thích Phase 01. SRT lấy lời theo khoảng thời gian của cảnh.
+- storage/UUID gồm scripts, scenes, images, references, videos, audio, subtitles, exports, backups. Hiện ghi video, xuất phim và backup vào kho, lưu nội dung kịch bản/cảnh trong SQLite. Các thư mục còn lại dự phòng. Vẫn đọc demo/ và output/ cũ.
+- Mặc định mô phỏng dựng bằng clip mẫu. Không sử dụng API trả phí trong Phase 02. Code OpenRouter GPT-4o mini và Veo 3.1 Lite được giữ riêng, chưa kiểm chứng thực tế. Chưa có storyboard ảnh, kiểm tra đồng nhất tự động, giọng đọc hoặc trộn âm.
+- Xem docs/ARCHITECTURE.md về module và giới hạn, docs/DATABASE.md về ERD, docs/API.md về hợp đồng HTTP, docs/BACKUP_RECOVERY.md về bảo vệ dữ liệu. PROGRESS.md ghi bằng chứng kiểm thử.
+
 ## Phase 03 • Xưởng biên kịch
 
 Từ trang chủ, chọn dự án đang làm và mở Xưởng biên kịch. studio.html, studio.js và studio.css là giao diện riêng dùng cùng SQLite và rev. Cảnh nội dung có ID và độ dài độc lập với các clip. Không tạo hoặc đổi video khi sửa văn bản. Bản duyệt giữ trong lịch sử. Mẫu Tiếng rao cuối phố nằm ở examples/ và trong thư viện cục bộ.
@@ -24,6 +35,7 @@ Hoàn thiện hệ thống trước khi chọn model thật. Từ Phase 04 đế
 
 SQLite v3 thêm lịch sử hồ sơ và metadata ảnh. library.html dùng library.js và creative.mjs với POST /library, /sample và GET /reference. Hồ sơ có kiểu, khóa, phiên bản, prompt và liên kết tới cảnh trong bản đã duyệt. Xử lý bằng JavaScript, FFmpeg và Canvas. Dữ liệu mẫu tạo theo yêu cầu. Mặc định kết nối văn bản thật đã tắt. Tài liệu bắt đầu ở [Quản lý tài sản](docs/ASSET_MANAGEMENT.md).
 
+
 ## Phase 04.1 • Cấu hình và quyền AI
 
 [Quản lý API](http://127.0.0.1:4286/api-settings.html) độc lập dự án. Phiên mới chọn Cloud chưa cấp quyền, máy chủ tắt Live. Cấu hình trong RAM theo trình duyệt và nhóm, dùng chung khóa trong cùng provider khi người dùng chọn. Chỉ bật MOCK qua lựa chọn kiểm thử. Điều này thay thế cách mặc định mô phỏng của Phase 03.1 và Phase 04. Không thay đổi SQLite v3. Đọc [quy tắc truy cập](docs/AI_ACCESS_CONTROL.md).
@@ -35,3 +47,7 @@ Trang storyboard.html dùng JavaScript module, Canvas, Web Worker và FFmpeg c�
 ## Phase 06 • Schema 5
 
 Video Production nhận manifest đã duyệt, tạo snapshot và chạy job trong SQLite. Local FFmpeg, Manual Import và Mock tạo được MP4 đã kiểm tra, phiên bản take, bản trim và Rough Cut. Giao diện cập nhật hàng đợi bằng SSE và polling. FFmpeg giữ nguồn, sinh phụ phẩm trong storage/project/production. Cloud và model inference local đang ở trạng thái NOT_IMPLEMENTED. Xem [quy trình sản xuất](docs/VIDEO_GENERATION.md).
+
+## Phase 07 • Schema 6
+
+Trang quality.html phân tích take/clip bằng FFmpeg, so metadata và pixel, lưu issue và review, dùng SQLite lease với SSE. Có frame comparison, preset, điểm theo độ bao phủ, bản sửa Phase 06, PDF in từ trình duyệt và Quality Approval Manifest. Vision AI thật chưa có adapter. [Quy trình QC](docs/QUALITY_CONTROL.md).

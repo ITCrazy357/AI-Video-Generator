@@ -334,6 +334,7 @@ async function boot(){
 }
 boot().catch(e=>{$('warning').textContent='Không mở được dự án. '+e.message})
 
+
 window.addEventListener('message',async e=>{
  if(e.origin!==location.origin||e.data!=='kh-access-refresh')return
  const h=await fetch('/health').then(r=>r.json())
@@ -348,3 +349,4 @@ $('production').onclick=()=>run(()=>location.assign('/video-production.html?id='
 $('storyboard').onclick=()=>run(()=>location.assign('/storyboard.html?id='+p.id))
 $('library').onclick=()=>run(()=>location.assign('/library.html?id='+p.id))
 $('writer').onclick=()=>run(()=>location.assign('/studio.html?id='+p.id))
+

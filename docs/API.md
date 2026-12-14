@@ -2,7 +2,7 @@
 
 Địa chỉ mặc định http://127.0.0.1:4286. GET /health trả hasFF, provider và schema. GET /, /index.html, /ui.js và MP4 hợp lệ hỗ trợ giao diện. Media chỉ từ demo/1..3.mp4, output/UUID.mp4 hoặc storage/UUID/videos|exports/UUID.mp4.
 
-Các thao tác dưới đây dùng POST /tên, Content-Type application/json và Origin trùng địa chỉ ứng dụng. Giới hạn body dưới 16 triệu ký tự. Trong Phase 03.1 chỉ gửi X-Key với op connect của /studio. Không dùng khóa trong JSON.
+Các thao tác dưới đây dùng POST /tên, Content-Type application/json và Origin trùng địa chỉ ứng dụng. Giới hạn body dưới 16 triệu ký tự. Chỉ gửi X-Key với op connect của /studio. Không dùng khóa trong JSON.
 
 | Đường dẫn | Body | Kết quả |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ Các thao tác dưới đây dùng POST /tên, Content-Type application/json và
 | /snapshots | {id} | Liệt kê bản sao |
 | /recover | {id,snapshot,verify} | true chỉ kiểm tra, false hoặc bỏ qua tạo bản mới |
 | /database-backup | {} | Đường dẫn SQLite và SHA-256 |
-| /ideas, /write | {idea,style,ratio,secs,count,audio} | Tích hợp cũ, bị tắt trong Phase 03.1 |
+| /ideas, /write | {idea,style,ratio,secs,count,audio} | Tích hợp cũ đã tắt |
 
 Ví dụ doc tối thiểu có một cảnh
 
@@ -54,21 +54,6 @@ POST /studio nhận id, op và rev cho thao tác ghi. Trả id, rev, studio, sta
 | reconcile | request, confirmed=true | Xác nhận UNKNOWN thất bại sau khi đối soát |
 
 step nhận ideas, direction, outline, screenplay, dialogue, continuity, review hoặc revision. ideas nhận count 3, 5, 10 hoặc 1 khi đã chọn ý tưởng, instruction combine hoặc variation. revision nhận instruction, tùy chọn sceneId và đoạn selected với start/end trong action. Dùng /script với id và rev để xem chi tiết bản cũ. Lỗi 400 khi validation hoặc quota, 409 với xung đột hay token lặp, 422 khi phản hồi không hoàn chỉnh hoặc nhà cung cấp báo lỗi.
-
-## Phase 03.1
-
-GET /studio.html cấp cookie kh31. GET /health cho biết mặc định hệ thống, không phản ánh trạng thái riêng từng phiên. POST /studio giữ id, rev và op. Phản hồi dự án có connection và accounting. Không gửi khoá trong JSON.
-
-| op | Bổ sung | Ý nghĩa |
-| --- | --- | --- |
-| connect | provider, model, khóa qua X-Key | Kiểm tra GET metadata, xem connection.ready và connection.error. Chưa bật Live |
-| activate | provider, model, confirm=true | Kích hoạt đúng model đã kiểm tra và giới hạn một lượt |
-| disconnect | không | Xóa khóa phiên, ngắt yêu cầu, giữ trạng thái đã ngắt |
-| mock | không | Xóa khóa phiên và chuyển rõ ràng sang mock |
-| generate | expectedProvider, expectedModel, confirm=true khi Live | Tạo một kết quả sau khi kiểm tra lại phiên và hạn mức |
-| cancel | token UUID của yêu cầu | Ngắt HTTP đang chờ của cùng phiên và dự án |
-
-Xem OPENROUTER_SETUP.md để xử lý lỗi. Khi truy vấn tín dụng không được phép, credits có thể null. Không diễn giải HTTP 200 của connect là đã sẵn sàng nếu ready=false.
 
 ## Phase 03.1 • AI văn bản
 
@@ -102,3 +87,7 @@ ai đi qua guard trước khi thực hiện mô phỏng. animatic khởi tạo b
 POST /production dùng JSON cùng origin, id dự án và op. overview trả về board, capability, cấu hình và video import. plan nhận board/version, manifest tùy chọn, scope, shots, settings và shotSettings. create nhận thêm token UUID, priority, reuse và paused. state nhận batch, board và version. batch nhận action pause, resume hoặc stop. job nhận cancel, retry hoặc resolve sau xác nhận. log trả lượt xử lý nội bộ. review quản lý take. package, mapping, assembly, rough và proxy xử lý các tệp cục bộ.
 
 POST /production-upload/PROJECT nhận application/octet-stream với X-File-Name mã hóa URL. GET /production-events/PROJECT là SSE thông báo cập nhật và heartbeat. Giao diện gọi state khi reconnect và polling. GET video dùng Range và MIME theo loại tệp trong kho.
+
+## Quality Control
+
+POST /quality dùng id dự án, JSON và cùng origin. overview trả preset, batch, clip và lịch sử. enqueue nhận idempotency token, scope, board/version, shot/take, batch, rough hoặc import, mức ưu tiên và cấu hình. state xem tóm tắt; detail trả metrics, issue và approval. queue hỗ trợ pause, resume, cancel và retry. findings sửa nhiều vấn đề. approve áp dụng theo item, cảnh hoặc run. evidence lấy frame theo index/giây và có thể giữ ảnh. report trả JSON, zip đóng gói ảnh đã giữ, manifest bàn giao QC. repair đưa job sửa vào Phase 06. vision xử lý Mock riêng hoặc guard Cloud. Kết nối /production-events/PROJECT nhận event update và dùng polling khi mất kết nối.

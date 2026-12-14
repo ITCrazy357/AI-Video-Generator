@@ -190,3 +190,5 @@ try{
  assert(!logs.includes(secret));assert.deepEqual(errors,[])
  pass('No test key in SQLite, logs, browser storage, backups or project JSON')
 }finally{await browser.close();await stop();mock.closeAllConnections();mock.close()}
+
+

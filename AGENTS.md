@@ -49,3 +49,8 @@ Hoàn thiện hệ thống trước khi chọn model thật. Từ Phase 04 đế
 - Kiểm tra Production Manifest từ bản duyệt trong cùng dự án. Giữ snapshot batch, lease và token chống trùng khi sửa scheduler. Phân biệt UNKNOWN và FAILED.
 - Dùng tests/phase06.mjs, tests/phase06-media.mjs và tests/benchmark06.mjs với harness tạm. Giữ Live tắt. Phân biệt số frame giải mã và thời lượng container.
 - Cập nhật tài liệu Sản xuất video khi đổi trạng thái job, định dạng lưu trữ hoặc hợp đồng bàn giao.
+
+## Phase 07
+- Giữ nguồn video và take cũ khi sửa. Thao tác Local, metadata, người duyệt và Mock Vision có nguồn riêng. Không cộng Mock vào điểm QC.
+- Dùng tests/phase07.mjs và tests/benchmark07.mjs trên kho tạm. Giữ nhãn gốc khi đánh giá detector và ghi rõ bộ mẫu nhỏ, mode, ngưỡng, false positive và false negative.
+- Dùng lease và kiểm tra hash media trước kết luận. Giữ backup evidence do người duyệt chọn. Đọc docs/QUALITY_CONTROL.md và docs/QUALITY_REVIEW.md.

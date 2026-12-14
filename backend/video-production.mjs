@@ -105,6 +105,10 @@ async function assembly(b){
   shots,contentReady:m.contentReady,missing:shots.filter(s=>s.validation==='MISSING').map(s=>s.shot),
   processingRequirements:['H.264 yuv420p, AAC stereo 48 kHz, CFR']}
  if(b.op==='assembly')return report
+ const {roughQuality}=await import('./quality.mjs')
+ const qc=await roughQuality(b.id,shots)
+ check(!qc.length||b.confirmQuality===true,'Có '+qc.length+' shot đã kiểm tra nhưng chưa đủ điều kiện duyệt. Xác nhận xuất bản nháp.',409)
+ report.qualityWarnings=qc
  check(shots.length,'Chọn shot để ghép.')
  check(m.contentReady,'Storyboard cần được cập nhật hoặc duyệt lại.')
  check(shots.every(s=>s.validation!=='OUTDATED'),'Có take phụ thuộc đã cũ. Chọn lại take phù hợp.')

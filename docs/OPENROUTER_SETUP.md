@@ -1,3 +1,5 @@
+> Tài liệu lịch sử Phase 03.1. Từ Phase 04 ứng dụng mặc định tắt kết nối thật. Hoãn các bước thử thật đến Phase 13.
+
 # Kết nối OpenRouter trong Xưởng biên kịch
 
 1. Chạy Mo-ung-dung.cmd nếu máy chủ chưa chạy. Mở [Test 01 đã chuẩn bị](http://127.0.0.1:4286/studio.html?id=8906421f-2498-4f87-9981-7c6009eb4dd9#settings) trên máy này. Với dự án khác, chọn dự án đang làm → Xưởng biên kịch → Cấu hình.
@@ -18,3 +20,4 @@
 - Cửa sổ chế độ riêng tư, hồ sơ khác hoặc dự án khác không dùng lại kết nối cũ.
 
 Xem thêm [Quản lý khóa](API_KEY_MANAGEMENT.md) và [Bảy bài kiểm thử](LIVE_AI_TESTING.md).
+

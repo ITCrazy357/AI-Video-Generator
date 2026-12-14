@@ -47,3 +47,7 @@ director và enhance dùng nhóm text. textToImage dùng image. inspect dùng vi
 ## Phase 06
 
 Chế độ Cloud gọi guard nhóm video với capability generate trước mọi thay đổi. Hộp thoại dùng thông báo tập trung và mở #video sang tab mới. Không có adapter Cloud thực thi. Khi quay lại cần người dùng chọn lại thao tác. FFmpeg, Mock do người dùng chọn, import, trim, xuất ZIP và Rough Cut không cần khóa.
+
+## Phase 07
+
+Quality Workspace gọi Vision Cloud qua guard vision/inspect. Hộp thoại mở #vision và giữ dữ liệu trang. Vision Mock là lựa chọn riêng, không chạy phân tích pixel và không góp điểm. Kiểm tra FFmpeg, preset, review, backup, sửa local và xuất không dùng khóa.
