@@ -1,0 +1,930 @@
+{
+  "CreativeBrief": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string"
+      },
+      "topic": {
+        "type": "string"
+      },
+      "idea": {
+        "type": "string"
+      },
+      "category": {
+        "type": "string"
+      },
+      "genre": {
+        "type": "string"
+      },
+      "platform": {
+        "type": "string"
+      },
+      "audience": {
+        "type": "string"
+      },
+      "aspect": {
+        "type": "string"
+      },
+      "style": {
+        "type": "string"
+      },
+      "storytelling": {
+        "type": "string"
+      },
+      "language": {
+        "type": "string"
+      },
+      "tone": {
+        "type": "string"
+      },
+      "emotion": {
+        "type": "string"
+      },
+      "dialogue": {
+        "type": "string"
+      },
+      "narration": {
+        "type": "string"
+      },
+      "ending": {
+        "type": "string"
+      },
+      "required": {
+        "type": "string"
+      },
+      "avoid": {
+        "type": "string"
+      },
+      "extra": {
+        "type": "string"
+      },
+      "source": {
+        "type": "string"
+      },
+      "duration": {
+        "type": "number"
+      },
+      "creativity": {
+        "type": "number"
+      },
+      "characters": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "title",
+      "topic",
+      "idea",
+      "category",
+      "genre",
+      "platform",
+      "audience",
+      "aspect",
+      "style",
+      "storytelling",
+      "language",
+      "tone",
+      "emotion",
+      "dialogue",
+      "narration",
+      "ending",
+      "required",
+      "avoid",
+      "extra",
+      "source",
+      "duration",
+      "creativity",
+      "characters"
+    ],
+    "additionalProperties": false
+  },
+  "GeneratedIdea": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "logline": {
+        "type": "string"
+      },
+      "synopsis": {
+        "type": "string"
+      },
+      "genre": {
+        "type": "string"
+      },
+      "hook": {
+        "type": "string"
+      },
+      "audience": {
+        "type": "string"
+      },
+      "impact": {
+        "type": "string"
+      },
+      "usp": {
+        "type": "string"
+      },
+      "visualStyle": {
+        "type": "string"
+      },
+      "difficulty": {
+        "type": "string"
+      },
+      "duration": {
+        "type": "number"
+      },
+      "sceneCount": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "id",
+      "title",
+      "logline",
+      "synopsis",
+      "genre",
+      "hook",
+      "audience",
+      "impact",
+      "usp",
+      "visualStyle",
+      "difficulty",
+      "duration",
+      "sceneCount"
+    ],
+    "additionalProperties": false
+  },
+  "StoryOutline": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string"
+      },
+      "direction": {
+        "type": "string"
+      },
+      "beats": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "factChecks": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "title",
+      "direction",
+      "beats",
+      "factChecks"
+    ],
+    "additionalProperties": false
+  },
+  "Dialogue": {
+    "type": "object",
+    "properties": {
+      "speaker": {
+        "type": "string"
+      },
+      "line": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "speaker",
+      "line"
+    ],
+    "additionalProperties": false
+  },
+  "Narration": {
+    "type": "object",
+    "properties": {
+      "text": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "text"
+    ],
+    "additionalProperties": false
+  },
+  "ScriptScene": {
+    "type": "object",
+    "properties": {
+      "sceneId": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "narrativePurpose": {
+        "type": "string"
+      },
+      "location": {
+        "type": "string"
+      },
+      "timeOfDay": {
+        "type": "string"
+      },
+      "action": {
+        "type": "string"
+      },
+      "emotion": {
+        "type": "string"
+      },
+      "visualDescription": {
+        "type": "string"
+      },
+      "cameraSuggestion": {
+        "type": "string"
+      },
+      "backgroundMusic": {
+        "type": "string"
+      },
+      "transition": {
+        "type": "string"
+      },
+      "continuityNotes": {
+        "type": "string"
+      },
+      "sceneNumber": {
+        "type": "integer"
+      },
+      "startTime": {
+        "type": "number"
+      },
+      "endTime": {
+        "type": "number"
+      },
+      "duration": {
+        "type": "number"
+      },
+      "characters": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "dialogue": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "speaker": {
+              "type": "string"
+            },
+            "line": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "speaker",
+            "line"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "narration": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "soundEffects": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "sceneId",
+      "title",
+      "narrativePurpose",
+      "location",
+      "timeOfDay",
+      "action",
+      "emotion",
+      "visualDescription",
+      "cameraSuggestion",
+      "backgroundMusic",
+      "transition",
+      "continuityNotes",
+      "sceneNumber",
+      "startTime",
+      "endTime",
+      "duration",
+      "characters",
+      "dialogue",
+      "narration",
+      "soundEffects"
+    ],
+    "additionalProperties": false
+  },
+  "Screenplay": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string"
+      },
+      "logline": {
+        "type": "string"
+      },
+      "synopsis": {
+        "type": "string"
+      },
+      "creativeDirection": {
+        "type": "string"
+      },
+      "mainTheme": {
+        "type": "string"
+      },
+      "storyStructure": {
+        "type": "string"
+      },
+      "openingHook": {
+        "type": "string"
+      },
+      "mainContent": {
+        "type": "string"
+      },
+      "conflict": {
+        "type": "string"
+      },
+      "climax": {
+        "type": "string"
+      },
+      "resolution": {
+        "type": "string"
+      },
+      "ending": {
+        "type": "string"
+      },
+      "callToAction": {
+        "type": "string"
+      },
+      "characters": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "locations": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "scenes": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "sceneId": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "narrativePurpose": {
+              "type": "string"
+            },
+            "location": {
+              "type": "string"
+            },
+            "timeOfDay": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string"
+            },
+            "emotion": {
+              "type": "string"
+            },
+            "visualDescription": {
+              "type": "string"
+            },
+            "cameraSuggestion": {
+              "type": "string"
+            },
+            "backgroundMusic": {
+              "type": "string"
+            },
+            "transition": {
+              "type": "string"
+            },
+            "continuityNotes": {
+              "type": "string"
+            },
+            "sceneNumber": {
+              "type": "integer"
+            },
+            "startTime": {
+              "type": "number"
+            },
+            "endTime": {
+              "type": "number"
+            },
+            "duration": {
+              "type": "number"
+            },
+            "characters": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "dialogue": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "speaker": {
+                    "type": "string"
+                  },
+                  "line": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "speaker",
+                  "line"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "narration": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "text"
+              ],
+              "additionalProperties": false
+            },
+            "soundEffects": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "sceneId",
+            "title",
+            "narrativePurpose",
+            "location",
+            "timeOfDay",
+            "action",
+            "emotion",
+            "visualDescription",
+            "cameraSuggestion",
+            "backgroundMusic",
+            "transition",
+            "continuityNotes",
+            "sceneNumber",
+            "startTime",
+            "endTime",
+            "duration",
+            "characters",
+            "dialogue",
+            "narration",
+            "soundEffects"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "totalDuration": {
+        "type": "number"
+      },
+      "factChecks": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "title",
+      "logline",
+      "synopsis",
+      "creativeDirection",
+      "mainTheme",
+      "storyStructure",
+      "openingHook",
+      "mainContent",
+      "conflict",
+      "climax",
+      "resolution",
+      "ending",
+      "callToAction",
+      "characters",
+      "locations",
+      "scenes",
+      "totalDuration",
+      "factChecks"
+    ],
+    "additionalProperties": false
+  },
+  "ScriptReview": {
+    "type": "object",
+    "properties": {
+      "score": {
+        "type": "number"
+      },
+      "criteria": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "enum": [
+                "hook",
+                "coherence",
+                "originality",
+                "characters",
+                "dialogue",
+                "emotion",
+                "pacing",
+                "visual",
+                "audience",
+                "feasibility",
+                "duration"
+              ]
+            },
+            "score": {
+              "type": "number"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "issues": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "suggestions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "sceneIds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "name",
+            "score",
+            "reason",
+            "issues",
+            "suggestions",
+            "sceneIds"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "score",
+      "criteria"
+    ],
+    "additionalProperties": false
+  },
+  "ScriptRevision": {
+    "type": "object",
+    "properties": {
+      "reason": {
+        "type": "string"
+      },
+      "script": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "logline": {
+            "type": "string"
+          },
+          "synopsis": {
+            "type": "string"
+          },
+          "creativeDirection": {
+            "type": "string"
+          },
+          "mainTheme": {
+            "type": "string"
+          },
+          "storyStructure": {
+            "type": "string"
+          },
+          "openingHook": {
+            "type": "string"
+          },
+          "mainContent": {
+            "type": "string"
+          },
+          "conflict": {
+            "type": "string"
+          },
+          "climax": {
+            "type": "string"
+          },
+          "resolution": {
+            "type": "string"
+          },
+          "ending": {
+            "type": "string"
+          },
+          "callToAction": {
+            "type": "string"
+          },
+          "characters": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "scenes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "sceneId": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "narrativePurpose": {
+                  "type": "string"
+                },
+                "location": {
+                  "type": "string"
+                },
+                "timeOfDay": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string"
+                },
+                "emotion": {
+                  "type": "string"
+                },
+                "visualDescription": {
+                  "type": "string"
+                },
+                "cameraSuggestion": {
+                  "type": "string"
+                },
+                "backgroundMusic": {
+                  "type": "string"
+                },
+                "transition": {
+                  "type": "string"
+                },
+                "continuityNotes": {
+                  "type": "string"
+                },
+                "sceneNumber": {
+                  "type": "integer"
+                },
+                "startTime": {
+                  "type": "number"
+                },
+                "endTime": {
+                  "type": "number"
+                },
+                "duration": {
+                  "type": "number"
+                },
+                "characters": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "dialogue": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "speaker": {
+                        "type": "string"
+                      },
+                      "line": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "speaker",
+                      "line"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "narration": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ],
+                  "additionalProperties": false
+                },
+                "soundEffects": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "sceneId",
+                "title",
+                "narrativePurpose",
+                "location",
+                "timeOfDay",
+                "action",
+                "emotion",
+                "visualDescription",
+                "cameraSuggestion",
+                "backgroundMusic",
+                "transition",
+                "continuityNotes",
+                "sceneNumber",
+                "startTime",
+                "endTime",
+                "duration",
+                "characters",
+                "dialogue",
+                "narration",
+                "soundEffects"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "totalDuration": {
+            "type": "number"
+          },
+          "factChecks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "title",
+          "logline",
+          "synopsis",
+          "creativeDirection",
+          "mainTheme",
+          "storyStructure",
+          "openingHook",
+          "mainContent",
+          "conflict",
+          "climax",
+          "resolution",
+          "ending",
+          "callToAction",
+          "characters",
+          "locations",
+          "scenes",
+          "totalDuration",
+          "factChecks"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "reason",
+      "script"
+    ],
+    "additionalProperties": false
+  },
+  "Ideas": {
+    "type": "object",
+    "properties": {
+      "ideas": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "logline": {
+              "type": "string"
+            },
+            "synopsis": {
+              "type": "string"
+            },
+            "genre": {
+              "type": "string"
+            },
+            "hook": {
+              "type": "string"
+            },
+            "audience": {
+              "type": "string"
+            },
+            "impact": {
+              "type": "string"
+            },
+            "usp": {
+              "type": "string"
+            },
+            "visualStyle": {
+              "type": "string"
+            },
+            "difficulty": {
+              "type": "string"
+            },
+            "duration": {
+              "type": "number"
+            },
+            "sceneCount": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "logline",
+            "synopsis",
+            "genre",
+            "hook",
+            "audience",
+            "impact",
+            "usp",
+            "visualStyle",
+            "difficulty",
+            "duration",
+            "sceneCount"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "ideas"
+    ],
+    "additionalProperties": false
+  },
+  "Direction": {
+    "type": "object",
+    "properties": {
+      "analysis": {
+        "type": "string"
+      },
+      "direction": {
+        "type": "string"
+      },
+      "concept": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "analysis",
+      "direction",
+      "concept"
+    ],
+    "additionalProperties": false
+  }
+}

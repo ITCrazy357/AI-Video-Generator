@@ -34,3 +34,23 @@ Ví dụ doc tối thiểu có một cảnh
 ```
 
 shots có thể rỗng trước khi soạn. Khi có cảnh số phần tử phải bằng count từ 1 đến 30. secs nhận 4, 6, 8. ratio nhận 9:16 hoặc 16:9. Gửi rev mới nhất nhận từ máy chủ. Lỗi trả JSON có error, 400 khi dữ liệu sai, 404 khi thiếu tài nguyên, 409 khi tranh chấp, 500 khi lỗi nội bộ. Khi mất phản hồi /start, đọc lại /get và đối soát trước khi tạo mới.
+
+## Phase 03
+
+GET /studio.html?id=UUID mở xưởng. GET /health trả schema 2 và textProvider mặc định mock. Trạng thái thật của cấu hình từng dự án nằm ở studio.config.provider.
+
+POST /studio nhận id, op và rev cho thao tác ghi. Trả id, rev, studio, state, versions, usage, spent, warning và models. Dữ liệu trả về có thể lớn. Giới hạn tại máy cục bộ. Không gửi khóa trong body.
+
+| op | Trường bổ sung | Kết quả |
+| --- | --- | --- |
+| get | không cần rev | Phiên bản hiện tại hoặc brief mặc định |
+| save | một hoặc nhiều trường brief, ideas, selected, favorites, outline, script, mode, config | Lưu bản đầy đủ của từng trường được gửi |
+| generate | step, token UUID duy nhất, operation UUID chung cho chuỗi | Thực hiện một bước, lưu kết quả sau khi kiểm tra |
+| lock | sceneId | Đảo trạng thái khóa |
+| decide | name, index tính từ 0, choice accepted hoặc rejected | Ghi quyết định cho một đề xuất |
+| apply, discard | không | Áp dụng hoặc bỏ bản sửa đang xem |
+| approve, archive | không | Duyệt hoặc lưu trữ |
+| restore | version là rev trước | Tạo nháp mới từ lịch sử biên kịch |
+| reconcile | request, confirmed=true | Xác nhận UNKNOWN thất bại sau khi đối soát |
+
+step nhận ideas, direction, outline, screenplay, dialogue, continuity, review hoặc revision. ideas nhận count 3, 5, 10 hoặc 1 khi đã chọn ý tưởng, instruction combine hoặc variation. revision nhận instruction, tùy chọn sceneId và đoạn selected với start/end trong action. Dùng /script với id và rev để xem chi tiết bản cũ. Lỗi 400 khi validation hoặc quota, 409 với xung đột hay token lặp, 422 khi phản hồi không hoàn chỉnh hoặc nhà cung cấp báo lỗi.

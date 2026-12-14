@@ -1,3 +1,4 @@
+import {studio} from './text/workflow.mjs'
 import {list,detail,history,read} from './repository.mjs'
 import {change,assemble} from './services.mjs'
 import {migrate} from './migration.mjs'
@@ -7,6 +8,7 @@ import {invoke} from './providers.mjs'
 import {check} from './errors.mjs'
 import {text} from './validators.mjs'
 export const routes=new Map([
+ ['studio',studio],
  ['list',b=>list(text(b.q))],['get',b=>detail(b.id)],
  ...['create','save','rename','duplicate','archive','delete','restore','select'].map(op=>[op,b=>change(op,b)]),
  ['history',b=>history(b.id)],['script',b=>read(b.id,b.rev)],

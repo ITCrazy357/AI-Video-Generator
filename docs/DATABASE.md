@@ -1,6 +1,6 @@
 # Cơ sở dữ liệu
 
-Tệp data/khung.sqlite, WAL, synchronous FULL, foreign_keys ON, busy_timeout 5000 ms. Migration backend/migrations/001.sql chạy trong transaction. PRAGMA user_version = 1. Thêm bước mới cuối danh sách migrations, không sửa migration đã phát hành. Từ chối mở schema mới hơn. Sao lưu trước nâng cấp. Khôi phục bằng bản sao tương ứng thay vì hạ phiên bản tại chỗ.
+Tệp data/khung.sqlite, WAL, synchronous FULL, foreign_keys ON, busy_timeout 5000 ms. Migration backend/migrations/001.sql chạy trong transaction. Ban đầu PRAGMA user_version = 1, sau 002.sql là 2. Thêm bước mới cuối danh sách migrations, không sửa migration đã phát hành. Từ chối mở schema mới hơn. Sao lưu trước nâng cấp. Khôi phục bằng bản sao tương ứng thay vì hạ phiên bản tại chỗ.
 
 ```mermaid
 erDiagram
@@ -12,7 +12,9 @@ erDiagram
  scene_versions ||--o{ generation_jobs : version
  assets o|--o{ generation_jobs : result
  generation_jobs ||--o{ generation_attempts : attempts
- generation_jobs ||--o| usage_logs : cost
+ generation_jobs o|--o| usage_logs : cost
+ projects ||--o{ usage_logs : requests
+ scripts o|--o{ usage_logs : tracks
  scripts ||--o{ project_snapshots : captures
  projects {
   TEXT id PK
@@ -71,7 +73,21 @@ erDiagram
   TEXT result
  }
  usage_logs {
-  TEXT job PK,FK
+  TEXT id PK
+  TEXT job FK
+  TEXT project FK
+  INTEGER rev FK
+  TEXT operation
+  TEXT step
+  TEXT provider
+  TEXT model
+  TEXT status
+  INTEGER input_tokens
+  INTEGER output_tokens
+  INTEGER total_tokens
+  INTEGER elapsed_ms
+  REAL estimate
+  TEXT meta
   REAL cost
   TEXT created
  }
@@ -97,3 +113,10 @@ erDiagram
 - assets lưu đường dẫn tương đối, loại media hiện xác định theo thư mục. Không ghi blob video. SHA-256 lưu trong manifest khi sao lưu. Chi phí không biết để NULL. Mốc thời gian ISO UTC.
 - Snapshot tham chiếu revision. checksum khác NULL chỉ bản kèm media. generation_jobs.version trỏ đầu vào khi chờ và phiên bản kết quả khi xong. Lần gửi vẫn có request bất biến trong job.
 - ACTIVE, ARCHIVED, DELETED lần lượt là đang làm, lưu trữ và thùng rác. Phục hồi luôn về ACTIVE. Không có API xóa vật lý.
+
+
+## Migration 002
+
+Giữ 10 bảng. Không sửa 001.sql. Trước khi nâng database v1, sao lưu SQLite dưới data/backups/pre-v1-UUID.sqlite và kiểm tra integrity_check, foreign_key_check cùng SHA-256. Quá trình chuyển bảng usage_logs nằm trong transaction. Job video cũ giữ nguyên id, số tiền và thời gian. Dòng văn bản có job NULL, khóa chính id là UUID yêu cầu. Chỉ mục theo project và operation, tối đa một lượt GENERATING mỗi dự án. Bản ghi có thể FAILED hoặc UNKNOWN mà không tạo revision mới.
+
+Trường scripts.doc.studio tái sử dụng lịch sử hiện có. Mỗi lần thay đổi ghi parent, created và reason. Lần gọi mô hình ghi thêm cấu hình, model, provider, promptVersion và request. Tra cứu usage_logs theo request để xem token, cost và thời gian. Tài liệu cũ thiếu studio được khởi tạo trong bộ nhớ tới lần ghi đầu tiên. Không tạo lại ID cảnh video để biểu diễn cảnh nội dung.

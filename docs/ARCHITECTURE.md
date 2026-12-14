@@ -32,3 +32,11 @@ Mặc định dùng mock, sao chép demo ngang 4 giây và báo chi phí 0. Khô
 Mỗi thư mục dữ liệu chỉ chạy một tiến trình. KH_HOME đổi thư mục dữ liệu, KH_PORT đổi cổng, KHUNG_HINH_NO_BROWSER=1 ngăn mở Explorer. Khi đổi KH_HOME cần cung cấp demo/ và output/ cũ nếu dùng đường dẫn tương ứng. Giao diện không có xác thực đa người dùng. Mọi tab trên cùng máy dùng chung thư viện SQLite. Không công khai cổng.
 
 Các tệp đầu ra mới có tên UUID. Giao dịch SQL không rollback filesystem. Sự cố có thể để lại tệp hoặc thư mục không được tham chiếu. Không tự dọn. Sao chép, tính hash và truy vấn SQLite đồng bộ có thể làm giao diện chờ khi dự án lớn. Để đổi DB cần thay lớp truy vấn SQL ở repository, jobs, recovery, migration và driver. Thêm provider qua providers.mjs và kiểm tra mapping trạng thái, model, metadata trước khi kích hoạt.
+
+## Phase 03 • Văn bản
+
+studio.html?id=UUID phục vụ giao diện biệt lập. POST /studio đi qua controllers rồi backend/text/workflow.mjs. Bộ điều phối chuẩn hóa brief, kiểm tra revision, giữ ngân sách và ghi usage_logs trước I/O. prompts.mjs tách vai trò khỏi dữ liệu. adapters.mjs và mock.mjs tạo cùng dạng kết quả. schema.mjs kiểm tra cấu trúc lẫn quy tắc nghiệp vụ. Kết quả hợp lệ và nhật ký thành công được ghi trong cùng transaction có kiểm tra lại rev. Không giữ khóa database trong lúc chờ mạng.
+
+studio.script.scenes đại diện phân cảnh kể chuyện độc lập với scenes/scene_versions của clip Phase 02. Đổi thứ tự trong xưởng không sửa hoặc tạo clip. Bảng scripts giữ lịch sử chung cho hai màn hình. Trình dựng không ghi đè studio khi lưu form cũ. Thao tác chọn revision toàn dự án trong trình dựng phục hồi cả tài liệu ở thời điểm đó. Để chỉ phục hồi biên kịch, dùng tab Phiên bản trong xưởng.
+
+Các mô-đun và giới hạn gọi thật xem AI_PROVIDERS.md. Quy tắc kiểm tra xem SCRIPT_SCHEMA.md. Hướng dẫn sử dụng xem SCRIPT_WORKFLOW.md.

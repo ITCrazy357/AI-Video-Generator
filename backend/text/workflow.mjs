@@ -1,0 +1,227 @@
+import {randomUUID as uid} from 'node:crypto'
+import {isDeepStrictEqual as equal} from 'node:util'
+import {all,one,run,tx,now} from '../database.mjs'
+import {commit,current,read} from '../repository.mjs'
+import {check,PublicError} from '../errors.mjs'
+import {text} from '../validators.mjs'
+import {textProviders} from '../providers.mjs'
+import {schema,schemas,screenplay,brief,locks,review} from './schema.mjs'
+import {defaults,config,models} from './config.mjs'
+import {prompt} from './prompts.mjs'
+
+const json=JSON.stringify
+const uuid=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x)
+function initial(p){
+ const fields=Object.keys(schemas.CreativeBrief.properties)
+ const brief=Object.fromEntries(fields.map(k=>[k,'']))
+ Object.assign(brief,{title:p.title,idea:p.idea,aspect:p.ratio,style:p.style,language:'Tiếng Việt',dialogue:'auto',narration:'auto',duration:60,characters:-1,creativity:65})
+ return {brief,config:{...defaults},status:'DRAFT',ideas:[],favorites:[],selected:[],locked:[],decisions:{},stages:{},mode:'STANDARD'}
+}
+function checkIdea(i){
+ schema(schemas.GeneratedIdea,i)
+ check(i.id.trim()&&i.title.trim()&&i.logline.trim()&&i.duration>0&&i.sceneCount>0,'Ý tưởng không hợp lệ.')
+}
+function reset(s){
+ s.status='DRAFT';s.decisions={};delete s.proposal;delete s.review;delete s.continuity
+}
+function edited(s){
+ reset(s)
+ // Continuing from an edited screenplay must never regenerate the upstream outline.
+ s.stages={direction:s.direction?'DONE':'SKIPPED',outline:s.outline?'DONE':'SKIPPED',screenplay:'DONE',dialogue:'SKIPPED'}
+}
+function record(p,s,reason,extra={}){
+ s.meta={parent:p.rev,created:now(),reason,...extra}
+ const result=commit(p.id,{...p,studio:s})
+ return view(result)
+}
+const log=id=>all('SELECT * FROM usage_logs WHERE project=? AND job IS NULL ORDER BY rowid DESC',id)
+const spent=rows=>rows.reduce((sum,r)=>sum+(r.cost??r.estimate??0),0)
+function view(p){
+ const s=p.studio||initial(p),usage=log(p.id)
+ return {id:p.id,rev:p.rev,title:p.title,studio:s,models,usage,state:usage.some(r=>r.status==='GENERATING')?'GENERATING':s.status,spent:spent(usage),warning:spent(usage)>=s.config.budget*s.config.threshold/100,
+ versions:all(`SELECT rev,created,json_extract(doc,'$.studio.status') status,json_extract(doc,'$.studio.meta.reason') reason
+ FROM scripts WHERE project=? AND json_type(doc,'$.studio')='object' ORDER BY rev DESC`,p.id)}
+}
+function local(b){
+ const p=current(b),s=p.studio||initial(p)
+ const {op}=b
+ if(op==='save'){
+  if(b.config)s.config=config(b.config)
+  if(b.mode){check(['STANDARD','QUICK','PROFESSIONAL'].includes(b.mode));s.mode=b.mode}
+  if(b.brief&&!equal(s.brief,b.brief)){
+   s.brief=brief(b.brief);s.stages={};delete s.outline;delete s.direction;reset(s)
+  }
+  if(b.ideas){
+   check(Array.isArray(b.ideas)&&s.ideas.length===b.ideas.length)
+   b.ideas.forEach((i,k)=>{checkIdea(i);check(i.id===s.ideas[k].id)})
+   if(s.selected.some(id=>!equal(s.ideas.find(i=>i.id===id),b.ideas.find(i=>i.id===id)))){
+    s.stages={};delete s.outline;delete s.direction;reset(s)
+   }
+   s.ideas=b.ideas
+  }
+  for(const key of ['selected','favorites'])if(b[key]){
+   check(Array.isArray(b[key])&&b[key].every(id=>s.ideas.some(i=>i.id===id)))
+   if(key==='selected'&&!equal(b[key],s.selected)){s.stages={};delete s.outline;delete s.direction;reset(s)}
+   s[key]=[...new Set(b[key])]
+  }
+  if(b.outline&&!equal(b.outline,s.outline)){
+   s.outline=schema(schemas.StoryOutline,b.outline)
+   check(s.outline.beats.length>0,'Dàn ý trống.')
+   s.stages={direction:s.direction?'DONE':'SKIPPED',outline:'DONE'};reset(s)
+  }
+  if(b.script&&!equal(b.script,s.script)){
+   locks(s.script,b.script,s.locked)
+   s.script=screenplay(b.script,s.brief,false)
+   edited(s)
+  }
+ }else if(op==='lock'){
+  check(s.script?.scenes.some(a=>a.sceneId===b.sceneId))
+  s.locked=s.locked.includes(b.sceneId)?s.locked.filter(x=>x!==b.sceneId):[...s.locked,b.sceneId]
+ }else if(op==='decide'){
+  check(['accepted','rejected'].includes(b.choice)&&s.review?.criteria.some(c=>c.name===b.name&&c.suggestions[b.index]))
+  s.decisions[b.name+'-'+b.index]=b.choice
+ }else if(op==='reconcile'){
+  check(b.confirmed===true&&uuid(b.request),'Cần đối soát riêng.')
+  const result=run("UPDATE usage_logs SET status='FAILED' WHERE project=? AND id=? AND job IS NULL AND status='UNKNOWN'",p.id,b.request)
+  check(result.changes===1,'Không tìm thấy tác vụ chưa rõ.')
+ }else if(op==='approve'){
+  screenplay(s.script,s.brief)
+  check(!s.proposal,'Cần xử lý đề xuất trước.')
+  s.status='APPROVED'
+ }else if(op==='archive')s.status='ARCHIVED'
+ else if(op==='apply'||op==='discard'){
+  check(s.proposal,'Không có bản sửa.')
+  if(op==='apply'){
+   locks(s.script,s.proposal.script,s.locked)
+   s.script=screenplay(s.proposal.script,s.brief)
+   const reason=s.proposal.reason
+   edited(s)
+   return record(p,s,reason,{source:p.rev})
+  }
+  s.status=s.beforeProposal||'DRAFT';delete s.proposal
+ }else if(op==='restore'){
+  check(Number.isInteger(b.version))
+  const old=read(p.id,b.version).studio
+  check(old,'Bản cũ chưa có kịch bản.')
+  return record(p,{...old,config:s.config,status:'DRAFT'},'Khôi phục #'+b.version)
+ }else check(false)
+ return record(p,s,op)
+}
+function context(s,b){
+ const selected=s.ideas.filter(i=>s.selected.includes(i.id))
+ const task={instruction:text(b.instruction,4000),sceneId:text(b.sceneId,100),selected:text(b.selected,10000),start:Number.isInteger(b.start)?b.start:undefined,end:Number.isInteger(b.end)?b.end:undefined}
+ check(!task.selected||task.sceneId,'Thiếu cảnh được chọn.')
+ if(b.step==='ideas'){
+  check([1,3,5,10].includes(b.count)&&(![1].includes(b.count)||selected.length>0))
+  if(task.instruction==='combine')check(selected.length>=2,'Chọn ít nhất hai ý tưởng.')
+  if(task.instruction==='variation')check(selected.length===1,'Chọn một ý tưởng.')
+ }
+ if(['dialogue','review','continuity','revision'].includes(b.step))check(s.script,'Chưa có kịch bản.')
+ if(b.step==='revision'){
+  check(task.instruction.trim(),'Nhập yêu cầu sửa.')
+  if(task.sceneId){
+   const scene=s.script.scenes.find(a=>a.sceneId===task.sceneId)
+   check(scene&&!s.locked.includes(task.sceneId),'Cảnh đã khóa hoặc không tồn tại.')
+   if(task.selected)check(Number.isInteger(task.start)&&Number.isInteger(task.end)&&task.start>=0&&task.end<=scene.action.length&&scene.action.slice(task.start,task.end)===task.selected,'Đoạn chọn đã đổi.')
+  }
+ }
+ return {brief:s.brief,selected,prior:s.ideas.map(i=>i.logline),count:b.count,task,direction:s.direction,outline:s.outline,script:s.script,locked:s.locked}
+}
+function integrate(s,step,x,c){
+ if(step==='ideas'){
+  check(x.ideas.length===c.count,'Số ý tưởng sai.')
+  const key=v=>v.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')
+  for(const i of x.ideas){
+   checkIdea(i)
+   check(!s.ideas.some(j=>j.id===i.id||key(j.logline)===key(i.logline)||key(j.title)===key(i.title)),'Trùng ý tưởng.')
+   s.ideas.push(i)
+  }
+ }else if(step==='direction'||step==='outline'){
+  if(step==='outline')check(x.beats.length&&x.beats.every(v=>v.trim()),'Dàn ý trống.')
+  s[step]=x
+  if(step==='direction'){s.stages={};delete s.outline}
+  else s.stages={direction:s.stages.direction||'SKIPPED'}
+ }else if(step==='review'||step==='continuity'){
+  s[step]=review(x,s.script)
+  if(step==='review'){s.decisions={};if(s.status!=='APPROVED')s.status='IN_REVIEW'}
+ }else{
+  const script=screenplay(step==='revision'?x.script:x,s.brief)
+  locks(s.script,script,s.locked)
+  if(step==='dialogue'){
+   const strip=d=>({...d,scenes:d.scenes.map(({dialogue,narration,...rest})=>rest)})
+   check(equal(strip(s.script),strip(script)),'Bước thoại đã thay đổi cảnh.')
+  }
+  if(step==='revision'&&c.task.sceneId){
+   const {sceneId,selected,start,end}=c.task
+   const filter=d=>({...d,scenes:d.scenes.filter(a=>a.sceneId!==sceneId)})
+   const a=s.script.scenes.find(a=>a.sceneId===sceneId),z=script.scenes.find(a=>a.sceneId===sceneId)
+   check(z&&equal(filter(s.script),filter(script)),'Đã thay đổi ngoài cảnh chọn.')
+   if(selected)check(equal({...a,action:z.action},z)&&z.action.startsWith(a.action.slice(0,start))&&z.action.endsWith(a.action.slice(end)),'Đã sửa ngoài đoạn chọn.')
+  }
+  if(step==='revision'||s.status==='APPROVED'){
+   s.beforeProposal=s.status;s.proposal={script,reason:x.reason||step};s.status='REVISION_REQUESTED'
+  }else{
+   s.script=script;reset(s);delete s.stages.review;delete s.stages.continuity
+   if(step==='screenplay'){
+    s.stages.direction||='SKIPPED';s.stages.outline||='SKIPPED'
+    delete s.stages.dialogue
+   }
+  }
+ }
+ s.stages[step]='DONE'
+}
+function reserve(b){
+ const p=current(b),s=p.studio||initial(p),cfg=config(s.config)
+ check(uuid(b.token)&&uuid(b.operation),'Thiếu ID yêu cầu.')
+ check(!s.proposal,'Xử lý bản sửa trước khi tạo tiếp.')
+ check(!one('SELECT id FROM usage_logs WHERE id=?',b.token),'Yêu cầu trùng.',409)
+ check(cfg.provider==='mock'||process.env.KH_TEXT_LIVE==='1'&&b.confirm===true,'Chỉ bật MOCK MODE.')
+ const rows=log(p.id)
+ check(!rows.some(r=>r.status==='GENERATING'),'Đang tạo nội dung.',409)
+ check(!rows.some(r=>r.status==='UNKNOWN'&&r.provider!=='mock'&&r.step===b.step),'Tác vụ chưa rõ kết quả. Đối soát trước.')
+ check(rows.filter(r=>r.operation===b.operation).length<cfg.requests,'Đã hết lượt của thao tác.')
+ if(b.step==='revision')check(rows.filter(r=>r.step==='revision').length<cfg.revisions,'Đã hết lượt sửa của dự án.')
+ check(spent(rows)+cfg.reserve<=cfg.budget,'Vượt ngân sách đã đặt.')
+ const ctx=context(s,b),t=prompt(b.step,ctx)
+ const meta={provider:cfg.provider,model:cfg.model,prompt:t.name,promptVersion:t.version,config:cfg,brief:s.brief,selected:s.selected,task:ctx.task}
+ run(`INSERT INTO usage_logs(id,project,rev,operation,step,provider,model,status,estimate,created,meta)
+ VALUES(?,?,?,?,?,?,?,'GENERATING',?,?,?)`,b.token,p.id,p.rev,b.operation,b.step,cfg.provider,cfg.model,cfg.reserve,now(),json(meta))
+ return {p,s,ctx,t,meta,cfg}
+}
+const metric=x=>Number.isFinite(x)&&x>=0?x:null
+async function generate(b){
+ const {p,s,ctx,t,meta,cfg}=tx(()=>reserve(b)),started=Date.now()
+ let usage={}
+ function finish(status,rev){
+  run(`UPDATE usage_logs SET status=?,rev=?,input_tokens=?,output_tokens=?,total_tokens=?,cost=?,elapsed_ms=? WHERE id=?`,
+   status,rev,metric(usage.prompt_tokens),metric(usage.completion_tokens),metric(usage.total_tokens),metric(usage.cost),Date.now()-started,b.token)
+ }
+ try{
+  const result=await textProviders[cfg.provider].generate({config:cfg,prompt:t,step:b.step,ctx,fault:cfg.provider==='mock'?b.fault:undefined})
+  usage=result.usage
+  const output=schema(schemas[t.output],JSON.parse(result.content))
+  integrate(s,b.step,output,ctx)
+  return tx(()=>{
+   current(b)
+   const v=record(p,s,b.step,{...meta,request:b.token})
+   finish('DONE',v.rev)
+   return view(read(p.id))
+  })
+ }catch(e){
+  usage=e.usage||usage
+  finish(e.unknown||!(e instanceof PublicError||e instanceof SyntaxError)?'UNKNOWN':'FAILED',p.rev)
+  throw e instanceof PublicError?e:new PublicError('Phản hồi lỗi hoặc không đủ JSON. Đã giữ phiên bản trước.',422)
+ }
+}
+export async function studio(b){
+ if(b.op==='get')return view(read(b.id))
+ if(b.op!=='generate')return tx(()=>local(b))
+ const max=read(b.id).studio?.config.retries||0
+ for(let i=0;;i++){
+  try{return await generate(b)}
+  catch(e){
+   if(i>=max||!['MOCK • rate','MOCK • unavailable'].includes(e.message))throw e
+   b={...b,token:uid()}
+  }
+ }
+}

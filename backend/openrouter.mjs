@@ -48,3 +48,5 @@ export async function remote(route,b,key){
  }
  throw Error('Unsupported action')
 }
+
+export const openRouterChat=base+'/chat/completions'

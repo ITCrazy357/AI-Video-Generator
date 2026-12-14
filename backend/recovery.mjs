@@ -37,7 +37,8 @@ export function snapshot(b,media){
   const scripts=all('SELECT rev,created,doc FROM scripts WHERE project=? ORDER BY rev',p.id)
   const jobs=all('SELECT * FROM generation_jobs WHERE project=?',p.id)
   const attempts=all('SELECT a.* FROM generation_attempts a JOIN generation_jobs j ON j.id=a.job WHERE j.project=?',p.id)
-  const data=JSON.stringify({schema:1,project:p,files,scripts,jobs,attempts})
+  const textUsage=all('SELECT * FROM usage_logs WHERE project=? AND job IS NULL',p.id)
+  const data=JSON.stringify({schema:1,project:p,files,scripts,jobs,attempts,textUsage})
   fs.writeFileSync(local(dir+'/manifest.json'),data,{flag:'wx',flush:true})
   checksum=hash(data)
   fs.writeFileSync(local(dir+'/manifest.sha256'),checksum,{flag:'wx'})
@@ -57,13 +58,14 @@ export function offline(id,snapshot,checksum){
 }
 function restoreSnapshot(b,snap){
  const dir=folder(b.id,snap.id)
- let scripts,files
+ let scripts,files,textUsage=[]
  if(snap.checksum){
   const data=fs.readFileSync(local(dir+'/manifest.json'))
   check(hash(data)===snap.checksum,'Metadata không khớp.')
   const bundle=JSON.parse(data)
   check(bundle.schema===1&&bundle.project.id===b.id&&bundle.scripts.length===(snap.rev??bundle.project.rev))
   scripts=bundle.scripts;files=bundle.files
+  textUsage=bundle.textUsage||[]
   const paths=new Set(files.map(f=>f.path))
   check(files.every((f,i)=>f.name===i+'.mp4'&&/^[a-f0-9]{64}$/.test(f.sha)))
   for(const row of scripts){
@@ -72,6 +74,7 @@ function restoreSnapshot(b,snap){
   }
  }else{
   scripts=all('SELECT doc,created FROM scripts WHERE project=? AND rev<=? ORDER BY rev',b.id,snap.rev)
+  textUsage=all('SELECT * FROM usage_logs WHERE project=? AND job IS NULL AND rev<=? AND created<=?',b.id,snap.rev,snap.created)
   const paths=new Set()
   for(const {doc} of scripts){
    const p=JSON.parse(doc)
@@ -102,6 +105,11 @@ function restoreSnapshot(b,snap){
    for(const s of doc.shots){s.file=paths.get(s.file);s.version=versions.get(s.version)}
    const p=commit(id,doc,{time:row.created})
    p.shots.forEach((s,i)=>versions.set(old[i],s.version))
+  }
+  for(const r of textUsage){
+   run(`INSERT INTO usage_logs(id,project,rev,operation,step,provider,model,status,input_tokens,output_tokens,total_tokens,cost,estimate,elapsed_ms,created,meta)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,uid(),id,r.rev,r.operation,r.step,r.provider,r.model,r.status==='GENERATING'?'UNKNOWN':r.status,
+    r.input_tokens,r.output_tokens,r.total_tokens,r.cost,r.estimate,r.elapsed_ms,r.created,JSON.stringify({...JSON.parse(r.meta||'{}'),copiedFrom:r.id}))
   }
   commit(id,{...detail(id),title:name})
   return detail(id)

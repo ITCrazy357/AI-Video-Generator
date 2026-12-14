@@ -15,3 +15,9 @@
 - Chạy tests/phase01.mjs và tests/phase02.mjs bằng Node có node:sqlite và backup. Hai bộ tự tạo KH_HOME và port tạm. Không trỏ kiểm thử vào data hoặc storage của người dùng.
 - Giữ KH_PROVIDER mặc định mock. Không dùng khóa thật. Giữ token chống gửi trùng, trạng thái UNKNOWN và điều kiện rev khi thay đổi dự án.
 - Thêm migration tuần tự và kiểm tra mở lại database. Không sửa dữ liệu Phase 01, không xóa media cũ khi thay phiên bản.
+
+## Phase 03
+- Chạy cả tests/phase01.mjs, tests/phase02.mjs và tests/phase03.mjs. Máy chủ thử phải giữ KH_PROVIDER=mock, KH_TEXT_LIVE=0. Không sử dụng khóa thật hoặc gọi AI trả phí khi chưa được phép.
+- Đọc docs/SCRIPT_WORKFLOW.md, SCRIPT_SCHEMA.md, AI_PROVIDERS.md, PROMPT_MANAGEMENT.md và COST_MANAGEMENT.md trong docs khi thay đổi xưởng.
+- Tách cảnh nội dung trong studio.script.scenes khỏi shots của trình dựng. Giữ nguyên bản duyệt, khóa cảnh và kiểm tra JSON trước khi commit. Nếu đổi schema, xuất lại docs/script-schemas.json.
+- Tôn trọng giới hạn lượt, ngân sách, token chống trùng và trạng thái UNKNOWN. Không coi điểm mock, token mô phỏng hoặc đầu ra mẫu là số liệu provider thật. Không tự triển khai Phase 04.

@@ -46,6 +46,7 @@ export function init(name,status='ACTIVE'){
 export function commit(id,input,{status,time=now(),force=-1}={}){
  const row=one('SELECT * FROM projects WHERE id=?',id)
  const doc=validate(input)
+ if(input.studio)doc.studio=input.studio
  doc.shots.forEach((s,i)=>{
   delete s.job
   const raw=input.shots[i]
@@ -66,8 +67,9 @@ export function commit(id,input,{status,time=now(),force=-1}={}){
  run('UPDATE projects SET title=?,rev=?,updated=?,status=? WHERE id=?',doc.title,rev,now(),status??row.status,id)
  return read(id)
 }
-export function create(input,{legacy=false,retainJobs=false}={}){
+export function create(input,{legacy=false,retainJobs=false,trusted=false}={}){
  const doc=validate(input),id=init(doc.title)
+ if(input.studio&&trusted)doc.studio=input.studio
  const mapped=new Map()
  function adopt(f){
   if(!f||f.startsWith('demo/')||legacy&&f.startsWith('output/'))return f
@@ -98,6 +100,7 @@ export function edit(b){
   const i=p.shots.findIndex(s=>s.id===j.scene)
   check(['beat','line','prompt'].every(k=>p.shots[i][k]===d.shots[i][k]),'Cảnh đang có tác vụ. Hãy kiểm tra trước khi sửa.')
  }
+ d.studio=p.studio
  d.final=p.final;d.sample=p.sample
  d.shots=d.shots.map((s,i)=>({...p.shots[i],beat:s.beat,line:s.line,prompt:s.prompt}))
  return commit(p.id,d)

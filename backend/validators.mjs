@@ -1,7 +1,7 @@
 import {clip} from './storage.mjs'
 import {check} from './errors.mjs'
 export function text(s='',limit=100000){
- check(typeof s==='string'&&s.length<=limit&&!s.includes('\0')&&!/sk-or-[\w-]+/i.test(s),'Văn bản không hợp lệ hoặc chứa khóa.')
+ check(typeof s==='string'&&s.length<=limit&&!s.includes('\0')&&!/sk-[\w-]{6,}/i.test(s),'Văn bản không hợp lệ hoặc chứa khóa.')
  return s
 }
 export function title(s){check(text(s,500).trim(),'Thiếu tên dự án.');return s}

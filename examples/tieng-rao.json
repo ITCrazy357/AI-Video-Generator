@@ -1,0 +1,430 @@
+{
+  "project": "Tiếng rao cuối phố",
+  "version": 13,
+  "status": "APPROVED",
+  "origin": {
+    "parent": 12,
+    "created": "2026-12-14T10:58:46.102Z",
+    "reason": "approve"
+  },
+  "brief": {
+    "title": "Tiếng rao cuối phố",
+    "topic": "Ký ức âm thanh của một con phố",
+    "idea": "Thu lại âm thanh một khu phố trước khi lò bánh cuối cùng đóng cửa.",
+    "category": "Phim ngắn",
+    "genre": "Đời thường",
+    "platform": "YouTube",
+    "audience": "Người trẻ sống xa nhà",
+    "aspect": "16:9",
+    "style": "Phim đời thường, ánh sáng sớm",
+    "storytelling": "",
+    "language": "Tiếng Việt",
+    "tone": "Ấm áp, tiết chế",
+    "emotion": "Bâng khuâng",
+    "dialogue": "yes",
+    "narration": "no",
+    "ending": "Một tiếng cười thay cho tiếng rao",
+    "required": "",
+    "avoid": "",
+    "extra": "",
+    "source": "Loa phường rè lên một tiếng rồi tắt. Linh giơ máy ghi âm, chờ một âm thanh vẫn đến mỗi sáng.\nTrên màn hình là bản đồ âm thanh của khu phố. Ô sáu giờ sáng còn trống. Linh nhìn tờ thông báo đóng cửa lò bánh hôm nay.\nLinh chạy đến khi bác An vừa khóa cửa. Chiếc xe đạp cũ đã tháo chiếc loa con khỏi ghi đông.\nLinh chìa máy ghi âm. Bác An nhìn dãy nhà bên kia đường, rồi khẽ đẩy máy xuống.\nMột cánh cửa hé mở. Linh cất máy, hít một hơi rồi gọi như mọi sáng vẫn nghe. Những cửa sổ khác lần lượt sáng đèn.\nBác An bật cười. Linh bấm ghi. Trên bản đồ âm thanh, ô sáu giờ sáng hiện một dải sóng mang tên Tiếng cười của bác An.",
+    "duration": 60,
+    "creativity": 65,
+    "characters": 2
+  },
+  "outline": {
+    "title": "Tiếng rao cuối phố",
+    "direction": "Phim đời thường, ánh sáng sớm",
+    "beats": [
+      "Loa phường rè lên một tiếng rồi tắt. Linh giơ máy ghi âm, chờ một âm thanh vẫn đến mỗi sáng.",
+      "Trên màn hình là bản đồ âm thanh của khu phố. Ô sáu giờ sáng còn trống. Linh nhìn tờ thông báo đóng cửa lò bánh hôm nay.",
+      "Linh chạy đến khi bác An vừa khóa cửa. Chiếc xe đạp cũ đã tháo chiếc loa con khỏi ghi đông.",
+      "Linh chìa máy ghi âm. Bác An nhìn dãy nhà bên kia đường, rồi khẽ đẩy máy xuống.",
+      "Một cánh cửa hé mở. Linh cất máy, hít một hơi rồi gọi như mọi sáng vẫn nghe. Những cửa sổ khác lần lượt sáng đèn.",
+      "Bác An bật cười. Linh bấm ghi. Trên bản đồ âm thanh, ô sáu giờ sáng hiện một dải sóng mang tên Tiếng cười của bác An."
+    ],
+    "factChecks": []
+  },
+  "script": {
+    "title": "Tiếng rao cuối phố",
+    "logline": "Muốn giữ tiếng rao cuối cùng của bác bán bánh, Linh lại thu được âm thanh cô chưa từng để ý.",
+    "synopsis": "Trong buổi sáng cuối của lò bánh, Linh tìm bác An để hoàn tất bản đồ âm thanh khu phố. Khi bác từ chối rao suông, cô bất ngờ tự mình gọi cả con ngõ thức dậy.",
+    "creativeDirection": "Phim đời thường, ánh sáng sớm",
+    "mainTheme": "Ký ức âm thanh của một con phố",
+    "characters": [
+      "Linh",
+      "An"
+    ],
+    "locations": [
+      "Ngõ nhỏ",
+      "Phòng thu",
+      "Cửa lò bánh"
+    ],
+    "storyStructure": "Vắng âm → tìm kiếm → từ chối → cuộc gọi đáp",
+    "openingHook": "Sáu giờ sáng. Vì sao ngoài ngõ vẫn im lặng?",
+    "mainContent": "Loa phường rè lên một tiếng rồi tắt. Linh giơ máy ghi âm, chờ một âm thanh vẫn đến mỗi sáng.\nTrên màn hình là bản đồ âm thanh của khu phố. Ô sáu giờ sáng còn trống. Linh nhìn tờ thông báo đóng cửa lò bánh hôm nay.\nLinh chạy đến khi bác An vừa khóa cửa. Chiếc xe đạp cũ đã tháo chiếc loa con khỏi ghi đông.\nLinh chìa máy ghi âm. Bác An nhìn dãy nhà bên kia đường, rồi khẽ đẩy máy xuống.\nMột cánh cửa hé mở. Linh cất máy, hít một hơi rồi gọi như mọi sáng vẫn nghe. Những cửa sổ khác lần lượt sáng đèn.\nBác An bật cười. Linh bấm ghi. Trên bản đồ âm thanh, ô sáu giờ sáng hiện một dải sóng mang tên Tiếng cười của bác An.",
+    "conflict": "Linh muốn lưu tiếng rao. Bác An không muốn người mua chờ bánh.",
+    "climax": "Linh tự cất tiếng rao.",
+    "resolution": "Máy ghi lại tiếng cười của bác An.",
+    "ending": "Một tiếng cười thay cho tiếng rao",
+    "callToAction": "",
+    "scenes": [
+      {
+        "sceneId": "5e25c390-d7e3-48be-a525-7814d97fda73",
+        "sceneNumber": 1,
+        "title": "Chiếc loa im bặt",
+        "narrativePurpose": "Đặt câu hỏi ngay trong ba giây đầu",
+        "startTime": 0,
+        "endTime": 10,
+        "duration": 10,
+        "location": "Ngõ nhỏ",
+        "timeOfDay": "Sáu giờ sáng",
+        "characters": [
+          "Linh"
+        ],
+        "action": "Loa phường rè lên một tiếng rồi tắt. Linh giơ máy ghi âm, chờ một âm thanh vẫn đến mỗi sáng.",
+        "emotion": "Chờ đợi",
+        "dialogue": [],
+        "narration": {
+          "text": ""
+        },
+        "visualDescription": "Loa phường rè lên một tiếng rồi tắt. Linh giơ máy ghi âm, chờ một âm thanh vẫn đến mỗi sáng.",
+        "cameraSuggestion": "Cận đèn đỏ nhấp nháy, lấy nét sang con ngõ trống.",
+        "soundEffects": [
+          "Tiếng điện rè",
+          "tiếng chim xa"
+        ],
+        "backgroundMusic": "Không nhạc",
+        "transition": "Cắt theo âm thanh",
+        "continuityNotes": "Máy ghi âm màu bạc trong tay phải Linh. Ánh sáng từ đầu ngõ bên trái."
+      },
+      {
+        "sceneId": "b76f92ef-91eb-4c63-8337-78620d12204f",
+        "sceneNumber": 2,
+        "title": "Khung giờ trống",
+        "narrativePurpose": "Cho thấy điều sắp biến mất",
+        "startTime": 10,
+        "endTime": 20,
+        "duration": 10,
+        "location": "Phòng thu",
+        "timeOfDay": "Sáu giờ sáng",
+        "characters": [
+          "Linh"
+        ],
+        "action": "Trên màn hình là bản đồ âm thanh của khu phố. Ô sáu giờ sáng còn trống. Linh nhìn tờ thông báo đóng cửa lò bánh hôm nay.",
+        "emotion": "Sốt ruột",
+        "dialogue": [
+          {
+            "speaker": "Linh",
+            "line": "Còn thiếu tiếng rao của bác."
+          }
+        ],
+        "narration": {
+          "text": ""
+        },
+        "visualDescription": "Trên màn hình là bản đồ âm thanh của khu phố. Ô sáu giờ sáng còn trống. Linh nhìn tờ thông báo đóng cửa lò bánh hôm nay.",
+        "cameraSuggestion": "Máy trượt từ bản đồ xuống dòng ngày tháng được khoanh tròn.",
+        "soundEffects": [
+          "Nhịp tích tắc"
+        ],
+        "backgroundMusic": "Không nhạc",
+        "transition": "Cắt theo âm thanh",
+        "continuityNotes": "Máy ghi âm màu bạc trong tay phải Linh. Ánh sáng từ đầu ngõ bên trái."
+      },
+      {
+        "sceneId": "9f883b08-2710-4ee3-a850-45b83e8abf4e",
+        "sceneNumber": 3,
+        "title": "Chuyến xe cuối",
+        "narrativePurpose": "Tìm nguồn âm thanh",
+        "startTime": 20,
+        "endTime": 30,
+        "duration": 10,
+        "location": "Cửa lò bánh",
+        "timeOfDay": "Sáu giờ sáng",
+        "characters": [
+          "Linh",
+          "An"
+        ],
+        "action": "Linh chạy đến khi bác An vừa khóa cửa. Chiếc xe đạp cũ đã tháo chiếc loa con khỏi ghi đông.",
+        "emotion": "Hụt hẫng",
+        "dialogue": [
+          {
+            "speaker": "An",
+            "line": "Hôm nay bác nghỉ rồi, cháu ạ."
+          }
+        ],
+        "narration": {
+          "text": ""
+        },
+        "visualDescription": "Linh chạy đến khi bác An vừa khóa cửa. Chiếc xe đạp cũ đã tháo chiếc loa con khỏi ghi đông.",
+        "cameraSuggestion": "Theo vai Linh, dừng ở vòng kẹp trống.",
+        "soundEffects": [
+          "Khóa sắt khép",
+          "chân chống bật"
+        ],
+        "backgroundMusic": "Không nhạc",
+        "transition": "Cắt theo âm thanh",
+        "continuityNotes": "Máy ghi âm màu bạc trong tay phải Linh. Ánh sáng từ đầu ngõ bên trái."
+      },
+      {
+        "sceneId": "61c769df-089d-473f-b1d5-f297b06127f3",
+        "sceneNumber": 4,
+        "title": "Xin một lần nữa",
+        "narrativePurpose": "Đặt hai mong muốn đối diện nhau",
+        "startTime": 30,
+        "endTime": 40,
+        "duration": 10,
+        "location": "Cửa lò bánh",
+        "timeOfDay": "Sáu giờ sáng",
+        "characters": [
+          "Linh",
+          "An"
+        ],
+        "action": "Linh chìa máy ghi âm. Bác An nhìn dãy nhà bên kia đường, rồi khẽ đẩy máy xuống.",
+        "emotion": "Ngập ngừng",
+        "dialogue": [
+          {
+            "speaker": "An",
+            "line": "Rao mà không có bánh, người ta chờ."
+          }
+        ],
+        "narration": {
+          "text": ""
+        },
+        "visualDescription": "Linh chìa máy ghi âm. Bác An nhìn dãy nhà bên kia đường, rồi khẽ đẩy máy xuống.",
+        "cameraSuggestion": "Trung cảnh hai người, giữ khoảng lặng sau câu nói.",
+        "soundEffects": [
+          "Tiếng xích xe"
+        ],
+        "backgroundMusic": "Không nhạc",
+        "transition": "Cắt theo âm thanh",
+        "continuityNotes": "Máy ghi âm màu bạc trong tay phải Linh. Ánh sáng từ đầu ngõ bên trái."
+      },
+      {
+        "sceneId": "1b9a11dd-d4ed-44a4-ba0c-03c466c1dc93",
+        "sceneNumber": 5,
+        "title": "Cánh cửa mở",
+        "narrativePurpose": "Đảo chiều người lên tiếng",
+        "startTime": 40,
+        "endTime": 50,
+        "duration": 10,
+        "location": "Ngõ nhỏ",
+        "timeOfDay": "Sáu giờ sáng",
+        "characters": [
+          "Linh",
+          "An"
+        ],
+        "action": "Một cánh cửa hé mở. Linh cất máy, hít một hơi rồi gọi như mọi sáng vẫn nghe. Những cửa sổ khác lần lượt sáng đèn.",
+        "emotion": "Ấm áp",
+        "dialogue": [
+          {
+            "speaker": "Linh",
+            "line": "Bánh mì nóng đây!"
+          }
+        ],
+        "narration": {
+          "text": ""
+        },
+        "visualDescription": "Một cánh cửa hé mở. Linh cất máy, hít một hơi rồi gọi như mọi sáng vẫn nghe. Những cửa sổ khác lần lượt sáng đèn.",
+        "cameraSuggestion": "Lùi chậm theo con ngõ, giữ Linh ở tiền cảnh.",
+        "soundEffects": [
+          "Chốt cửa",
+          "tiếng dép trên cầu thang"
+        ],
+        "backgroundMusic": "Không nhạc",
+        "transition": "Cắt theo âm thanh",
+        "continuityNotes": "Máy ghi âm màu bạc trong tay phải Linh. Ánh sáng từ đầu ngõ bên trái."
+      },
+      {
+        "sceneId": "30d4409c-5446-4624-b0d3-de7951137abd",
+        "sceneNumber": 6,
+        "title": "Âm thanh còn lại",
+        "narrativePurpose": "Trả lời câu hỏi đầu phim",
+        "startTime": 50,
+        "endTime": 60,
+        "duration": 10,
+        "location": "Ngõ nhỏ",
+        "timeOfDay": "Sáu giờ sáng",
+        "characters": [
+          "Linh",
+          "An"
+        ],
+        "action": "Bác An bật cười. Linh bấm ghi. Trên bản đồ âm thanh, ô sáu giờ sáng hiện một dải sóng mang tên Tiếng cười của bác An.",
+        "emotion": "Lưu luyến",
+        "dialogue": [],
+        "narration": {
+          "text": ""
+        },
+        "visualDescription": "Bác An bật cười. Linh bấm ghi. Trên bản đồ âm thanh, ô sáu giờ sáng hiện một dải sóng mang tên Tiếng cười của bác An.",
+        "cameraSuggestion": "Cận ngón tay bấm ghi, nối hình sang dải sóng màu hổ phách.",
+        "soundEffects": [
+          "Tiếng cười và chuông xe khuất dần"
+        ],
+        "backgroundMusic": "Hai nốt piano sau tiếng cười",
+        "transition": "Mờ dần",
+        "continuityNotes": "Máy ghi âm màu bạc trong tay phải Linh. Ánh sáng từ đầu ngõ bên trái."
+      }
+    ],
+    "totalDuration": 60,
+    "factChecks": []
+  },
+  "review": {
+    "score": 80,
+    "criteria": [
+      {
+        "name": "hook",
+        "score": 80,
+        "reason": "Hình ảnh đầu tiên tạo câu hỏi",
+        "issues": [
+          "Mở đầu có thể chậm"
+        ],
+        "suggestions": [
+          "Đưa chi tiết nổi bật lên đầu cảnh"
+        ],
+        "sceneIds": [
+          "5e25c390-d7e3-48be-a525-7814d97fda73"
+        ]
+      },
+      {
+        "name": "coherence",
+        "score": 80,
+        "reason": "Các hành động đi theo thứ tự",
+        "issues": [
+          "Động cơ chuyển cảnh chưa rõ"
+        ],
+        "suggestions": [
+          "Nối hai phần bằng một hành động"
+        ],
+        "sceneIds": [
+          "b76f92ef-91eb-4c63-8337-78620d12204f"
+        ]
+      },
+      {
+        "name": "originality",
+        "score": 80,
+        "reason": "Có góc nhìn riêng",
+        "issues": [
+          "Một chi tiết còn quen thuộc"
+        ],
+        "suggestions": [
+          "Đổi điểm nhìn của máy quay"
+        ],
+        "sceneIds": [
+          "9f883b08-2710-4ee3-a850-45b83e8abf4e"
+        ]
+      },
+      {
+        "name": "characters",
+        "score": 80,
+        "reason": "Vai đã được khai báo",
+        "issues": [
+          "Cần so lại đạo cụ"
+        ],
+        "suggestions": [
+          "Giữ đạo cụ ở cùng một tay"
+        ],
+        "sceneIds": [
+          "61c769df-089d-473f-b1d5-f297b06127f3"
+        ]
+      },
+      {
+        "name": "dialogue",
+        "score": 80,
+        "reason": "Đã có người nói",
+        "issues": [
+          "Lời dễ lặp ý hình ảnh"
+        ],
+        "suggestions": [
+          "Thay lời giải thích bằng phản ứng"
+        ],
+        "sceneIds": [
+          "b76f92ef-91eb-4c63-8337-78620d12204f"
+        ]
+      },
+      {
+        "name": "emotion",
+        "score": 80,
+        "reason": "Đã xác định cảm xúc",
+        "issues": [
+          "Chưa có khoảng lặng"
+        ],
+        "suggestions": [
+          "Giữ một nhịp im lặng"
+        ],
+        "sceneIds": [
+          "30d4409c-5446-4624-b0d3-de7951137abd"
+        ]
+      },
+      {
+        "name": "pacing",
+        "score": 80,
+        "reason": "Các mốc thời gian liên tục",
+        "issues": [
+          "Nhịp chuyển có thể đơn điệu"
+        ],
+        "suggestions": [
+          "Đưa chuyển động vào giữa cảnh"
+        ],
+        "sceneIds": [
+          "5e25c390-d7e3-48be-a525-7814d97fda73"
+        ]
+      },
+      {
+        "name": "visual",
+        "score": 80,
+        "reason": "Đã có mô tả hình",
+        "issues": [
+          "Chưa chỉ rõ tâm điểm"
+        ],
+        "suggestions": [
+          "Đặt chủ thể ở vùng sáng"
+        ],
+        "sceneIds": [
+          "b76f92ef-91eb-4c63-8337-78620d12204f"
+        ]
+      },
+      {
+        "name": "audience",
+        "score": 80,
+        "reason": "Có chủ đề nhất quán",
+        "issues": [
+          "Người xem mới có thể thiếu ngữ cảnh"
+        ],
+        "suggestions": [
+          "Thêm dấu hiệu nhận biết địa điểm"
+        ],
+        "sceneIds": [
+          "9f883b08-2710-4ee3-a850-45b83e8abf4e"
+        ]
+      },
+      {
+        "name": "feasibility",
+        "score": 80,
+        "reason": "Đã xác định bối cảnh",
+        "issues": [
+          "Có thể cần nhiều lần quay"
+        ],
+        "suggestions": [
+          "Giảm chuyển động máy"
+        ],
+        "sceneIds": [
+          "61c769df-089d-473f-b1d5-f297b06127f3"
+        ]
+      },
+      {
+        "name": "duration",
+        "score": 80,
+        "reason": "Tổng thời lượng đã khớp",
+        "issues": [
+          "Chưa đo nhịp diễn thực"
+        ],
+        "suggestions": [
+          "Đọc thử theo đồng hồ"
+        ],
+        "sceneIds": [
+          "1b9a11dd-d4ed-44a4-ba0c-03c466c1dc93"
+        ]
+      }
+    ]
+  }
+}

@@ -34,3 +34,9 @@ Nếu chỉ còn bản sao một dự án, dùng thư mục phục hồi trống
 ~~~
 
 Kiểm tra danh sách, video và lịch sử trước khi tiếp tục. Khi dùng KH_HOME khác, luôn khởi động với cùng biến môi trường. Nếu thấy cảnh báo thiếu media, kiểm tra đường dẫn trong /get, khôi phục từ backup hoặc dùng bản sao đầy đủ. Không tự động dựng lại.
+
+## Dữ liệu biên kịch Phase 03
+
+Việc nâng schema 1 lên 2 tạo pre-v1-UUID.sqlite kèm checksum trước transaction. Giữ bản đó riêng nếu cần mở lại bằng mã Phase 02. Sao lưu đầy đủ hiện chứa cả scripts.doc.studio và textUsage. Khi phục hồi, các lượt văn bản có ID mới và ghi copiedFrom, lượt dở chuyển UNKNOWN. Các gói cũ thiếu textUsage vẫn đọc được. Snapshot nhẹ lấy lại lịch sử văn bản tới mốc chụp từ database hiện tại. Không phát lại yêu cầu mô hình trong quá trình phục hồi.
+
+Xuất kịch bản JSON từ xưởng dùng để đọc và trao đổi. Muốn giữ toàn bộ phiên bản, ý tưởng và nhật ký cần sao lưu dự án. Không dùng Mở JSON của trang dựng để khôi phục tệp xuất từ xưởng.

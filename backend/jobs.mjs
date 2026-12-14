@@ -7,6 +7,7 @@ import {invoke,provider,model,authorize} from './providers.mjs'
 const polling=new Set()
 const get=(id,project)=>one('SELECT * FROM generation_jobs WHERE id=? AND project=?',id,project)
 export function recover(){
+ run("UPDATE usage_logs SET status='UNKNOWN' WHERE status='GENERATING'")
  tx(()=>{
   run("UPDATE generation_jobs SET status='UNKNOWN',updated=?,error='Gián đoạn khi gửi. Cần đối soát.' WHERE status='SUBMITTING'",now())
   run("UPDATE generation_attempts SET result='INTERRUPTED' WHERE result='STARTED'")
@@ -85,7 +86,7 @@ export async function poll(b,key){
     delete p.final;p.sample=false
     const v=commit(j.project,p).shots[position].version
     run('UPDATE generation_jobs SET version=?,output=?,cost=? WHERE id=?',v,asset(j.project,r.file),cost,j.id)
-    run('INSERT INTO usage_logs VALUES(?,?,?)',j.id,cost,now())
+    run("INSERT INTO usage_logs(id,job,project,operation,step,provider,model,status,cost,created) VALUES(?,?,?,?,'video',?,?,'DONE',?,?)",j.id,j.id,j.project,j.id,j.provider,j.model,cost,now())
    }
    run('UPDATE generation_jobs SET status=?,error=?,updated=? WHERE id=?',status,r.failed?'Dựng thất bại':null,now(),j.id)
    finish(n,status)

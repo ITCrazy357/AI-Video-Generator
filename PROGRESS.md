@@ -1,3 +1,42 @@
+# Phase 03 • Hoàn thành ngoại tuyến ngày 14/12/2026
+
+Đã khởi động lại Mo-ung-dung.cmd, mở trang chủ bằng Chrome và vào Xưởng biên kịch qua nút trên trang. http://127.0.0.1:4286/health báo hasFF=true, provider=mock, textProvider=mock, schema=2. Database chính integrity_check=ok, foreign_key_check rỗng. Đã kiểm tra SHA-256 bản sao trước migration trong data/backups. Không dùng API key, không gọi AI thật, không tạo ảnh hay video AI. FFmpeg chỉ chạy trên clip mẫu trong kiểm thử hồi quy.
+
+## Kết quả kiểm thử cuối
+
+Chạy các lệnh Phase 02 bên dưới, thêm & $node tests/phase03.mjs. Cả ba bộ thoát mã 0. Kiểm tra cú pháp tất cả module và so sánh docs/script-schemas.json với schema đang chạy đạt.
+
+- Phase 01 đạt toàn bộ, gồm JSON/SRT, Chrome và FFmpeg 288 khung hình.
+- Phase 02 đạt 26/26 nhóm. Chỉ nâng kỳ vọng user_version lên 2 và khóa cấu hình text thật trong harness.
+- Phase 03 đạt 15/15 nhóm bên dưới. Các bộ tự tạo KH_HOME tạm. Mẫu có chủ đích trên thư viện chính là dự án riêng.
+
+| # | Nội dung | Kết quả |
+| --- | --- | --- |
+| 1 | Backup v1, ép lỗi SQL để rollback rồi nâng lên v2, giữ chi phí video | Đạt |
+| 2 | Quảng cáo sản phẩm 30 giây, chỉ lời dẫn | Đạt |
+| 3 | Hài 45 giây, bốn vai | Đạt |
+| 4 | Kinh dị 60 giây không lời | Đạt |
+| 5 | Giáo dục 90 giây, đánh dấu kiểm chứng | Đạt |
+| 6 | Phim ngắn tám phút, hơn 30 cảnh nội dung | Đạt |
+| 7 | Khóa cảnh, xem trước, bảo vệ bản duyệt | Đạt |
+| 8 | Sửa đoạn, từ chối và khôi phục | Đạt |
+| 9 | Schema, ID, chồng lấn, khoảng trống, tổng thời gian, nhân vật, tốc độ đọc | Đạt |
+| 10 | 10 tình huống lỗi provider, giữ nguyên bản hợp lệ | Đạt |
+| 11 | Token, chi phí NULL, chống trùng, giới hạn lượt, retry, sửa và ngân sách | Đạt |
+| 12 | Payload hai adapter và chặn gọi thật | Đạt |
+| 13 | Trộn ý tưởng, biến thể, restart, nhận xét, backup và restore kèm lịch sử sử dụng | Đạt |
+| 14 | Chrome chế độ nhanh, kịch bản có sẵn, autosave, reload, thao tác cảnh, desktop và mobile | Đạt |
+| 15 | Chrome tiêu chuẩn, áp dụng sửa, duyệt, tự tạo nháp khi sửa tiếp | Đạt |
+
+## Sản phẩm và lưu ý
+
+- Dự án Tiếng rao cuối phố, ID ed244105-3f85-4d93-827d-6dea2ade1c4a, revision 13, APPROVED, 6 cảnh 60 giây. Tạo bằng 7 lượt mock kết hợp văn bản và biên tập thủ công của Codex. APPROVED chỉ là trạng thái của dự án mẫu. Chi phí mock 0. JSON tải qua Chrome khớp SQLite. Bản đọc và ảnh giao diện trong examples/.
+- Đã sửa lỗi 404 khi URL chứa ID dự án, giữ các bước đã biên tập khi tiếp tục, khôi phục nhật ký sử dụng khi phục hồi bản sao và kiểm tra lại khóa trên server.
+- Mock không kiểm chứng chất lượng biên kịch, ngôn ngữ, factual accuracy, chi phí hay độ trễ của model thật. Đánh giá mock cố định 80/100. Chống trùng theo ID và văn bản chuẩn hóa. Tốc độ đọc là ước lượng. Chi phí giữ chỗ do người dùng đặt. Xưởng dùng JSON riêng với trình dựng. Chưa có liên kết scene sang shot.
+- Không còn hạng mục triển khai Phase 03 đang chạy. Đề xuất tiếp theo là thử riêng 1 lượt ý tưởng thật khi có phê duyệt, xem docs/AI_PROVIDERS.md. Chưa bắt đầu Phase 04.
+
+---
+
 # Phase 02 hoàn thành ngày 14/12/2026
 
 Đã khởi động lại bằng Mo-ung-dung.cmd. GET http://127.0.0.1:4286/health trả HTTP 200, hasFF=true, provider=mock, schema=1. Đã kiểm tra Node.js 22.23.2 và SQLite 3.51.3. Ứng dụng chạy trên thư mục chính. Mọi kiểm thử ghi dữ liệu trong KH_HOME tạm và Chrome tách riêng. Chưa đọc localStorage thật của người dùng. Migration chạy khi mở đúng hồ sơ trình duyệt trên địa chỉ cũ.

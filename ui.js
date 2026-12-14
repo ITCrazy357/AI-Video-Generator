@@ -151,6 +151,7 @@ function render(){
  $('archive').hidden=p.status!=='ACTIVE'
  $('trash').hidden=p.status==='DELETED'
  $('rename').hidden=p.status!=='ACTIVE'
+ $('writer').hidden=p.status!=='ACTIVE'
  $('jobList').textContent=p.jobs.map(j=>[j.status,j.provider,j.external||j.id,j.error].filter(Boolean).join(' • ')).join('\n')||'Chưa có tác vụ.'
  for(const k of ['idea','style','ratio','count','secs','guide'])$(k).value=p[k]
  $('audio').checked=p.audio;showTime()
@@ -337,3 +338,5 @@ async function boot(){
  lock(false)
 }
 boot().catch(e=>{$('warning').textContent='Không mở được dự án. '+e.message})
+
+$('writer').onclick=()=>run(()=>location.assign('/studio.html?id='+p.id))

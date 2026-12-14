@@ -20,3 +20,7 @@ export async function invoke(op,request,key){
  }
  check(false,'Chế độ mô phỏng chỉ hỗ trợ dựng thử bằng clip mẫu. Hãy chọn Tự soạn từng cảnh.')
 }
+
+import {MockTextProvider} from './text/mock.mjs'
+import {OpenAITextProvider,OpenRouterTextProvider} from './text/adapters.mjs'
+export const textProviders={mock:new MockTextProvider(),openrouter:new OpenRouterTextProvider(),openai:new OpenAITextProvider()}

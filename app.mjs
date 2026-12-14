@@ -15,9 +15,9 @@ export const server=http.createServer(async(req,res)=>{
   res.setHeader('X-Frame-Options','DENY');res.setHeader('Cache-Control','no-store')
   const path=req.url.slice(1)
   if(req.method==='GET'){
-   if(path==='health')return send({hasFF,provider,schema:1})
-   const name=path||'index.html'
-   if(!['index.html','ui.js'].includes(name)&&!clip.test(name))return send({},404)
+   if(path==='health')return send({hasFF,provider,schema:2,textProvider:"mock"})
+   const name=path.split('?')[0]||'index.html'
+   if(!['index.html','ui.js','studio.html','studio.js','studio.css'].includes(name)&&!clip.test(name))return send({},404)
    const file=clip.test(name)?local(name):resolve(root,name)
    if(!fs.existsSync(file))return send({},404)
    const size=fs.statSync(file).size
@@ -28,7 +28,7 @@ export const server=http.createServer(async(req,res)=>{
     start=+m[1];if(m[2])end=Math.min(end,+m[2]);if(end<start)return send({},416)
     status=206;res.setHeader('Content-Range','bytes '+start+'-'+end+'/'+size)
    }
-   res.writeHead(status,{'Content-Type':name==='index.html'?'text/html;charset=utf-8':name==='ui.js'?'text/javascript;charset=utf-8':'video/mp4','Accept-Ranges':'bytes','Content-Length':end-start+1})
+   res.writeHead(status,{'Content-Type':name.endsWith('.html')?'text/html;charset=utf-8':name==='studio.css'?'text/css;charset=utf-8':name.endsWith('.js')?'text/javascript;charset=utf-8':'video/mp4','Accept-Ranges':'bytes','Content-Length':end-start+1})
    fs.createReadStream(file,{start,end}).on('error',()=>res.destroy()).pipe(res);return
   }
   check(req.method==='POST'&&req.headers.origin===origin&&req.headers['content-type']==='application/json','Chỉ cho phép giao diện cục bộ.')
