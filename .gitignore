@@ -2,8 +2,13 @@
 /storage/
 /output/
 /ffmpeg.exe
-/node_modules/
+/ffprobe.exe
+node_modules/
 *.sqlite*
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
 .env
 .env.*
 *.pem
@@ -12,6 +17,21 @@
 *.pfx
 *.pgdump
 !.env.example
+
+# Nhật ký, báo cáo kiểm thử và cấu hình riêng của máy.
+*.log
+*.log.*
+*.bak
+*.tmp
+*.swp
+/coverage/
+/playwright-report/
+/test-results/
+/.vscode/
+/.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
 
 # Giữ dữ liệu mẫu và fixture cần để chạy kiểm thử.
 /examples/**

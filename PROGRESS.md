@@ -1,3 +1,7 @@
+# Phase 09.3 · Chuẩn bị GitHub
+
+- `.gitignore` chặn công cụ Windows, database cục bộ, log, tệp tạm, báo cáo kiểm thử và cấu hình editor cục bộ. Giữ media chạy Demo và các fixture Phase 05–06 được kiểm thử độc lập sử dụng.
+
 # Phase 09.2 · Local Production và Portfolio Demo · 15/12/2026
 
 - Tách hai đường khởi động bằng `APP_MODE` phía server. Local giữ launcher, editor và đường dữ liệu SQLite/PostgreSQL trên cổng 4286. Demo chạy cổng 4287, chỉ phục vụ tài nguyên công khai và Mock văn bản qua allowlist. Profile `APP_MODE=local NODE_ENV=production` giữ khóa readiness Phase 09.1. [Kiến trúc](docs/ARCHITECTURE.md) · [Feature flags](docs/FEATURE_FLAGS.md)
