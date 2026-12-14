@@ -2,7 +2,7 @@ import {randomUUID as uid} from 'node:crypto'
 import {one,all,run,tx,now} from './database.mjs'
 import {check} from './errors.mjs'
 import {signalProject} from './project-events.mjs'
-import {HEARTBEAT_MS,MAX_MEDIA_WORKERS,leaseExpiry as expiry,workersBusy,wakeWorker,watchWorker} from './worker-runtime.mjs'
+import {HEARTBEAT_MS,MAX_MEDIA_WORKERS,leaseExpiry as expiry,workersBusy,timelineBusy,wakeWorker,watchWorker} from './worker-runtime.mjs'
 import {analysisInput,analyze,validateSettings} from './quality-analysis.mjs'
 
 export const itemOf=(project,id)=>one('SELECT * FROM quality_items WHERE project=? AND id=?',project,id)
@@ -20,7 +20,7 @@ function scanQueue(){
   }
   const running=all("SELECT project,run FROM quality_items WHERE state IN ('RUNNING','CANCEL_REQUESTED')")
   const production=workersBusy('video')
-  if(running.length>=2||running.length+production>=MAX_MEDIA_WORKERS)return
+  if(running.length>=2||running.length+production+timelineBusy()>=MAX_MEDIA_WORKERS)return
   const available=all(`SELECT i.*,r.preset FROM quality_items i JOIN quality_runs r ON r.id=i.run JOIN projects p ON p.id=i.project
    WHERE i.state='PENDING' AND r.state='RUNNING' AND p.status='ACTIVE' ORDER BY r.priority DESC,r.created,i.position LIMIT 40`)
   for(const row of available){

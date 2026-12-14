@@ -64,3 +64,11 @@ video-production.js chọn nguồn và điều phối màn hình. video-plan.mjs
 ## Phase 07
 
 quality-metrics.mjs giải mã và tính dấu hiệu cục bộ. quality-analysis.mjs kiểm tra nguồn, metadata, hình ảnh và độ bao phủ. quality-queue.mjs lưu lượt phân tích độc lập với job render, dùng chung tầng SQLite transaction, hạn mức tải máy và SSE. quality.mjs điều phối duyệt, sửa qua Phase 06 và manifest. quality-compare.js vẽ canvas và đồng bộ hai video theo timestamp. quality-recovery.mjs sao lưu ảnh đã giữ.
+
+## Phase 07.1
+
+app.mjs giữ vòng đời. backend/http tách định tuyến, request và phục vụ tệp. project-events.mjs giữ SSE. worker-runtime.mjs giữ lease, heartbeat, giới hạn tiến trình và bộ hẹn giờ. Việc claim, phục hồi và các trạng thái thuộc từng hàng đợi riêng.
+
+## Phase 08
+
+timeline-model.mjs là engine frame dùng chung. Timeline HTML/JS/CSS dùng timeline-preview.js cho playback tương tác. Backend timeline-store.mjs xác thực nguồn và revision. timeline-media.mjs giữ clip nhập đã kiểm tra. timeline-queue.mjs và timeline-render.mjs điều phối render offline. timeline-recovery.mjs tham gia backup. Không thay order của lớp dữ liệu script, storyboard và take.

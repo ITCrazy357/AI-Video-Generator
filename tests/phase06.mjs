@@ -155,7 +155,7 @@ try{
   assert.equal((await production(p.id,'rough',args(trip))).meta.frames,288)
  }
  const db=new DatabaseSync(home+'/data/khung.sqlite',{readOnly:true})
- assert.equal(db.prepare('pragma user_version').get().user_version,6)
+ assert.equal(db.prepare('pragma user_version').get().user_version,7)
  assert.equal(db.prepare('pragma integrity_check').get().integrity_check,'ok')
  assert.equal(db.prepare('pragma foreign_key_check').all().length,0);db.close()
  pass('Backup, restore, duplicate and SQLite integrity')

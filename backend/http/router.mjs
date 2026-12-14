@@ -6,6 +6,7 @@ import {schemaVersion} from '../database.mjs'
 import {check} from '../errors.mjs'
 import {dispatch} from '../controllers.mjs'
 import {provider} from '../providers.mjs'
+import {isVideoUpload,receiveTimeline} from '../timeline-media.mjs'
 import {receiveVideo} from '../video-production.mjs'
 import {uuid} from '../video-media.mjs'
 import {stream} from '../project-events.mjs'
@@ -39,6 +40,11 @@ export async function handleRequest(req,res){
    return serveAsset(req,res,name,send)
   }
   check(req.method==='POST'&&req.headers.origin===origin,'Chỉ cho phép giao diện cục bộ.')
+  if(path.startsWith('timeline-upload/')){
+   const id=path.slice('timeline-upload/'.length)
+   check(uuid(id)&&req.headers['content-type']==='application/octet-stream','Chỉ cho phép tải tệp cục bộ.')
+   return send(await (isVideoUpload(req)?receiveVideo(id,req):receiveTimeline(id,req)))
+  }
   if(path.startsWith('production-upload/')){
    const id=path.slice('production-upload/'.length)
    check(uuid(id)&&req.headers['content-type']==='application/octet-stream','Chỉ cho phép tải tệp cục bộ.')

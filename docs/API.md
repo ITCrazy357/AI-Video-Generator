@@ -91,3 +91,9 @@ POST /production-upload/PROJECT nhận application/octet-stream với X-File-Nam
 ## Quality Control
 
 POST /quality dùng id dự án, JSON và cùng origin. overview trả preset, batch, clip và lịch sử. enqueue nhận idempotency token, scope, board/version, shot/take, batch, rough hoặc import, mức ưu tiên và cấu hình. state xem tóm tắt; detail trả metrics, issue và approval. queue hỗ trợ pause, resume, cancel và retry. findings sửa nhiều vấn đề. approve áp dụng theo item, cảnh hoặc run. evidence lấy frame theo index/giây và có thể giữ ảnh. report trả JSON, zip đóng gói ảnh đã giữ, manifest bàn giao QC. repair đưa job sửa vào Phase 06. vision xử lý Mock riêng hoặc guard Cloud. Kết nối /production-events/PROJECT nhận event update và dùng polling khi mất kết nối.
+
+## Timeline
+
+POST /timeline nhận id và op. list trả bản dựng, storyboard duyệt, media. create có thể nhận board/version. get nhận sequence và version tùy chọn; trả doc, revision, lịch sử, QC, media và render. save nhận sequence, revision hiện tại và doc, trả 409 khi xung đột. restore nhận thêm version lịch sử, tạo revision mới. render cố định revision và token, nhận preview, burnSubtitles, allowDraft. renders và job trả tiến độ hoặc hủy/thử lại.
+
+POST /timeline-upload/PROJECT nhận cùng origin, application/octet-stream và X-File-Name mã hóa URL. Video chuyển qua import Phase 06. Âm thanh và ảnh được giải mã rồi lưu riêng. SSE /production-events/PROJECT tiếp tục dùng chung.

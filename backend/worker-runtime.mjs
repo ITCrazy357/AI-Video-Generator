@@ -5,6 +5,7 @@ export const MAX_MEDIA_WORKERS=6
 export const leaseExpiry=()=>new Date(Date.now()+LEASE_MS).toISOString()
 export const renderRunning="'VALIDATING','RUNNING','DOWNLOADING','VERIFYING','PROCESSING','CANCEL_REQUESTED'"
 export const qualityRunning="'RUNNING','CANCEL_REQUESTED'"
+export function timelineBusy(){return one("SELECT count(*) n FROM timeline_renders WHERE state IN ('RUNNING','CANCEL_REQUESTED')").n}
 export function workersBusy(type){
  const sql=type==='quality'?
   'SELECT count(*) n FROM quality_items WHERE state IN ('+qualityRunning+')':

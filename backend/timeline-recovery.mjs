@@ -1,0 +1,66 @@
+import {gzipSync} from 'node:zlib'
+import {all,one,run} from './database.mjs'
+import {check} from './errors.mjs'
+import {copy,digest,mkdir} from './storage.mjs'
+import {timelineDir,timelineFile,timelineFileOK} from './timeline-media.mjs'
+import {unpack} from './timeline-store.mjs'
+
+export const hasTimeline=project=>one('SELECT 1 FROM timeline_sequences WHERE project=? UNION SELECT 1 FROM timeline_media WHERE project=?',project,project)
+export function packTimelines(project,folder){
+ const sequences=all('SELECT * FROM timeline_sequences WHERE project=?',project)
+ const versions=all('SELECT * FROM timeline_versions WHERE project=?',project).map(v=>({...v,doc:Buffer.from(v.doc).toString('base64')}))
+ const jobs=all('SELECT * FROM timeline_renders WHERE project=?',project)
+ const media=all('SELECT * FROM timeline_media WHERE project=?',project)
+ const files=[...new Set([...media.map(m=>m.file),...jobs.filter(j=>j.state==='COMPLETED').map(j=>j.file)])].map((file,i)=>{
+  check(timelineFileOK(file)&&file.startsWith(timelineDir(project)+'/'),'Thiếu tệp Timeline.')
+  const sha=digest(file),name='timeline-'+i+'.bin'
+  if(folder){copy(file,folder+'/'+name);check(digest(folder+'/'+name)===sha,'Hash sao lưu Timeline không khớp.')}
+  return {file,name,sha}
+ })
+ return {project,sequences,versions,jobs,media,files}
+}
+export function verifyTimelines(bundle,folder,project){
+ if(!bundle)return 0
+ check(bundle.project===project,'Sai nguồn bản sao Timeline.')
+ for(const [i,f] of bundle.files.entries()){
+  check(timelineFile.test(f.file)&&f.file.startsWith(timelineDir(project)+'/')&&f.name==='timeline-'+i+'.bin'&&/^[a-f0-9]{64}$/.test(f.sha),'Sai đường dẫn Timeline.')
+  check(digest(folder?folder+'/'+f.name:f.file)===f.sha,'Hash tệp Timeline không khớp.')
+ }
+ return bundle.files.length
+}
+export function restoreTimelines(bundle,id,folder,production){
+ if(!bundle)return
+ const seqIds=new Map(),mediaIds=new Map(),paths=new Map()
+ for(const item of bundle.files){
+  const file=timelineDir(id)+item.file.slice(timelineDir(bundle.project).length)
+  mkdir(file.slice(0,file.lastIndexOf('/')));copy(folder?folder+'/'+item.name:item.file,file)
+  check(digest(file)===item.sha,'Sao chép media Timeline không khớp SHA.')
+  paths.set(item.file,file)
+ }
+ for(const m of bundle.media){
+  const key=crypto.randomUUID();mediaIds.set(m.id,key)
+  run('INSERT INTO timeline_media VALUES(?,?,?,?,?,?,?)',key,id,m.kind,m.name,paths.get(m.file),m.doc,m.created)
+ }
+ for(const r of bundle.sequences){
+  const key=crypto.randomUUID();seqIds.set(r.id,key)
+  run('INSERT INTO timeline_sequences VALUES(?,?,?,?,?,?,?)',key,id,r.board,r.board_version,r.created,r.updated,r.revision)
+ }
+ for(const v of bundle.versions){
+  const doc=unpack(Buffer.from(v.doc,'base64'))
+  for(const track of doc.tracks)for(const clip of track.clips)if(clip.source){
+   const newId=mediaIds.get(clip.source)||production?.ids.get(clip.source)
+   check(newId,'Bản phục hồi Timeline thiếu nguồn media.')
+   clip.source=newId
+  }
+  run('INSERT INTO timeline_versions VALUES(?,?,?,?,?,?)',id,seqIds.get(v.sequence),v.revision,v.created,v.title,gzipSync(JSON.stringify(doc)))
+ }
+ for(const j of bundle.jobs){
+  const result=JSON.parse(j.result),file=paths.get(j.file)||null
+  if(result)result.file=file
+  const state=['COMPLETED','FAILED','CANCELLED'].includes(j.state)?j.state:'CANCELLED'
+  run(`INSERT INTO timeline_renders(id,project,sequence,revision,token,request_hash,request,state,
+   progress,attempts,created,updated,file,result,error) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+   crypto.randomUUID(),id,seqIds.get(j.sequence),j.revision,crypto.randomUUID(),j.request_hash,j.request,state,
+   j.progress,j.attempts,j.created,j.updated,file,result?JSON.stringify(result):null,j.error)
+ }
+}

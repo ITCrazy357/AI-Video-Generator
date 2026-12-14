@@ -60,3 +60,9 @@ Full backup và nhân bản giữ video nhập, file take, khung tách, thumbnai
 ## Phase 07
 
 Full backup, nhân bản và snapshot có QC giữ cấu hình, báo cáo, nhận xét và ảnh đã giữ. Snapshot nhẹ lưu metadata và tham chiếu hash của media cũ nên cần file nguồn. Full backup chép kèm file. Cache frame chưa giữ và ZIP xuất tạm không vào backup. Khi phục hồi, ID lượt, item, issue, take, import và đường dẫn đổi theo dự án mới. Lượt đang chạy trong bản sao được đóng, khác với restart trên cùng database, nơi job có lease quá hạn được phục hồi.
+
+## Phase 07.1 và 08
+
+Trước tái cấu trúc có snapshot DB riêng và hai archive source/media kèm SHA-256 trong data/backups/pre-phase07.1-2026-12-14-9f4f8be5. Xem [đối chiếu và phục hồi](REFACTOR_071.md).
+
+Full Backup giữ timeline media, phiên bản, liên kết take và render đã hoàn thành. Snapshot nhẹ giữ metadata và tham chiếu hash nguồn. Khôi phục/nhân bản chuyển ID clip nguồn theo dự án mới. Các job chưa hoàn tất trong bản sao chuyển CANCELLED. Restart trên cùng DB sẽ phục hồi sau khi lease hết.

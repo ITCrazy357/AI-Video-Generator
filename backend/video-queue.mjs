@@ -5,7 +5,7 @@ import {all,one,run,tx,now} from './database.mjs'
 import {local} from './storage.mjs'
 import {check,PublicError} from './errors.mjs'
 import {signalProject} from './project-events.mjs'
-import {HEARTBEAT_MS,MAX_MEDIA_WORKERS,leaseExpiry as expiry,workersBusy,wakeWorker,watchWorker} from './worker-runtime.mjs'
+import {HEARTBEAT_MS,MAX_MEDIA_WORKERS,leaseExpiry as expiry,workersBusy,timelineBusy,wakeWorker,watchWorker} from './worker-runtime.mjs'
 import {guard} from './access.mjs'
 import {adapters,cloudModes} from './video-providers.mjs'
 import {fileOK,takeDir,normalize,derivatives,inspectVideo,sha256} from './video-media.mjs'
@@ -140,7 +140,7 @@ function claim(){
   "WHERE b.state='RUNNING' AND p.status='ACTIVE' AND j.status IN ("+readySql+") ORDER BY j.priority DESC,j.created,j.rowid")
  const running=all("SELECT project,provider FROM generation_jobs WHERE batch IS NOT NULL AND status IN ("+runningSql+")")
  const checking=workersBusy('quality')
- if(running.length+checking>=MAX_MEDIA_WORKERS)return null
+ if(running.length+checking+timelineBusy()>=MAX_MEDIA_WORKERS)return null
  const prefs=new Map(), batchJobs=new Map()
  for(const j of jobs){
   if(!prefs.has(j.project))prefs.set(j.project,preferences(j.project).limits)

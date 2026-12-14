@@ -375,6 +375,7 @@ async function boot(){
  const recent=overview.runs.find(x=>x.id===params.get('run'))||overview.runs.find(x=>x.board===board&&x.version===version)
  run=recent?.id
  $('production').href='/video-production.html?id='+project+(board?'&board='+board+'&version='+version:'')
+ $('timeline').href='/timeline.html?id='+project+(board?'&board='+board+'&version='+version:'')
  if(board){
   manifest=(await api('plan',options(),'production')).manifest
   takes=(await api('state',options(),'production')).takes

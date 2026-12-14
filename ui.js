@@ -346,6 +346,7 @@ window.addEventListener('message',async e=>{
  })
 })
 $('production').onclick=()=>run(()=>location.assign('/video-production.html?id='+p.id))
+$('timeline').onclick=()=>run(()=>location.assign('/timeline.html?id='+p.id))
 $('storyboard').onclick=()=>run(()=>location.assign('/storyboard.html?id='+p.id))
 $('library').onclick=()=>run(()=>location.assign('/library.html?id='+p.id))
 $('writer').onclick=()=>run(()=>location.assign('/studio.html?id='+p.id))

@@ -1,3 +1,4 @@
+import {packTimelines,verifyTimelines,restoreTimelines,hasTimeline} from './timeline-recovery.mjs'
 import {packQuality,verifyQuality,restoreQuality} from './quality-recovery.mjs'
 import {packProduction,verifyProduction,restoreProduction} from './video-recovery.mjs'
 import {packBoards,restoreBoards,lastSeq} from './board-store.mjs'
@@ -30,7 +31,7 @@ export function snapshot(b,media){
  const p=current(b,false),id=uid(),dir=folder(p.id,id)
  const seq=one('SELECT max(seq) n FROM library_versions WHERE project=?',p.id).n||0
  const boardSeq=lastSeq(p.id)
- let checksum=null,qualityState=null
+ let checksum=null,qualityState=null,timelineState=null
  if(media){
   mkdir(dir)
   const files=all("SELECT path FROM assets WHERE project=? AND path LIKE '%.mp4'", p.id).map(({path},i)=>{
@@ -44,13 +45,14 @@ export function snapshot(b,media){
   const jobs=all('SELECT * FROM generation_jobs WHERE project=?',p.id)
   const attempts=all('SELECT a.* FROM generation_attempts a JOIN generation_jobs j ON j.id=a.job WHERE j.project=?',p.id)
   const textUsage=all('SELECT * FROM usage_logs WHERE project=? AND job IS NULL',p.id)
-  const data=JSON.stringify({schema:1,quality:packQuality(p.id,dir),production:packProduction(p.id,dir),boards:packBoards(p.id,boardSeq),library:bundle(p.id,seq,dir),project:p,files,scripts,jobs,attempts,textUsage})
+  const data=JSON.stringify({schema:1,timeline:packTimelines(p.id,dir),quality:packQuality(p.id,dir),production:packProduction(p.id,dir),boards:packBoards(p.id,boardSeq),library:bundle(p.id,seq,dir),project:p,files,scripts,jobs,attempts,textUsage})
   fs.writeFileSync(local(dir+'/manifest.json'),data,{flag:'wx',flush:true})
   checksum=hash(data)
   fs.writeFileSync(local(dir+'/manifest.sha256'),checksum,{flag:'wx'})
  }
  if(!media&&one('SELECT 1 FROM quality_runs WHERE project=? UNION SELECT 1 FROM quality_presets WHERE project=?',p.id,p.id))qualityState=JSON.stringify({quality:packQuality(p.id),production:packProduction(p.id)})
- run('INSERT INTO project_snapshots(id,project,rev,created,checksum,library_seq,board_seq,quality_state) VALUES(?,?,?,?,?,?,?,?)',id,p.id,p.rev,now(),checksum,seq,boardSeq,qualityState)
+ if(!media&&hasTimeline(p.id))timelineState=JSON.stringify({timeline:packTimelines(p.id),production:qualityState?null:packProduction(p.id)})
+ run('INSERT INTO project_snapshots(id,project,rev,created,checksum,library_seq,board_seq,quality_state,timeline_state) VALUES(?,?,?,?,?,?,?,?,?)',id,p.id,p.rev,now(),checksum,seq,boardSeq,qualityState,timelineState)
  return {id,checksum,dir:media?dir:null}
 }
 export function restore(b){
@@ -68,13 +70,13 @@ export function duplicateLibrary(p){
 }
 function restoreSnapshot(b,snap){
  const dir=folder(b.id,snap.id)
- let boards,library,scripts,files,production,quality,textUsage=[]
+ let boards,library,scripts,files,production,quality,timeline,textUsage=[]
  if(snap.checksum){
   const data=fs.readFileSync(local(dir+'/manifest.json'))
   check(hash(data)===snap.checksum,'Metadata không khớp.')
   const bundle=JSON.parse(data)
   check(bundle.schema===1&&bundle.project.id===b.id&&bundle.scripts.length===(snap.rev??bundle.project.rev))
-  production=bundle.production;quality=bundle.quality
+  production=bundle.production;quality=bundle.quality;timeline=bundle.timeline
   boards=bundle.boards
   library=bundle.library
   scripts=bundle.scripts;files=bundle.files
@@ -86,8 +88,9 @@ function restoreSnapshot(b,snap){
    check([doc.final,...doc.shots.map(s=>s.file)].every(f=>!f||paths.has(f)),'Thiếu mục media trong bản sao.')
   }
  }else{
-  if(snap.duplicate){production=packProduction(b.id);quality=packQuality(b.id)}
+  if(snap.duplicate){production=packProduction(b.id);quality=packQuality(b.id);timeline=packTimelines(b.id)}
   else if(snap.quality_state)({production,quality}=JSON.parse(snap.quality_state))
+  if(snap.timeline_state){const saved=JSON.parse(snap.timeline_state);timeline=saved.timeline;production=production||saved.production}
   boards=packBoards(b.id,snap.board_seq)
   library=bundle(b.id,snap.library_seq)
   scripts=all('SELECT doc,created FROM scripts WHERE project=? AND rev<=? ORDER BY rev',b.id,snap.rev)
@@ -105,7 +108,7 @@ function restoreSnapshot(b,snap){
   check(fs.existsSync(local(source))&&(!f.sha||digest(source)===f.sha),'Thiếu hoặc hỏng media '+f.path)
  }
  const mediaDir=snap.checksum?dir:null
- const videoCount=verifyProduction(production,mediaDir,b.id)+verifyQuality(quality,mediaDir,b.id)
+ const videoCount=verifyProduction(production,mediaDir,b.id)+verifyQuality(quality,mediaDir,b.id)+verifyTimelines(timeline,mediaDir,b.id)
  if(b.verify){
   restoreLibrary(library,null,mediaDir)
   return {verified:true,count:files.length+(library?.files.length||0)+videoCount}
@@ -132,6 +135,7 @@ function restoreSnapshot(b,snap){
   restoreBoards(id,boards)
   const mapped=restoreProduction(production,id,mediaDir)
   restoreQuality(quality,id,mediaDir,mapped)
+  restoreTimelines(timeline,id,mediaDir,mapped)
   for(const r of textUsage){
    run(`INSERT INTO usage_logs(id,project,rev,operation,step,provider,model,status,input_tokens,output_tokens,total_tokens,cost,estimate,elapsed_ms,created,meta)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,uid(),id,r.rev,r.operation,r.step,r.provider,r.model,r.status==='GENERATING'?'UNKNOWN':r.status,

@@ -126,7 +126,7 @@ try{
   assert.equal(kept.status,'ACCEPTED')
  }
  db=new DatabaseSync(home+'/data/khung.sqlite',{readOnly:true})
- assert.equal(db.prepare('PRAGMA user_version').get().user_version,6)
+ assert.equal(db.prepare('PRAGMA user_version').get().user_version,7)
  assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok')
  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);db.close()
  pass('F • full backup, lightweight snapshot, duplication, restored evidence and review')

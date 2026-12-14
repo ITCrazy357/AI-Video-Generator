@@ -202,3 +202,18 @@ erDiagram
 ```
 
 quality_runs giữ snapshot preset, token và scope. quality_items giữ target, lease, report JSON, hash, điểm theo report và quyết định người duyệt. quality_issues lưu phát hiện, trạng thái, nhận xét, chủ đích và ảnh bằng chứng. Route restore ánh xạ ID và đường dẫn. BLOB video và ảnh không nằm trong SQLite.
+
+## Schema 7 • 007.sql
+
+25 bảng. Bốn bảng mới giữ Timeline, phiên bản, media cục bộ và job render. Snapshot thêm timeline_state. Migration không sửa dữ liệu cột cũ.
+
+```mermaid
+erDiagram
+ PROJECTS ||--o{ TIMELINE_SEQUENCES : edits
+ STORYBOARD_VERSIONS o|--o{ TIMELINE_SEQUENCES : seeds
+ TIMELINE_SEQUENCES ||--o{ TIMELINE_VERSIONS : versions
+ TIMELINE_VERSIONS ||--o{ TIMELINE_RENDERS : renders
+ PROJECTS ||--o{ TIMELINE_MEDIA : imports
+```
+
+timeline_versions lưu JSON gzip, revision và tên. Media ID trong clip được đối chiếu với take, import video hoặc timeline_media trong cùng dự án. Timeline render có token unique/project, revision, lease, progress, attempts và thông tin tệp xác minh.

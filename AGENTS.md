@@ -54,3 +54,8 @@ Hoàn thiện hệ thống trước khi chọn model thật. Từ Phase 04 đế
 - Giữ nguồn video và take cũ khi sửa. Thao tác Local, metadata, người duyệt và Mock Vision có nguồn riêng. Không cộng Mock vào điểm QC.
 - Dùng tests/phase07.mjs và tests/benchmark07.mjs trên kho tạm. Giữ nhãn gốc khi đánh giá detector và ghi rõ bộ mẫu nhỏ, mode, ngưỡng, false positive và false negative.
 - Dùng lease và kiểm tra hash media trước kết luận. Giữ backup evidence do người duyệt chọn. Đọc docs/QUALITY_CONTROL.md và docs/QUALITY_REVIEW.md.
+
+## Phase 07.1 và 08
+- Đọc docs/REFACTOR_071.md và docs/TIMELINE_EDITOR.md. Giữ entrypoint, route cũ, Origin/Host và allowlist đường dẫn. Startup, HTTP, SSE và hàng đợi có trách nhiệm riêng.
+- Timeline dùng frame nguyên, nguồn bất biến, revision/409 và token theo job. Đối chiếu QC khi xuất; xác nhận bản nháp không đổi quyền duyệt. Mọi chỉnh sửa video dùng tham chiếu hoặc tệp đầu ra mới.
+- Chạy node tests/regression.mjs, node tests/phase08.mjs và node tests/phase08-resilience.mjs với kho tạm. Giữ KH_TEXT_LIVE=0 khi chạy ứng dụng. Không chạy kiểm thử Live ngoài harness giả lập.

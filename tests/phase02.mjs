@@ -14,7 +14,7 @@ const database=()=>new DatabaseSync(home+'/data/khung.sqlite')
 const ref=p=>({id:p.id,rev:p.rev})
 try{
  let db=database()
- assert.equal(db.prepare('pragma user_version').get().user_version,6)
+ assert.equal(db.prepare('pragma user_version').get().user_version,7)
  assert.equal(db.prepare('pragma integrity_check').get().integrity_check,'ok')
  assert.throws(()=>db.prepare('INSERT INTO assets VALUES(?,?,?)').run('x','missing','x'))
  ok('Migration SQL, integrity, FK')

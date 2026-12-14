@@ -51,3 +51,9 @@ Video Production nhận manifest đã duyệt, tạo snapshot và chạy job tro
 ## Phase 07 • Schema 6
 
 Trang quality.html phân tích take/clip bằng FFmpeg, so metadata và pixel, lưu issue và review, dùng SQLite lease với SSE. Có frame comparison, preset, điểm theo độ bao phủ, bản sửa Phase 06, PDF in từ trình duyệt và Quality Approval Manifest. Vision AI thật chưa có adapter. [Quy trình QC](docs/QUALITY_CONTROL.md).
+
+## Phase 07.1 và 08 • Schema 7
+
+App khởi động qua app.mjs. Backend HTTP có route, request và asset tách riêng; SSE dùng chung, worker có chuẩn lease và giới hạn chung. [Bản đồ tổ chức](docs/REFACTOR_071.md).
+
+Timeline Editor nạp take và trạng thái kiểm tra, giữ revision riêng, nhiều track video/ảnh/tiếng/chữ, trim theo frame, dissolve, marker và lịch sử. Xuất MP4 cục bộ bằng hàng đợi FFmpeg và xác minh lại media. Không thay source, storyboard hay quyết định QC. [Hướng dẫn Timeline](docs/TIMELINE_EDITOR.md).

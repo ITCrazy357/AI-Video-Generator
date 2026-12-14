@@ -185,6 +185,7 @@ function prompt(){
 function openShot(id){
  current=id;selectedTake=null
  $('qualityLink').href='/quality.html?id='+project+'&board='+board+'&version='+version+'&shot='+id
+ $('timelineLink').href='/timeline.html?id='+project+'&board='+board+'&version='+version
  $('shotTitle').textContent=shot().number+' · '+shot().title
  query.set('shot',id);history.replaceState(null,'','?'+query)
  shotList();takes(true);prompt();settings()

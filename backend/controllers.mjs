@@ -1,3 +1,4 @@
+import {timeline} from './timeline.mjs'
 import {quality} from './quality.mjs'
 import {production} from './video-production.mjs'
 import {board} from './storyboard.mjs'
@@ -14,7 +15,7 @@ import {invoke} from './providers.mjs'
 import {check} from './errors.mjs'
 import {text} from './validators.mjs'
 export const routes=new Map([
- ['quality',quality],['production',production],['board',board],['sample',sample],['library',library],['studio',studio],
+ ['timeline',timeline],['quality',quality],['production',production],['board',board],['sample',sample],['library',library],['studio',studio],
  ['list',b=>list(text(b.q))],['get',b=>detail(b.id)],
  ...['create','save','rename','duplicate','archive','delete','restore','select'].map(op=>[op,b=>change(op,b)]),
  ['history',b=>history(b.id)],['script',b=>read(b.id,b.rev)],

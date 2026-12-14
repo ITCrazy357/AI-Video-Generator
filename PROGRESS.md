@@ -1,3 +1,26 @@
+# Phase 07.1 và 08 • Tái cấu trúc và Timeline Editor • 14/12/2026
+
+## Phase 07.1
+
+- Đánh giá cấu trúc dự án theo luồng từ kịch bản tới nguồn TimeLine, định tuyến, ranh giới media, kho SQLite, backup, hàng đợi và giao diện. Dùng ROADMAP và hợp đồng bàn giao Phase 06–07 làm phạm vi triển khai. [Bản đồ kiến trúc](docs/REFACTOR_071.md).
+- Sao lưu [source, media và SQLite](data/backups/pre-phase07.1-2026-12-14-9f4f8be5/manifest.json) trước sửa. Kiểm SHA-256 từng tệp, đối chiếu 21 bảng và kiểm tra toàn vẹn SQLite. Source có 183 mục, media và lịch sử có 245 mục.
+- Tách startup, HTTP request, định tuyến, phục vụ tệp, SSE và thông số worker dùng chung. Giữ tên route, launcher, lược đồ schema 6 và chức năng cũ. Thêm bài byte Range/HEAD, tệp riêng tư, Origin, cookie và SSE.
+- Chạy 12/12 bộ hồi quy trong bản sao mã nguồn và kho thử riêng. Chỉ bắt đầu Phase 08 sau khi toàn bộ bộ kiểm thử thành công. Không có lỗi hồi quy ở mốc này.
+
+## Phase 08
+
+- [Bản dựng mẫu Chuyến tàu cuối](http://127.0.0.1:4286/timeline.html?id=89150bdd-6866-463e-bcf3-b7881299cc87&sequence=753e3b7a-568b-4445-a456-cff978eb1ccf) lấy take từ storyboard qua Video Assembly Manifest, đối chiếu Quality Approval Manifest. Take nguồn không được sửa và trạng thái QC không bị đổi. Xuất mẫu dùng xác nhận bản nháp.
+- Timeline có track video/ảnh, audio, phụ đề, kéo/di chuyển clip, trim, split, xóa dồn, lớp phủ, hòa tan, fade, âm lượng, khóa, marker, zoom, preview, undo/redo, tự lưu và lịch sử. Import audio/ảnh/video, SRT, JSON bản dựng và MP4. Media nguồn vẫn bất biến. [Cách dùng](docs/TIMELINE_EDITOR.md).
+- FFmpeg render theo revision có token chống trùng, lease, SSE, retry và hủy. Giải mã lại [video mẫu](examples/phase08/Chuyen-tau-cuoi-Timeline.mp4) xác nhận 640×360, 24 FPS, 288 frame, 12,00 giây và AAC 48 kHz. Bản mẫu có lớp hình kết, hòa tan 12 frame, âm nền tổng hợp cục bộ và phụ đề tiếng Việt. [SRT](examples/phase08/Chuyen-tau-cuoi-Timeline.srt), [JSON](examples/phase08/Chuyen-tau-cuoi-Timeline.json), [desktop](examples/phase08/desktop.png), [mobile](examples/phase08/mobile.png), [xuất MP4](examples/phase08/export.png).
+- SQLite schema 7 có 25 bảng. Bản sao [pre-v6](data/backups/pre-v6-393739ae-a7c2-4e79-b171-eb9c30e9020a.sqlite) có SHA-256 khớp. So sánh theo cột cũ khớp cả 21 bảng trước tạo demo. Vẫn giữ 3 dự án, kiểm tra integrity và FK đạt. Full Backup và nhân bản giữ media, revision và bản xuất Timeline.
+- Kiểm thử 5 nhóm tính năng và 1 nhóm phục hồi/hủy job. Đã xác minh âm thanh có tín hiệu, ảnh chồng và phần phụ đề burn-in qua mẫu pixel. Đã thử kéo, trim, undo/redo trong Chrome, kiểm tra viewport 320/390/768 px. Chạy lại 12/12 bộ cũ trên schema 7. [Nhật ký](examples/phase08/regression.txt).
+
+## Lỗi đã xử lý và giới hạn
+
+Đã xử lý khung JPEG từ Phase 06 bị FFmpeg tự chọn image2 ngoài whitelist bằng cách chỉ định decoder JPEG pipe, và kiểm thử cả JPEG lẫn PNG. Ứng dụng phục vụ loopback 4286, FFmpeg có sẵn, Live tắt. Không sử dụng API/model thật.
+
+Preview tương tác dùng decoder trình duyệt nên có thể trễ nhẹ ở đường cắt. MP4 đã render là tệp cần xem để xác nhận frame. Mỗi Timeline hỗ trợ 16 track, 500 clip và tối đa 120 tệp nguồn khác nhau mỗi lượt render. Có hòa tan và fade; mix cục bộ hiện dùng gain cố định theo clip. Không thử trên điện thoại vật lý.
+
 # Phase 07 • Kiểm tra chất lượng và tính liên tục • 14/12/2026
 
 ## Kết quả
