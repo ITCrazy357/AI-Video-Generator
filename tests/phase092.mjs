@@ -36,6 +36,18 @@ try{
  await start()
  assert.equal((await (await fetch(url+'/health')).json()).appMode,'demo')
  assert(!fs.existsSync(forbiddenHome))
+ const renderOrigin='https://portfolio-check.onrender.com'
+ const checkRender=spawn(process.execPath,['--input-type=module','-e',`
+  import assert from 'node:assert/strict'
+  import {config,configuration} from './backend/config.mjs'
+  assert.equal(config.origin,process.env.RENDER_EXTERNAL_URL)
+  assert.equal(config.port,10123)
+  assert.equal(configuration({...process.env,PUBLIC_ORIGIN:'https://demo.example.com'}).address,'demo.example.com')
+  assert.throws(()=>configuration({...process.env,RENDER_EXTERNAL_URL:'http://portfolio-check.onrender.com'}),/PUBLIC_ORIGIN HTTPS/)
+  assert.throws(()=>configuration({...process.env,RENDER:'false'}),/PUBLIC_ORIGIN/)
+ `],{env:env({NODE_ENV:'production',RENDER:'true',RENDER_EXTERNAL_URL:renderOrigin,PUBLIC_ORIGIN:'',PORT:'10123'}),windowsHide:true,stdio:'inherit'})
+ const [renderCode]=await once(checkRender,'exit')
+ assert.equal(renderCode,0)
  const pageResponse=await fetch(url)
  const home=await pageResponse.text()
  assert(home.includes('DEMO MODE'))

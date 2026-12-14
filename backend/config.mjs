@@ -33,7 +33,8 @@ export function configuration(env){
  const host=choice(env,'HOST',production?['0.0.0.0','127.0.0.1','::1']:['127.0.0.1','::1'],production?'0.0.0.0':'127.0.0.1')
  const port=integer({...env,PORT:env.PORT??env.KH_PORT},'PORT',4286,1,65535)
  const bindHost=host.includes(':')?'['+host+']':host
- const publicValue=env.PUBLIC_ORIGIN||(!production?'http://'+bindHost+':'+port:'')
+ const renderOrigin=production&&features.demoWorkspace&&env.RENDER==='true'?env.RENDER_EXTERNAL_URL:''
+ const publicValue=env.PUBLIC_ORIGIN||renderOrigin||(!production?'http://'+bindHost+':'+port:'')
  const publicUrl=url(publicValue,'PUBLIC_ORIGIN',['http:','https:'])
  if(production&&publicUrl.protocol!=='https:'&&!(features.demoWorkspace&&['127.0.0.1','[::1]','localhost'].includes(publicUrl.hostname)))invalid('PUBLIC_ORIGIN HTTPS')
  if(publicUrl.pathname!=='/'||publicUrl.search||publicUrl.hash||publicUrl.username||publicUrl.password)invalid('PUBLIC_ORIGIN')

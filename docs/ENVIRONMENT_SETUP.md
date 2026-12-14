@@ -24,4 +24,4 @@ Không đưa `.env` thật, private key, SQLite, output, backup hoặc thư mụ
 
 `APP_MODE=local` là mặc định. `NODE_ENV` chọn môi trường chạy độc lập với mode. Để mở cả hai cùng lúc, giữ Local ở cổng 4286 và chạy Demo với `APP_MODE=demo NODE_ENV=test PORT=4287`. Profile test bỏ qua `.env` gốc. Trong Demo, `DATABASE_DRIVER` trống hoặc `none`, `STORAGE_PROVIDER` trống hoặc `public`, `DATABASE_URL` rỗng, Live và workers tắt.
 
-Production Demo yêu cầu `PUBLIC_ORIGIN` HTTPS. Có thể dùng HTTP loopback trong container chạy thử. `PORTFOLIO_REPOSITORY_URL` là URL HTTPS GitHub tùy chọn. Hướng dẫn production với PostgreSQL/B2 ở phần trên áp dụng cho profile Local readiness Phase 09.1. [Feature flags](FEATURE_FLAGS.md).
+Production Demo dùng origin HTTPS. Trên Render, app lấy `RENDER_EXTERNAL_URL` khi chưa đặt `PUBLIC_ORIGIN`. Có thể dùng HTTP loopback trong container chạy thử. `PORTFOLIO_REPOSITORY_URL` là URL HTTPS GitHub tùy chọn. Hướng dẫn production với PostgreSQL/B2 ở phần trên áp dụng cho profile Local readiness Phase 09.1. [Feature flags](FEATURE_FLAGS.md).

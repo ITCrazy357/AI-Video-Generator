@@ -1,8 +1,28 @@
 # Render Free · Chuẩn bị Phase 09.3
 
-`render.yaml` mô tả một Docker Web Service. Dockerfile chọn image Demo mặc định, dùng Node Alpine và danh sách tệp công khai tường minh. Đặt `APP_MODE=demo`, `NODE_ENV=production`, `HOST=0.0.0.0` và `PUBLIC_ORIGIN=https://<service>.onrender.com`. Để Render đưa `PORT` vào môi trường. Có thể đặt `PORTFOLIO_REPOSITORY_URL`. Dùng `/ready` để kiểm tra khởi động. Không cấu hình DATABASE_URL hay khóa AI cho Demo.
+`render.yaml` định nghĩa một Docker Web Service gói Free từ nhánh `main`, với auto-deploy tắt. Dockerfile có stage Demo cuối cùng và chỉ đóng gói các tài nguyên cần cho portfolio. [Blueprint YAML](https://render.com/docs/blueprint-spec)
 
-Phase 09.3 kiểm quyền repository và image, preview cấu hình rồi deploy một lần thử. Kiểm tra Host/Origin thật qua proxy và cách các phiên chia sẻ hạn mức Mock. Phase 09.4 xác minh link thật, cold start, cache, Range, mobile và tài nguyên với lượt truy cập ngoài máy. Render Free có 512 MB, 0,1 CPU và có thể ngủ khi rảnh, nên đo chạy local là bằng chứng cho cấu hình thử. [Render Web Services](https://render.com/docs/web-services) · [Render Free](https://render.com/docs/free)
+| Thiết lập | Giá trị |
+| --- | --- |
+| Root Directory | Để trống để dùng thư mục gốc repository |
+| Dockerfile Path | `./Dockerfile` |
+| Docker Build Context Directory | `.` |
+| Docker Command | Để trống để dùng `CMD` trong image |
+| Health Check Path | `/ready` |
+| Auto-Deploy | Off |
+
+Blueprint và Dockerfile đặt `APP_MODE=demo`, `NODE_ENV=production` và `HOST=0.0.0.0`. Render cấp `PORT` và `RENDER_EXTERNAL_URL`; dịch vụ dùng URL đó làm origin mặc định trên Render. Có thể đặt `PUBLIC_ORIGIN` thành URL HTTPS của domain riêng nếu cần override. `PORTFOLIO_REPOSITORY_URL` điều khiển liên kết GitHub và đã có trong Blueprint. Demo chạy với dữ liệu mẫu và lưu bản nháp trong browser, nên phần env của service chỉ cần các biến liệt kê tại đây. [Biến môi trường Render](https://render.com/docs/environment-variables) · [Cổng Web Service](https://render.com/docs/web-services)
+
+Khi được phép triển khai, xác minh Host/Origin, HTTP Range và giới hạn Mock qua proxy thật. Cold start và hiệu năng qua Internet thuộc Phase 09.4. Render Free có filesystem tạm thời và có thể ngủ sau 15 phút không có lưu lượng. [Render Free](https://render.com/docs/free)
+
+## Dựng từ checkout sạch
+
+```powershell
+docker build --file Dockerfile --tag khung-hinh:demo .
+docker run --rm -p 127.0.0.1:4287:10000 -e PUBLIC_ORIGIN=http://127.0.0.1:4287 khung-hinh:demo
+```
+
+Trong terminal khác, kiểm tra `http://127.0.0.1:4287/ready` và mở trang gốc.
 
 ## Đo local với giới hạn Render Free
 
