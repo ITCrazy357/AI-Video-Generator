@@ -1,5 +1,7 @@
 # Phase 10 · Xuất MP4 nâng cao trên máy cá nhân
 
+- **README** — Viết lại trang giới thiệu GitHub, bổ sung đường dẫn Demo, quy trình tạo video, ví dụ đầu ra, cách chạy Local và Docker, kiến trúc và kiểm thử. Đã kiểm tra liên kết nội bộ, khởi động SQLite trên kho tạm và xác nhận trang chọn xưởng cùng Demo rút gọn trên Render trả HTTP 200.
+
 - **Cách dùng** — Timeline → Xuất MP4 → Cấu hình xuất → Đưa vào hàng đợi. Chọn YouTube, TikTok, Facebook Reels, bài đăng vuông hoặc tùy chỉnh. Mặc định giữ cách xuất cũ. Bản nâng cao có thông số JSON, SHA-256, trạng thái nháp và tên tệp riêng. Xem [hướng dẫn](docs/TIMELINE_RENDER.md) và [API](docs/API.md).
 - **Xử lý** — Giữ revision gốc và mốc mẫu 48 kHz, kiểm QC khi lấy job, dùng thông số đã chuẩn hóa cho kiểm trùng, đổi khung và FPS trước khi ghi phụ đề. FFmpeg xác minh tệp sau khi mã hóa. Dừng máy chủ sẽ ngắt xử lý Timeline, để lần khởi động sau lấy lại job khi lease hết. Hủy thủ công kết thúc job. Không thêm migration hoặc gọi AI.
 - **Bài kiểm tra mới** — `node tests/phase10.mjs` tạo kho thử riêng. Ba clip `demo/1..3.mp4` ở 720p/24, nhạc mẫu và ba dòng chữ tiếng Việt cho ra 1920 × 1080, 30 FPS, 360 frame. FFprobe xác nhận cả H.264 và AAC stereo 48 kHz bắt đầu từ 0 và dài 12,000 giây. Sau restart, cùng job hoàn tất ở lượt xử lý thứ hai, giữ cấu hình và cho cùng SHA-256 với lượt bình thường. Tác vụ hủy không công bố tệp.

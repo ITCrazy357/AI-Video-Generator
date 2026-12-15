@@ -1,81 +1,134 @@
-# Khung Hình
+# Khung Hình · AI Video Generator
 
-**[Mở Portfolio trên Render](https://khung-hinh-portfolio.onrender.com/)** · [Kiến trúc](docs/ARCHITECTURE.md)
+Khung Hình là xưởng sản xuất video cá nhân giúp bạn đi từ ý tưởng, kịch bản và storyboard đến bản dựng có âm thanh, phụ đề và video MP4. Dự án cũng có bản trình diễn công khai để trải nghiệm quy trình bằng dữ liệu mẫu và AI mô phỏng.
 
-Bạn có thể mở hai xưởng mà không cần đăng nhập. Nếu dịch vụ miễn phí đang ngủ, lần mở đầu tiên có thể mất khoảng một phút.
+**[Mở Khung Hình trên Render](https://khung-hinh-portfolio.onrender.com/portfolio)** · [Demo rút gọn](https://khung-hinh-portfolio.onrender.com/preview) · [Chạy trên máy](#chạy-trên-máy) · [Kiến trúc](#kiến-trúc)
 
-- **Mở xưởng chỉnh sửa** bắt đầu với dự án trống. Bạn có thể tự soạn kịch bản, lập storyboard, nhập media, dựng Timeline và xuất tệp. Khi chọn thao tác AI, ứng dụng báo cần API key. Bản công khai hiện chưa nhận khóa hoặc kết nối model.
-- **Mở bản Demo** dùng cùng giao diện xưởng với dự án mẫu và Mock. Vào **Xưởng biên kịch → Ý tưởng → Tạo ý tưởng** để thử quy trình. Nếu hết phiên, nút tự mở [Demo rút gọn](https://khung-hinh-portfolio.onrender.com/preview).
-- Trong Demo, bấm **Hướng dẫn tạo video** để xem từng khu vực từ chủ đề và ý tưởng đến xuất video. Hướng dẫn trên bản xem nhanh kết thúc ở bước tải phụ đề hoặc JSON.
+## Trải nghiệm trực tuyến
 
+1. Chọn **Mở bản Demo** để vào xưởng với dự án mẫu và các chức năng Mock.
+2. Bấm **Hướng dẫn tạo video** để xem 9 bước. Mỗi bước làm nổi bật khu vực đang được giải thích. Dùng **Tiếp theo**, **Quay lại** hoặc **Esc**.
+3. Thử tạo ý tưởng, chỉnh prompt, chọn clip mẫu và xem Timeline. Chọn **Mở xưởng chỉnh sửa** nếu muốn bắt đầu từ dự án trống và tự soạn.
 
-Khung Hình là xưởng sản xuất video trên máy cá nhân và bản trình diễn kỹ thuật cho portfolio Backend Developer. Dự án giải quyết việc phối hợp kịch bản, tài sản, storyboard, QC, clip, âm thanh và phụ đề qua một chuỗi có phiên bản, có thể tiếp tục khi xử lý media bị gián đoạn.
+| Nơi sử dụng | Dữ liệu và thao tác chính |
+| --- | --- |
+| **Local trên máy cá nhân** | Dự án và media lưu trên máy. Dùng các công cụ biên tập, FFmpeg, sao lưu và xuất MP4 nâng cao. |
+| **Xưởng chỉnh sửa trên Render** | Bắt đầu từ dự án trống. Có thể tự soạn, nhập media và dựng video. Thao tác AI hiện thông báo cần API key. Bản công khai chưa nhận khóa hoặc kết nối model thật. |
+| **Demo đầy đủ trên Render** | Dùng cùng giao diện xưởng với dự án mẫu và Mock. Có hướng dẫn, hàng đợi, Timeline và xuất MP4 trong giới hạn của phiên. |
+| **Demo rút gọn** | Dùng clip mẫu và bản nháp lưu trong trình duyệt. Có hướng dẫn và tải JSON/SRT. Nút **Mở bản Demo** tự chuyển đến đây nếu hết chỗ mở phiên đầy đủ. |
 
-## Xuất video trên máy cá nhân
+Hai xưởng trên Render dùng phiên tạm riêng. Bản nháp có thể mất khi phiên hết hạn hoặc dịch vụ khởi động lại. Lần mở đầu có thể chậm khi dịch vụ đang ngủ. [Hướng dẫn Portfolio](docs/PORTFOLIO_GUIDE.md) · [Giới hạn bản công khai](docs/RENDER_DEPLOYMENT.md)
 
-Mở **Timeline → Xuất MP4 → Cấu hình xuất**. Chọn YouTube, TikTok, Facebook Reels, bài đăng vuông hoặc tùy chỉnh. Mặc định **Theo Timeline** giữ cách xuất trước đây. Có thể tạo nhiều tệp từ cùng bản dựng. Hàng đợi cho tải video và thông số JSON của từng bản xuất nâng cao. Xem [hướng dẫn xuất video](docs/TIMELINE_RENDER.md).
+## Quy trình tạo video
 
-## Trải nghiệm hai chế độ
+| Bước | Bạn có thể làm gì |
+| --- | --- |
+| **1. Ý tưởng và kịch bản** | Nhập chủ đề, thể loại và yêu cầu sáng tạo. Tự soạn hoặc dùng Mock để thử gợi ý ý tưởng và viết kịch bản. Sửa cảnh, lời thoại và duyệt phiên bản. |
+| **2. Tài sản** | Quản lý nhân vật, trang phục, bối cảnh, đạo cụ và ảnh tham chiếu. Liên kết hồ sơ với từng cảnh của bản kịch bản đã duyệt. |
+| **3. Storyboard** | Chia cảnh thành shot, đặt thời lượng, góc máy và prompt. Xem animatic, duyệt storyboard và xuất manifest sản xuất. |
+| **4. Sản xuất clip** | Nhập clip có sẵn, dựng cục bộ bằng FFmpeg hoặc thử hàng đợi Mock. Giữ các take riêng để so sánh và chọn bản dùng trong phim. |
+| **5. Kiểm tra chất lượng** | Kiểm tra thông số media và các dấu hiệu thiếu nhất quán. Xem cảnh báo theo mốc thời gian, sửa lỗi và duyệt take. |
+| **6. Timeline, âm thanh và phụ đề** | Sắp xếp và cắt clip theo frame. Thu hoặc nhập lời đọc, trộn nhạc nền, chỉnh âm lượng và phụ đề. Có thể xuất SRT, WebVTT hoặc WAV trên Local. |
+| **7. Xuất video** | Kết xuất MP4 bằng FFmpeg. Trên Local có thêm preset YouTube, TikTok, Facebook Reels, bài đăng vuông và cấu hình tùy chỉnh. |
 
-| | Local Mode | Demo Mode |
-| --- | --- | --- |
-| Dùng cho | Sản xuất video cá nhân | Trải nghiệm portfolio bằng trình duyệt |
-| Dữ liệu | SQLite mặc định hoặc PostgreSQL và media cục bộ | Ba mẫu công khai và bản nháp riêng theo trình duyệt |
-| AI và media | API Access Control, FFmpeg, Windows Speech có sẵn, Live tắt mặc định | Mock ý tưởng/kịch bản, hàng đợi mô phỏng, video mẫu đã dựng |
-| Bắt đầu | Chạy `Mo-ung-dung.cmd` và mở `http://127.0.0.1:4286` | Chạy cấu hình Demo tại cổng 4287 hoặc image Docker |
+**Ví dụ đầu ra** — Storyboard của dự án mẫu *Chuyến tàu cuối* và bản ghép thô 12 giây. [Mở storyboard PNG](examples/phase05/Storyboard.png) · [Xem bản ghép thô MP4](examples/phase06/Rough-Cut-12s.mp4)
 
-Render dùng `APP_MODE=portfolio` để chạy cả hai xưởng từ cùng mã frontend và backend. Mỗi lựa chọn có phiên, SQLite và media riêng với giới hạn FFmpeg. [Hướng dẫn Portfolio](docs/RENDER_DEPLOYMENT.md)
+<img src="examples/phase05/Storyboard.png" alt="Storyboard Chuyến tàu cuối với bốn shot, timecode, cỡ cảnh và ghi chú góc máy" width="760">
 
-Cần Node.js 22.16 trở lên. SQLite cục bộ chạy trực tiếp với `node app.mjs`. Cài `npm ci` khi chạy PostgreSQL hoặc công cụ migration. FFmpeg trên PATH hoặc đặt `FFMPEG_PATH`. Hướng dẫn chi tiết ở [Local Mode](docs/LOCAL_MODE.md) và [Demo Mode](docs/DEMO_MODE.md).
+## Chạy trên máy
 
-```powershell
-$env:APP_MODE='demo'
-$env:NODE_ENV='test'
-$env:PORT='4287'
+Cần **Node.js 22.16 trở lên**, **FFmpeg** và **FFprobe**. Đặt các công cụ media trên PATH hoặc cấu hình `FFMPEG_PATH` và `FFPROBE_PATH`. SQLite mặc định dùng `node:sqlite` đi cùng Node.js. [Cài Node.js](https://nodejs.org/) · [Tải FFmpeg](https://ffmpeg.org/download.html) · [Cấu hình môi trường](docs/ENVIRONMENT_SETUP.md)
+
+```bash
+git clone https://github.com/ITCrazy357/AI-Video-Generator.git
+cd AI-Video-Generator
 node app.mjs
 ```
 
-```powershell
-docker build --target demo -t khung-hinh:demo .
-docker run --rm -p 127.0.0.1:4287:10000 -e PUBLIC_ORIGIN=http://127.0.0.1:4287 khung-hinh:demo
+Trên Windows cũng có thể mở `Mo-ung-dung.cmd`. Sau khi khởi động, mở [xưởng cục bộ](http://127.0.0.1:4286/) hoặc kiểm tra [health](http://127.0.0.1:4286/health).
+
+| Cấu hình | Mặc định và cách dùng |
+| --- | --- |
+| Địa chỉ | `HOST=127.0.0.1` và `PORT=4286`. |
+| Kho dữ liệu | `DATABASE_DRIVER=sqlite` và `STORAGE_PROVIDER=local`. `KH_HOME` có thể trỏ đến thư mục dữ liệu riêng. |
+| Chế độ AI | `KH_TEXT_LIVE=0`. Chọn Mock trong **Quản lý API** nếu muốn thử phần gợi ý hoặc biên kịch mà không gọi dịch vụ thật. |
+| PostgreSQL cục bộ | Chạy `npm ci`, đặt `DATABASE_DRIVER=postgres` và `DATABASE_URL` theo tài liệu. Có công cụ chuyển dữ liệu SQLite với dry run và đối chiếu sau khi nhập. |
+
+Có thể dùng [`.env.example`](.env.example) làm mẫu cho `.env` cục bộ. SQLite và tệp media nằm trong `data/` và `storage/` dưới `KH_HOME`. Để chuyển dự án kèm clip giữa các máy, dùng **Sao lưu cả video**. Tệp JSON lưu nội dung và tham chiếu media. [Local Mode](docs/LOCAL_MODE.md) · [PostgreSQL](docs/POSTGRESQL_SETUP.md) · [Di chuyển dữ liệu](docs/DATABASE_MIGRATION.md) · [Sao lưu và khôi phục](docs/BACKUP_RECOVERY.md)
+
+### Xuất MP4 nâng cao
+
+Trong Local, mở **Timeline → Xuất MP4 → Cấu hình xuất**. Chọn preset hoặc tùy chỉnh độ phân giải, FPS, codec và chất lượng. Khi hàng đợi hoàn tất, tải MP4 và **Thông số JSON** để xem revision của bản dựng, encoder thực tế và mã SHA-256. Luồng CPU đã qua kiểm thử. Tăng tốc đòi hỏi encoder phù hợp với phần cứng và bản FFmpeg đang dùng. [Hướng dẫn xuất video](docs/TIMELINE_RENDER.md)
+
+## Chạy Portfolio bằng Docker
+
+```bash
+docker build --target full-portfolio -t khung-hinh:portfolio .
+docker run --rm -p 127.0.0.1:4287:10000 -e PUBLIC_ORIGIN=http://127.0.0.1:4287 khung-hinh:portfolio
 ```
 
-## Kiến trúc và luồng xử lý
+Mở [trang chọn xưởng](http://127.0.0.1:4287/portfolio) hoặc [readiness](http://127.0.0.1:4287/ready). Để thử riêng Demo rút gọn, thay target và tag bằng `demo` và `khung-hinh:demo`.
+
+[Blueprint `render.yaml`](render.yaml) cấu hình Docker Web Service trên nhánh `main`, dùng `./Dockerfile`, build context `.` và health check `/ready`. Bản Portfolio chạy với `APP_MODE=portfolio`, dùng origin do Render cấp và tắt auto-deploy. [Hướng dẫn triển khai và kiểm tra sau phát hành](docs/RENDER_DEPLOYMENT.md)
+
+## Kiến trúc
 
 ```mermaid
 flowchart LR
-    L[Local Editor] --> A[Node HTTP]
-    A --> DB[(SQLite hoặc PostgreSQL)]
-    A --> Q[Queue và lease]
-    Q --> F[FFmpeg và media cục bộ]
-    D[Portfolio Demo] --> M[API Mock văn bản]
-    D --> S[Video và dữ liệu mẫu chỉ đọc]
-    D --> B[Bản nháp trong trình duyệt]
+    L["Xưởng Local"] --> A["Node.js HTTP · API và nghiệp vụ"]
+    P["Portfolio · Gateway phiên khách"] --> A
+    A --> D[("SQLite theo kho hoặc theo phiên")]
+    A --> G[("PostgreSQL tùy chọn cho Local")]
+    A --> J["Hàng đợi sản xuất, kiểm tra và xuất"]
+    J --> F["FFmpeg / FFprobe"]
+    F --> S["Media gốc, take và tệp xuất"]
+    J -->|"SSE và polling"| U["Giao diện xưởng"]
+    V["Demo rút gọn"] --> M["Mock văn bản và media mẫu"]
+    V --> B["Bản nháp trong trình duyệt"]
 ```
 
-**Ý tưởng → kịch bản → tài sản → storyboard → shot → QC → Timeline → âm thanh/phụ đề → bản xuất.** Frontend HTML/CSS/JS thuần dùng chung module lập shot, tài sản, Timeline, preview và SRT. Xưởng dùng transaction và revision để bảo toàn chỉnh sửa, token idempotency và lease để khôi phục worker, SSE để cập nhật tiến độ. Demo rút gọn dùng dữ liệu mẫu, lưu bản nháp trong trình duyệt và chỉ truy cập API công khai theo allowlist. [API Local](docs/API.md) · [API Demo và allowlist](docs/PUBLIC_DEMO_SECURITY.md) · [Schema và phiên bản](docs/DATABASE.md) · [Migration](docs/DATABASE_MIGRATION.md)
+- **Giao diện** dùng HTML, CSS và JavaScript thuần. Module dùng chung xử lý quy tắc shot, mốc frame, Timeline và phụ đề.
+- **Phiên bản dữ liệu** giữ bản duyệt và nguồn media khi chỉnh sửa. Revision giúp phát hiện xung đột khi hai tab cùng lưu.
+- **Hàng đợi** gắn job với revision và token chống gửi trùng. Lease cho phép tiếp tục xử lý sau khi worker bị gián đoạn. FFprobe và quá trình giải mã kiểm tra đầu ra trước khi công bố.
+- **Demo công khai** dùng danh sách route cho phép và tách kho phiên khỏi dữ liệu Local. Mock dùng mẫu dựng sẵn hoặc dữ liệu mô phỏng được gắn nhãn.
+
+[Thiết kế hệ thống](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Schema dữ liệu](docs/DATABASE.md) · [Kiểm soát quyền AI](docs/AI_ACCESS_CONTROL.md) · [Bảo vệ Demo công khai](docs/PUBLIC_DEMO_SECURITY.md)
 
 ### Cấu trúc thư mục
 
-| Thư mục | Nội dung |
+| Đường dẫn | Nội dung |
 | --- | --- |
-| `frontend/local/` | Từng màn hình Local có thư mục riêng gồm HTML, CSS và JavaScript. |
-| `frontend/demo/` | Giao diện portfolio và media công khai trong `media/`. |
-| `frontend/common/` | Thành phần giao diện dùng ở nhiều màn hình, gồm trình phát Timeline. |
-| `shared/` | Nghiệp vụ dùng chung cho Node.js và trình duyệt, gồm storyboard, Timeline, âm thanh và phụ đề. |
-| `backend/` | Định tuyến, dữ liệu, hàng đợi và xử lý media. |
-| `docs/`, `tests/`, `scripts/` | Tài liệu, kiểm thử và lệnh bảo trì. |
+| [`app.mjs`](app.mjs) | Điểm khởi động của ứng dụng. |
+| [`frontend/local/`](frontend/local/) | Giao diện dùng trên Local và hai xưởng Portfolio. |
+| [`frontend/demo/`](frontend/demo/) · [`frontend/common/`](frontend/common/) | Demo rút gọn, media mẫu và thành phần giao diện dùng chung. |
+| [`backend/`](backend/) · [`shared/`](shared/) | Định tuyến, dữ liệu, xử lý media, worker và quy tắc nghiệp vụ chia sẻ. |
+| [`tests/`](tests/) · [`scripts/`](scripts/) · [`docs/`](docs/) | Kiểm thử, công cụ vận hành và tài liệu. |
 
-Khởi động từ `app.mjs` hoặc `Mo-ung-dung.cmd` ở thư mục gốc. Các địa chỉ màn hình như `/storyboard.html` và `/timeline.html` vẫn dùng được. [Hướng dẫn Windows](docs/BAT-DAU.txt)
+## Kiểm thử
 
-## Kiểm thử và hiệu năng
+Các bài kiểm thử tạo kho và cổng riêng. Để chạy các ca giao diện, cài Chrome và đặt `PW` tới module `playwright-core`. Cài PostgreSQL driver bằng `npm ci` trước khi chạy `phase091.mjs`.
 
-`npm test` chạy hồi quy Phase 01–09. `node tests/phase091.mjs` chạy tích hợp SQLite và có tùy chọn PostgreSQL Docker. `npm run test:demo` kiểm tra cô lập mode, API, Range, Mock và trình duyệt nếu đã thiết lập Playwright qua `PW`. `tests/benchmark092.mjs` đo các nhóm từ 1 đến 10 phiên Chrome cục bộ. Xem số liệu đo và môi trường trong [PROGRESS](PROGRESS.md).
+```powershell
+npm ci
+npm install --prefix ./output/test-tools --no-save --package-lock=false playwright-core
+$env:PW = (Resolve-Path './output/test-tools/node_modules/playwright-core').Path
 
-Chạy `node tests/phase10.mjs` với Node.js, FFmpeg có libx264, libx265 và libass. Bài thử tự tạo kho tạm, kiểm các định dạng và xuất một phim mẫu 12 giây. Đặt `PW` trỏ đến Playwright có Chrome để kiểm thêm hộp thoại, gửi lệnh và tải JSON.
+npm test
+node tests/phase091.mjs
+npm run test:demo
+node tests/portfolio.mjs
+node tests/phase10.mjs
+```
 
-Chạy `node tests/portfolio.mjs` để kiểm tra workspace Portfolio. Nếu phát hành Demo rút gọn, `node tests/phase094.mjs` xác minh bản Demo đang hoạt động và gửi một yêu cầu Mock sau khi xác nhận đúng chế độ. [Kiểm tra sau phát hành](docs/RENDER_DEPLOYMENT.md)
+| Lệnh | Phạm vi |
+| --- | --- |
+| `npm test` | Hồi quy Phase 01–09, gồm dữ liệu dự án, media, Timeline và âm thanh. |
+| `node tests/phase091.mjs` | Tích hợp SQLite. Có thể thử PostgreSQL riêng theo hướng dẫn thiết lập. |
+| `npm run test:demo` và `node tests/portfolio.mjs` | Demo rút gọn, cách ly phiên xưởng, Mock, luồng khi kín phiên và hướng dẫn trên trình duyệt. |
+| `node tests/phase10.mjs` | Xuất MP4 nâng cao, đổi khung và FPS, khôi phục job và thông số đầu ra. Cần FFmpeg có libx264, libx265 và libass. |
 
-## Phạm vi hiện tại
+Một ca nghiệm thu Phase 10 ghép ba clip thành MP4 **12 giây, 1920 × 1080, 30 FPS, đủ 360 frame**, kèm AAC stereo và phụ đề tiếng Việt. [Kết quả kiểm thử](PROGRESS.md#phase-10--xuất-mp4-nâng-cao-trên-máy-cá-nhân)
 
-Local giữ chức năng dựng phim, quản lý dự án và bảo vệ API. Demo dùng bản sao giới hạn **6 dự án và 192 KiB**. Phép thử QC trong Demo kiểm liên kết và dữ liệu bản dựng. Ví dụ nhận xét hình ảnh ghi nhãn MOCK. Giọng Windows và render FFmpeg thuộc Local. Demo dùng video công khai đã mã hóa sẵn, không cần Neon, B2 hay API key. [Lộ trình](ROADMAP.md) · [Triển khai Render](docs/RENDER_DEPLOYMENT.md).
+## Hiện trạng và lộ trình
+
+Khung Hình đã có quy trình sản xuất video ngoại tuyến và xuất MP4 trên Local. Bản công khai phục vụ trải nghiệm portfolio. Tích hợp và đánh giá model AI thật thuộc phase sau. [Lộ trình](ROADMAP.md) · [Bối cảnh dự án](PROJECT_CONTEXT.md) · [Nhật ký triển khai](PROGRESS.md)
