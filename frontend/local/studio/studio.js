@@ -157,7 +157,8 @@ function brief(){
  const b=s.brief,on=()=>mark('brief')
  const e=panel('Định hướng sáng tạo','Để trống cho AI tự quyết định hoặc nhập giá trị tùy chỉnh. Mock dùng mẫu tiếng Việt. Live gửi dữ liệu đến nhà cung cấp đã chọn.')
  const g=div('grid')
- const labels={title:'Tiêu đề dự án',topic:'Chủ đề',idea:'Ý tưởng',source:'Kịch bản có sẵn • dán văn bản, mỗi đoạn một dòng',category:'Loại video',genre:'Thể loại',platform:'Nền tảng',audience:'Khán giả',duration:'Thời lượng mục tiêu (giây, 0 = tự chọn)',aspect:'Tỷ lệ hình',style:'Phong cách hình ảnh',storytelling:'Cách kể chuyện',language:'Ngôn ngữ',tone:'Giọng điệu',emotion:'Cảm xúc',creativity:'Sáng tạo (0–100)',dialogue:'Lời thoại',narration:'Lời dẫn',characters:'Số nhân vật (−1 = tự chọn)',ending:'Kiểu kết thúc',required:'Yếu tố bắt buộc',avoid:'Điều cần tránh',extra:'Yêu cầu khác'}
+ const story=div('grid full');story.dataset.demoFocus='topic';g.append(story)
+ const labels={title:'Tiêu đề dự án',topic:'Chủ đề',category:'Loại video',genre:'Thể loại',idea:'Ý tưởng',source:'Kịch bản có sẵn • dán văn bản, mỗi đoạn một dòng',platform:'Nền tảng',audience:'Khán giả',duration:'Thời lượng mục tiêu (giây, 0 = tự chọn)',aspect:'Tỷ lệ hình',style:'Phong cách hình ảnh',storytelling:'Cách kể chuyện',language:'Ngôn ngữ',tone:'Giọng điệu',emotion:'Cảm xúc',creativity:'Sáng tạo (0–100)',dialogue:'Lời thoại',narration:'Lời dẫn',characters:'Số nhân vật (−1 = tự chọn)',ending:'Kiểu kết thúc',required:'Yếu tố bắt buộc',avoid:'Điều cần tránh',extra:'Yêu cầu khác'}
  const choices=node('datalist');choices.id='categories'
  for(const name of categories)choices.append(new Option(name,name))
  for(const [k,name] of Object.entries(labels)){
@@ -165,14 +166,15 @@ function brief(){
   const f=edit(b,k,name,on,area?'area':['dialogue','narration'].includes(k)?[['auto','Để AI tự quyết định'],['yes','Có'],['no','Không']]:typeof b[k]==='number'?'number':'text')
   if(area)f.className='full'
   if(['category','genre'].includes(k))f.lastChild.setAttribute('list','categories')
-  g.append(f)
+  ;(['title','topic','category','genre'].includes(k)?story:g).append(f)
  }
  e.append(choices,g,row(button('Tìm ý tưởng',()=>page='ideas'),button('Lập dàn ý',()=>generate('outline'),'accent')))
 }
 function ideas(){
  const e=panel('Kho ý tưởng','Chọn một ý tưởng để viết tiếp hoặc chọn nhiều ý tưởng để kết hợp.')
  const n=select(['3','5','10'].map(x=>[x,x+' ý tưởng']),'3')
- e.append(row(n,button('Tạo ý tưởng',()=>generate('ideas',{count:+n.value}),'accent'),button('Biến thể',()=>generate('ideas',{count:+n.value,instruction:'variation'})),button('Kết hợp',()=>generate('ideas',{count:1,instruction:'combine'})),button('Phát triển',flow)))
+ const controls=row(n,button('Tạo ý tưởng',()=>generate('ideas',{count:+n.value}),'accent'),button('Biến thể',()=>generate('ideas',{count:+n.value,instruction:'variation'})),button('Kết hợp',()=>generate('ideas',{count:1,instruction:'combine'})),button('Phát triển',flow))
+ controls.dataset.demoFocus='ideas';e.append(controls)
  for(const i of [...s.ideas].reverse()){
   const a=panel(i.title,i.logline)
   if(s.selected.includes(i.id))a.className='chosen'
@@ -237,6 +239,7 @@ function script(){
  const d=s.script,e=panel(d?.title||'Chưa có kịch bản',d?.logline||'')
  const on=()=>mark('script')
  e.append(row(button('Viết kịch bản',()=>generate('screenplay'),'accent')))
+ e.lastChild.dataset.demoFocus='script'
  if(!d){e.lastChild.append(button('Tự soạn kịch bản',()=>command('manual')));return}
  const total=node('small',d.totalDuration+' giây • '+d.scenes.length+' cảnh','sceneTag')
  e.lastChild.append(button('Viết thoại',()=>generate('dialogue')),button('Sửa toàn bài',()=>revision()),button('Đánh giá',()=>generate('review')),button('Duyệt bản này',()=>command('approve'),'accent'),total)

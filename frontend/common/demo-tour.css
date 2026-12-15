@@ -1,0 +1,47 @@
+.demo-tour {
+ position: fixed;
+ inset: 0;
+ width: 100%;
+ height: 100%;
+ max-width: none;
+ max-height: none;
+ margin: 0;
+ padding: 0;
+ overflow: hidden;
+ border: 0;
+ border-radius: 0;
+ background: transparent;
+ color: #f5f1eb;
+ font: 15px/1.5 'Segoe UI', system-ui, sans-serif;
+}
+.demo-tour::backdrop { background: #08090bc9; }
+.demo-tour[data-spotlight]::backdrop { background: transparent; }
+.demo-tour-ring {
+ position: absolute;
+ box-sizing: border-box;
+ border: 2px solid #ffca82;
+ border-radius: 12px;
+ box-shadow: 0 0 0 150vmax #08090bc9;
+ pointer-events: none;
+}
+.demo-tour-card {
+ position: absolute;
+ box-sizing: border-box;
+ width: min(392px, calc(100% - 24px));
+ max-height: calc(100% - 24px);
+ overflow: auto;
+ padding: 18px;
+ border: 1px solid #61513b;
+ border-radius: 14px;
+ background: #1b1c20;
+ box-shadow: 0 10px 28px #0007;
+}
+.demo-tour-card h2 { margin: 4px 0 8px; font-size: 21px; line-height: 1.25; }
+.demo-tour-card h2:focus { outline: none; }
+.demo-tour-card p { margin: 0 0 16px; color: #e0dcd6; }
+.demo-tour-count { color: #ffca82; font-size: 13px; font-weight: 600; }
+.demo-tour-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.demo-tour-actions button { padding: 7px 11px; min-height: 36px; border: 1px solid #55535a; border-radius: 7px; background: #26272b; color: #f5f1eb; font: inherit; cursor: pointer; }
+.demo-tour-actions button:last-child { margin-inline-start: auto; background: #ffca82; border-color: #ffca82; color: #25190f; font-weight: 700; }
+.demo-tour-actions button:disabled { opacity: .5; cursor: default; }
+.demo-tour-actions button:focus-visible { outline: 2px solid #ffca82; outline-offset: 3px; }

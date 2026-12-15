@@ -13,6 +13,7 @@ const mime={
 }
 const publicFiles=[
  'frontend/demo/portfolio.css','frontend/demo/portfolio.js','frontend/common/timeline-preview.js',
+ 'frontend/common/demo-tour.js','frontend/common/demo-tour.css',
  ...['creative.mjs','planning.mjs','timeline-model.mjs','audio-model.mjs','subtitle-model.mjs'].map(file=>'shared/'+file)
 ]
 const aliases=new Map(publicFiles.map(file=>['/'+posix.basename(file),'/'+file]))

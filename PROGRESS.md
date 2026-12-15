@@ -1,3 +1,8 @@
+# Phase 09.4.4 · Hướng dẫn tương tác trong Demo
+
+- Thêm nút **Hướng dẫn tạo video** và chín bước làm nổi bật các thao tác từ chủ đề, ý tưởng và kịch bản tới xuất MP4. Demo rút gọn minh họa cùng quy trình bằng clip mẫu và hướng dẫn tải JSON/SRT.
+- Hộp thoại giữ focus, hỗ trợ Tiếp theo, Quay lại, Hoàn tất và Esc. Hướng dẫn không gọi Mock, tạo job hoặc ghi bản nháp. [Hướng dẫn Portfolio](docs/PORTFOLIO_GUIDE.md)
+
 # Phase 09.4.3 · Một nút mở Demo
 
 - Hai lựa chọn dùng chung giới hạn phiên. Khi hết chỗ hoặc máy chủ không mở được phiên Demo mới, nút **Mở bản Demo** chuyển tới `/preview`. Phiên Demo đang hoạt động vẫn vào xưởng đầy đủ. Bỏ liên kết Demo trùng trên màn hình báo bận.

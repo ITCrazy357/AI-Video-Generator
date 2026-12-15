@@ -6,6 +6,7 @@ Bạn có thể mở hai xưởng mà không cần đăng nhập. Nếu dịch v
 
 - **Mở xưởng chỉnh sửa** bắt đầu với dự án trống. Bạn có thể tự soạn kịch bản, lập storyboard, nhập media, dựng Timeline và xuất tệp. Khi chọn thao tác AI, ứng dụng báo cần API key. Bản công khai hiện chưa nhận khóa hoặc kết nối model.
 - **Mở bản Demo** dùng cùng giao diện xưởng với dự án mẫu và Mock. Vào **Xưởng biên kịch → Ý tưởng → Tạo ý tưởng** để thử quy trình. Nếu hết phiên, nút tự mở [Demo rút gọn](https://khung-hinh-portfolio.onrender.com/preview).
+- Trong Demo, bấm **Hướng dẫn tạo video** để xem từng khu vực từ chủ đề và ý tưởng đến xuất video. Hướng dẫn trên bản xem nhanh kết thúc ở bước tải phụ đề hoặc JSON.
 
 
 Khung Hình là xưởng sản xuất video trên máy cá nhân và bản trình diễn kỹ thuật cho portfolio Backend Developer. Dự án giải quyết việc phối hợp kịch bản, tài sản, storyboard, QC, clip, âm thanh và phụ đề qua một chuỗi có phiên bản, có thể tiếp tục khi xử lý media bị gián đoạn.

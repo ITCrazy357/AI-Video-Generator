@@ -111,6 +111,7 @@ function home(){
   btn('Phân tích',async()=>extract((await access(textCapability)).state==='MOCK'),'action'),
   portfolioMode?btn('Gợi ý tài sản bằng AI',async()=>{if((await allow('text','direction','Gợi ý tài sản'))?.state==='MOCK')extract(true)}):null))
  else section.append(note('Chưa có bản duyệt. Bạn vẫn có thể tự tạo tài sản.'),btn('Mở xưởng biên kịch',()=>location.assign('./studio.html?id='+id)))
+ section.lastElementChild.dataset.demoFocus='assets'
  for(const a of results){
   const matches=data.items.filter(x=>x.type===a.type),dup=matches.find(x=>norm(x.name)===norm(a.name))
   const target=select(options(a.type),dup?.id||matches[0]?.id,()=>{})

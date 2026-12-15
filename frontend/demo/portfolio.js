@@ -2,11 +2,13 @@ import {analyze,blank} from '../../shared/creative.mjs'
 import {plan,edit as editShot,timeline as shotsAt} from '../../shared/planning.mjs'
 import {defaults,clip,validate,locate,move,trim,split,remove,lengthOf,exportSRT} from '../../shared/timeline-model.mjs'
 import {TimelinePreview} from '../common/timeline-preview.js'
+import {createDemoTour} from '../common/demo-tour.js'
 
 const $=id=>document.getElementById(id)
 const storageKey='khung-hinh-demo-v1',maxSize=192*1024,maxProjects=6,blockSize=96
 const stages=[['script','Kịch bản'],['assets','Nhân vật & bối cảnh'],['story','Storyboard'],['queue','Hàng đợi Mock'],['quality','Kiểm tra chất lượng'],['timeline','Timeline & phụ đề']]
 let samples=[],state={projects:[],selected:null},storageOn=true,tab='script',preview,progressTimer,clipId,playhead=0,noticeTimer,saving=false,watch
+let guideProject
 const assets=new Map()
 const scoreId='a0000000-0000-4000-8000-000000000099'
 function node(tag,txt='',kids=[]){
@@ -163,7 +165,7 @@ function render(){
  clearTimeout(progressTimer)
  if(preview){preview.pause();preview.seekToken++;preview.editView();preview.context?.close().catch(()=>{});preview=null}
  watch?.pause();watch=null
- const p=active()
+ const p=guideProject||active()
  $('workspace').hidden=!p
  if(!p){$('editor').replaceChildren();return}
  $('projectTitle').textContent=p.title;$('projectGenre').textContent=p.genre
@@ -199,12 +201,14 @@ async function generate(p,step,idea){
 }
 function scriptEditor(p){
  const idea=area(p.idea)
+ const write=action('Tạo kịch bản · MOCK',()=>{
+  if(p.script&&!window.confirm('Tạo kịch bản mới sẽ thay phần kịch bản và storyboard của bản nháp này. Tiếp tục?'))return
+  return generate(p,'screenplay',idea.value)
+ })
+ write.dataset.demoFocus='write'
  const fields=inner(label('Ý tưởng video',idea),actions(action('Lưu ý tưởng',()=>update(n=>{n.idea=idea.value})),
   action('Đề xuất ý tưởng · MOCK',()=>generate(p,'ideas',idea.value),'primary'),
-  action('Tạo kịch bản · MOCK',()=>{
-   if(p.script&&!window.confirm('Tạo kịch bản mới sẽ thay phần kịch bản và storyboard của bản nháp này. Tiếp tục?'))return
-   return generate(p,'screenplay',idea.value)
-  })))
+  write))
  const cards=p.ideas.map(x=>inner(node('h3',x.title),text(x.logline),action('Dùng ý tưởng này',()=>update(n=>{n.idea=x.synopsis.slice(0,500)}))))
  const scenes=p.script?.scenes.map((s,i)=>{
   const description=area(s.action),line=area(s.dialogue[0]?.line||s.narration.text,240),title=input(s.title,100)
@@ -241,7 +245,7 @@ function boardEditor(p){
  if(!p.board)return inner(text('Tạo kịch bản rồi lập storyboard.'),action('Về Kịch bản',()=>goToStage('script')))
  const grid=p.board.shots.map((s,i)=>{
   const title=input(s.title,100),prompt=area(s.prompt||s.action||'',900)
-  return inner(node('h3','Shot '+(i+1)),form(()=>update(n=>{
+  const card=inner(node('h3','Shot '+(i+1)),form(()=>update(n=>{
    const entry=n.board.shots[i]
    entry.title=title.value.trim()||entry.title;entry.prompt=prompt.value.trim()
    n.quality=null
@@ -250,6 +254,8 @@ function boardEditor(p){
     if(i===0)return
     editShot(n.board,'move',i,i-1)
    })),action('Xem clip mẫu',()=>watchClip(p,i))))
+  if(i===0)card.querySelector('form').dataset.demoFocus='shot'
+  return card
  })
  return box('',inner(text('Công cụ lập kế hoạch dùng chung với Local Mode. Chỉnh tên, prompt và thứ tự shot trên bản sao.'),
   action('Đến hàng đợi',()=>goToStage('queue'),'primary')),box('editor-grid',...grid))
@@ -286,7 +292,7 @@ function queueEditor(p){
    Object.assign(node('progress'),{max:1700,value:0,id:'job-'+i}),box('actions',Object.assign(node('span'),{id:'job-status-'+i}),action('Xem clip mẫu',()=>watchClip(p,i)))))].filter(Boolean)))
 }
 function refreshQueue(){
- const p=active()
+ const p=guideProject||active()
  if(!p||tab!=='queue')return
  for(const [i,j] of p.jobs.entries()){
   const state=jobStatus(j),status=$('job-status-'+i),bar=$('job-'+i)
@@ -363,6 +369,37 @@ function clipEditor({clip:c,track:t},change){
   actions(action('Tách tại đầu phát',()=>change(d=>{clipId=split(d,c.id,playhead).id})),
    action('Xóa clip',()=>change(d=>{remove(d,c.id);clipId=null}))))
 }
+function installGuide(){
+ const steps=[
+  {target:'#newProject',heading:'Đặt tên và chọn thể loại',body:'Đặt tên dự án theo chủ đề, chọn Thể loại rồi bấm Tạo dự án tạm. Bạn cũng có thể mở một dự án mẫu để thực hành.'},
+  {stage:'script',target:'#editor [aria-label="Ý tưởng video"]',heading:'Nhập hoặc tìm ý tưởng',body:'Viết ý tưởng của bạn hoặc bấm Đề xuất ý tưởng · MOCK. Chọn Dùng ý tưởng này để đưa phương án đã chọn vào ô ý tưởng.'},
+  {stage:'script',target:'[data-demo-focus="write"]',heading:'Tạo kịch bản',body:'Bấm Tạo kịch bản · MOCK để chia nội dung thành các cảnh. Bạn có thể sửa tên cảnh, hành động và lời thoại trước khi lập storyboard.'},
+  {stage:'assets',target:'#editor .actions',heading:'Chuẩn bị nhân vật và bối cảnh',body:'Tạo hồ sơ rồi ghi rõ ngoại hình, trang phục hoặc địa điểm. Dùng những chi tiết này khi viết prompt cho các cảnh liên quan.'},
+  {stage:'story',target:'[data-demo-focus="shot"]',heading:'Lập storyboard và chỉnh prompt',body:'Chọn Lập storyboard từ kịch bản. Sửa prompt để mô tả hình ảnh, hành động hoặc góc máy, rồi lưu shot.'},
+  {stage:'queue',target:'#editor .actions',heading:'Thử hàng đợi video',body:'Bấm Đưa vào hàng đợi · MOCK, chờ hoàn tất rồi gắn clip mẫu vào Timeline. Bản xem nhanh dùng clip có sẵn theo thể loại.'},
+  {stage:'quality',target:'#editor button',heading:'Kiểm tra bản dựng',body:'Bấm Kiểm tra dữ liệu bản dựng để tìm shot thiếu prompt hoặc chưa gắn vào Timeline. Sửa các mục được báo trước khi xem lại.'},
+  {stage:'timeline',target:'#monitor',heading:'Xem Timeline và chỉnh phụ đề',body:'Dùng đầu phát để xem thứ tự clip. Chọn track hoặc clip để chỉnh mốc, thêm phụ đề và thử nhạc nền.'},
+  {stage:'timeline',target:'#exportSrt',heading:'Tải phụ đề và bản nháp',body:'Tải SRT hoặc JSON từ thanh dự án. Để ghép và tải MP4 của bản dựng, dùng Timeline trong bản Demo đầy đủ.'}
+ ]
+ const fields=()=>[...$('editor').querySelectorAll('input,select,textarea')]
+ const trigger=$('demoGuide')
+ let saved
+ createDemoTour({steps,trigger,prepare({stage}){
+  if(stage&&(!guideProject||stage!==tab)){
+   if(!guideProject){
+    saved={tab,clipId,playhead,fields:fields().map(field=>field.value)}
+    guideProject=fromSample(samples[0]);clipId=null;playhead=0
+   }
+   tab=stage;render()
+  }
+  return true
+ },onClose(){
+  if(!guideProject)return
+  guideProject=null;({tab,clipId,playhead}=saved);render()
+  fields().forEach((field,index)=>{if(saved.fields[index]!==undefined)field.value=saved.fields[index]})
+ }})
+ trigger.disabled=false
+}
 async function boot(){
  const [result,settings]=await Promise.all([fetch('/portfolio-media/samples.r1.json').then(r=>r.json()),fetch('/demo/config').then(r=>r.json())])
  if(settings.mode!=='demo')throw Error('Không mở được cấu hình Demo.')
@@ -394,5 +431,6 @@ async function boot(){
  }
  $('shotDialog').onclose=()=>{watch?.pause();$('shotDialog').querySelector('.shot-preview').replaceChildren();watch=null}
  renderAll()
+ installGuide()
 }
 boot().catch(error=>notice(error.message))

@@ -120,6 +120,7 @@ try{
   ])
   assert.equal(opening.status(),303,opening.status()===303?undefined:await opening.text())
   await page.getByText('XƯỞNG CHỈNH SỬA',{exact:true}).waitFor()
+  assert.equal(await page.getByRole('button',{name:'Hướng dẫn tạo video',exact:true}).count(),0)
   await page.waitForFunction(()=>document.querySelector('#projects option'))
   await page.getByRole('heading',{name:'Dự án mới',exact:true}).waitFor()
   await page.getByRole('button',{name:/Gợi ý 3 ý tưởng/}).click()
@@ -159,6 +160,27 @@ try{
   await demoPage.waitForURL('**/demo-workspace/studio.html*')
   await demoPage.getByRole('button',{name:'Tạo ý tưởng',exact:true}).click()
   await demoPage.getByRole('heading',{name:/Một chi tiết bị bỏ quên/}).first().waitFor()
+  const requests=[]
+  demoPage.on('request',r=>{
+   if(r.method()==='POST'&&r.postData()?.match(/"op":"(?:generate|save|approve|create|render)"/))requests.push(r.url())
+  })
+  const tour=demoPage.locator('.demo-tour')
+  await demoPage.getByRole('button',{name:'Hướng dẫn tạo video',exact:true}).click()
+  for(const [i,title] of ['Nhập chủ đề và thể loại','Chọn ý tưởng','Viết và duyệt kịch bản','Chuẩn bị nhân vật và bối cảnh',
+   'Chia cảnh thành cú máy','Chuẩn bị clip cho từng shot','Kiểm tra clip trước khi dựng','Dựng Timeline, âm thanh và phụ đề','Xuất video'].entries()){
+   await tour.getByRole('heading',{name:title,exact:true}).waitFor()
+   await tour.locator('.demo-tour-ring').waitFor({state:'visible'})
+   assert.equal(await tour.locator('.demo-tour-count').textContent(),`Bước ${i+1} / 9`)
+   if(i===1){
+    await tour.getByRole('button',{name:'Quay lại'}).click()
+    await tour.getByRole('heading',{name:'Nhập chủ đề và thể loại'}).waitFor()
+    await tour.getByRole('button',{name:'Tiếp theo'}).click()
+    await tour.getByRole('heading',{name:title,exact:true}).waitFor()
+   }
+   await tour.getByRole('button',{name:i===8?'Hoàn tất':'Tiếp theo'}).click()
+  }
+  await tour.waitFor({state:'hidden'})
+  assert.deepEqual(requests,[])
   await page.reload()
   await page.locator('#content .card').first().waitFor()
   assert.deepEqual(errors,[])
@@ -191,12 +213,39 @@ try{
  assert.equal((await get('/',cookie)).status,200)
  assert.equal((await get(demo+clipUrl,other)).status,404)
  if(browser){
-  const visitor=await browser.newPage()
+  const visitor=await browser.newPage({viewport:{width:390,height:720},isMobile:true,hasTouch:true})
   await visitor.goto(url+'/portfolio')
   assert.equal(await visitor.getByRole('button',{name:'Mở bản Demo',exact:true}).count(),1)
   await visitor.getByRole('button',{name:'Mở bản Demo',exact:true}).click()
   await visitor.waitForURL('**/preview')
   await visitor.getByText('DEMO MODE',{exact:true}).waitFor()
+  const trigger=visitor.getByRole('button',{name:'Hướng dẫn tạo video',exact:true})
+  const tour=visitor.locator('.demo-tour')
+  const storage=await visitor.evaluate(()=>localStorage.getItem('khung-hinh-demo-v1'))
+  await trigger.click()
+  for(let step=1;step<=9;step++){
+   await tour.getByText(`Bước ${step} / 9`,{exact:true}).waitFor()
+   await tour.locator('.demo-tour-ring').waitFor({state:'visible'})
+   const card=await tour.locator('.demo-tour-card').boundingBox()
+   assert(card.x>=0&&card.y>=0&&card.x+card.width<=390&&card.y+card.height<=720,JSON.stringify({step,card}))
+   await tour.getByRole('button',{name:step===9?'Hoàn tất':'Tiếp theo'}).click()
+  }
+  await tour.waitFor({state:'hidden'})
+  assert.equal(await visitor.evaluate(()=>localStorage.getItem('khung-hinh-demo-v1')),storage)
+  await trigger.focus()
+  await visitor.keyboard.press('Enter')
+  await tour.getByRole('heading',{name:'Đặt tên và chọn thể loại'}).waitFor()
+  await visitor.keyboard.press('Escape')
+  await tour.waitFor({state:'hidden'})
+  await visitor.waitForFunction(()=>document.activeElement===document.querySelector('#demoGuide'))
+  await visitor.locator('#samplesList').getByRole('button',{name:'Mở bản mẫu'}).first().click()
+  await visitor.getByLabel('Ý tưởng video').fill('Nội dung đang nhập, chưa lưu')
+  await trigger.click()
+  await tour.getByRole('button',{name:'Tiếp theo'}).click()
+  await tour.getByRole('button',{name:'Đóng'}).click()
+  await tour.waitFor({state:'hidden'})
+  assert.equal(await visitor.getByLabel('Ý tưởng video').inputValue(),'Nội dung đang nhập, chưa lưu')
+  console.log('PASS spotlight tours across full Demo pages and lightweight Demo mobile, including keyboard and unchanged drafts')
  }
  console.log('PASS full guest capacity still serves the landing page and lightweight Demo; existing workspaces remain isolated')
 }finally{
