@@ -7,6 +7,7 @@ import {request} from 'node:http'
 import {config,root} from '../config.mjs'
 import {check,PublicError} from '../errors.mjs'
 import {handleError,sendJSON} from './request.mjs'
+import {handleRequest as preview,isPreviewAsset} from './demo-router.mjs'
 
 const guests=new Map()
 const guestHome=fs.mkdtempSync(path.join(os.tmpdir(),'kh-portfolio-'))
@@ -25,6 +26,8 @@ const readOps={
  audio:['capabilities','inspect','manifest','verify-manifest','suggest']
 }
 const validCookie=/(?:^|; *)khPortfolio=([a-f0-9]{64})(?:;|$)/
+const entry=fs.readFileSync(path.join(root,'frontend/portfolio-entry.html'),'utf8')
+const busyMessage='Các phiên chỉnh sửa đang bận. Bạn có thể dùng bản xem nhanh ngay hoặc mở lại xưởng sau.'
 const minute=60000
 const sessionTtl=15*minute
 const maxBytes=96*1024*1024
@@ -57,7 +60,7 @@ janitor.unref()
 
 function startGuest(token){
  sweep()
- check(!stopping&&guests.size<config.maxGuests,'Các phiên Portfolio đang bận. Vui lòng thử lại sau.',503)
+ check(!stopping&&guests.size<config.maxGuests,busyMessage,503)
  const dir=path.join(guestHome,token)
  fs.mkdirSync(dir)
  const guest={token,dir,touched:Date.now(),window:Date.now(),requests:0,writes:0,streams:0,key:randomBytes(32).toString('hex'),client:randomUUID()}
@@ -91,6 +94,30 @@ function startGuest(token){
   try{fs.rmSync(dir,{recursive:true,force:true})}catch{}
   if(stopping&&!guests.size){try{fs.rmdirSync(guestHome)}catch{}}
  }
+}
+
+function showEntry(req,res,message='',status=200){
+ const html=entry.replace('<!-- portfolio-status -->',message?'<p role="status">'+message+'</p>':'')
+ res.writeHead(status,{'Content-Type':'text/html;charset=utf-8','Content-Length':Buffer.byteLength(html),'Referrer-Policy':'same-origin',
+  'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"})
+ res.end(req.method==='HEAD'?undefined:html)
+}
+async function openWorkspace(req,res,guest){
+ check(req.headers.origin===config.origin&&!req.headers['x-key']&&!req.headers.authorization,'Yêu cầu Portfolio không hợp lệ.',403)
+ check(!req.headers['transfer-encoding']&&Number(req.headers['content-length']||0)===0,'Yêu cầu mở phiên không hợp lệ.')
+ if(!guest||guest.failed){
+  let next
+  try{
+   next=startGuest(randomBytes(32).toString('hex'))
+   await next.port
+  }catch{
+   return showEntry(req,res,busyMessage,503)
+  }
+  if(res.destroyed){discard(next);return}
+  res.setHeader('Set-Cookie','khPortfolio='+next.token+'; Path=/; HttpOnly; SameSite=Strict'+(config.origin.startsWith('https:')?'; Secure':''))
+ }
+ res.writeHead(303,{Location:'/'})
+ res.end()
 }
 
 function readWorkspaceSize(dir){
@@ -165,6 +192,10 @@ export async function handleRequest(req,res){
   const read=req.method==='GET'||req.method==='HEAD'
   if(read&&name==='ready')return send({ok:true,appMode:'portfolio'})
   check(req.headers.host===config.address,'Host không hợp lệ.',400)
+  const token=req.headers.cookie?.match(validCookie)?.[1]
+  const guest=guests.get(token)
+  if(req.method==='POST'&&name==='portfolio/session')return await openWorkspace(req,res,guest)
+  if(isPreviewAsset('/'+name))return await preview(req,res)
   const binary=uploaded.test(name)
   if(read){
    if(name!=='health'&&!pages.has(name)&&!reads.test(name)&&!/^production-events\/[a-f0-9-]{36}$/.test(name))return send({error:'Không tìm thấy.'},404)
@@ -172,14 +203,13 @@ export async function handleRequest(req,res){
    if(req.method!=='POST'||!binary&&!routes.has(name))return send({error:'Không tìm thấy.'},404)
    check(req.headers.origin===config.origin&&!req.headers['x-key']&&!req.headers.authorization,'Yêu cầu Portfolio không hợp lệ.',403)
   }
-  const token=req.headers.cookie?.match(validCookie)?.[1]
-  let guest=guests.get(token)
   if(!guest||guest.failed){
    if(read&&name==='health')return send({ok:true,appMode:'portfolio',liveText:'disabled'})
-   check(req.method==='GET'&&pages.has(name),'Phiên Portfolio đã hết hạn. Mở lại trang Khung Hình để tiếp tục.',401)
-   const next=randomBytes(32).toString('hex')
-   guest=startGuest(next)
-   res.setHeader('Set-Cookie','khPortfolio='+next+'; Path=/; HttpOnly; SameSite=Strict'+(config.origin.startsWith('https:')?'; Secure':''))
+   if(read&&pages.has(name)){
+    sweep()
+    return showEntry(req,res,guests.size>=config.maxGuests?busyMessage:'')
+   }
+   return send({error:'Phiên Portfolio đã hết hạn. Mở lại trang Khung Hình để tiếp tục.'},401)
   }
   if(!read||pages.has(name))limited(guest)
   if(read&&pages.has(name))guest.touched=Date.now()

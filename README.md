@@ -4,7 +4,7 @@
 
 Không cần đăng nhập hoặc API key. Nếu dịch vụ miễn phí đang ngủ, lần mở đầu tiên có thể mất khoảng một phút.
 
-Để thử nhanh, mở **Xưởng biên kịch → Ý tưởng → Tạo ý tưởng** hoặc chọn **Tài sản → Dự án mẫu**. Mỗi trình duyệt có workspace tạm riêng và biên kịch dùng Mock.
+Chọn **Mở xưởng chỉnh sửa**, rồi vào **Xưởng biên kịch → Ý tưởng → Tạo ý tưởng** hoặc **Tài sản → Dự án mẫu**. Mỗi trình duyệt có workspace tạm riêng và biên kịch dùng Mock. [Bản xem nhanh](https://khung-hinh-portfolio.onrender.com/preview) có thể mở kể cả khi các phiên chỉnh sửa đã kín.
 
 
 Khung Hình là xưởng sản xuất video trên máy cá nhân và bản trình diễn kỹ thuật cho portfolio Backend Developer. Dự án giải quyết việc phối hợp kịch bản, tài sản, storyboard, QC, clip, âm thanh và phụ đề qua một chuỗi có phiên bản, có thể tiếp tục khi xử lý media bị gián đoạn.

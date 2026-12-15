@@ -16,6 +16,7 @@ const server=spawn(process.execPath,['app.mjs'],{windowsHide:true,stdio:['ignore
 }})
 let browser
 const get=(path,cookie)=>fetch(url+path,{headers:cookie?{Cookie:cookie}:{}})
+const open=(origin=url)=>fetch(url+'/portfolio/session',{method:'POST',headers:{Origin:origin},redirect:'manual'})
 async function post(path,cookie,data={},status=200,headers={}){
  const res=await fetch(url+path,{method:'POST',headers:{'Content-Type':'application/json',Origin:url,...(cookie?{Cookie:cookie}:{}),...headers},body:JSON.stringify(data)})
  const reply=await res.json()
@@ -29,14 +30,21 @@ try{
  assert.equal((await get('/backend/config.mjs')).status,404)
  assert.equal((await get('/data/khung.sqlite')).status,404)
  await post('/list',null,{},401)
- const [a,b]=await Promise.all([get('/'),get('/')])
- const html=await a.text()
- assert.equal(a.status,200,html.slice(0,400))
- assert.equal(b.status,200)
- assert(html.includes('Xưởng biên kịch'))
+ for(let i=0;i<5;i++){
+  const landing=await get('/')
+  assert.equal(landing.status,200)
+  assert.equal(landing.headers.get('set-cookie'),null)
+  assert.match(await landing.text(),/Mở xưởng chỉnh sửa/)
+ }
+ assert.equal((await open('https://other.invalid')).status,403)
+ const [a,b]=await Promise.all([open(),open()])
+ assert.equal(a.status,303)
+ assert.equal(b.status,303)
+ assert.equal(a.headers.get('location'),'/')
  const cookie=a.headers.get('set-cookie').split(';')[0],other=b.headers.get('set-cookie').split(';')[0]
  assert.notEqual(cookie,other)
  assert.match(a.headers.get('set-cookie'),/HttpOnly; SameSite=Strict/)
+ assert.match(await (await get('/',cookie)).text(),/Xưởng biên kịch/)
  const access=await post('/access',cookie,{op:'list'})
  assert.equal(access.portfolio,true)
  assert.equal(access.enabled,false)
@@ -77,6 +85,11 @@ try{
   page.on('pageerror',error=>errors.push(error.message))
   await page.route('**/*',route=>new URL(route.request().url()).origin===url?route.continue():route.abort())
   await page.goto(url)
+  const [opening]=await Promise.all([
+   page.waitForResponse(res=>res.url()===url+'/portfolio/session'),
+   page.getByRole('button',{name:'Mở xưởng chỉnh sửa'}).click()
+  ])
+  assert.equal(opening.status(),303,opening.status()===303?undefined:await opening.text())
   await page.getByText('PORTFOLIO',{exact:true}).waitFor()
   await page.waitForFunction(()=>document.querySelector('#projects option'))
   await page.getByRole('button',{name:/Xưởng biên kịch/}).click()
@@ -85,8 +98,24 @@ try{
   await page.getByRole('heading',{name:/Một chi tiết bị bỏ quên/}).first().waitFor()
   assert.deepEqual(errors,[])
   console.log('PASS Chrome reused Local pages and generated ideas in Xưởng biên kịch')
- }
- assert.equal((await get('/')).status,process.env.PW?503:200)
+ }else assert.equal((await open()).status,303)
+ const waiting=await get('/')
+ assert.equal(waiting.status,200)
+ assert.equal(waiting.headers.get('set-cookie'),null)
+ assert.match(await waiting.text(),/Các phiên chỉnh sửa đang bận/)
+ const full=await open()
+ assert.equal(full.status,503)
+ assert.match(full.headers.get('content-type'),/^text\/html/)
+ assert.match(await full.text(),/Xem nhanh bản Demo/)
+ const preview=await get('/preview')
+ assert.equal(preview.status,200)
+ assert.equal(preview.headers.get('set-cookie'),null)
+ assert.match(await preview.text(),/DEMO MODE/)
+ const previewIdeas=await post('/demo/mock',null,{step:'ideas',title:'Bản nháp thử',idea:'Ngọn đèn',genre:'Tự do'})
+ assert.equal(previewIdeas.result.ideas.length,3)
+ assert.equal((await get('/',cookie)).status,200)
+ assert.equal((await get(clipUrl,other)).status,404)
+ console.log('PASS full guest capacity still serves the landing page and working Demo; existing workspaces remain isolated')
 }finally{
  await browser?.close()
  if(server.exitCode===null){

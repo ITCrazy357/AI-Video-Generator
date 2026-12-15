@@ -15,3 +15,5 @@ services:
         value: production
       - key: HOST
         value: "0.0.0.0"
+      - key: PORTFOLIO_REPOSITORY_URL
+        value: https://github.com/ITCrazy357/AI-Video-Generator

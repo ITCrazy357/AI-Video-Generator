@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="vi">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>Khung Hình · Portfolio</title>
+ <style>
+  *{box-sizing:border-box}body{margin:0;color:#f4f3ef;background:#101113;font:16px/1.5 'Segoe UI',Arial,sans-serif}
+  header,main{max-width:840px;margin:auto;padding:24px}header{font-size:20px;font-weight:700}
+  main{padding-top:clamp(35px,12vh,120px)}article{border:1px solid #34353a;border-radius:14px;padding:clamp(20px,5vw,42px);background:#1a1b1f}
+  h1{font-size:clamp(27px,5vw,42px);line-height:1.15;margin:0 0 12px}p{color:#c6c7cb}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:24px}form{margin:0}
+  button,a{display:inline-block;padding:11px 16px;border-radius:9px;font:600 15px 'Segoe UI',Arial,sans-serif}
+  button{background:#ffca82;color:#211810;border:1px solid #ffca82;cursor:pointer}
+  a{color:#ffda9d;background:#232427;border:1px solid #414145;text-decoration:none}
+  a:focus-visible,button:focus-visible{outline:2px solid #ffca82;outline-offset:3px}
+  [role=status]{color:#ffda9d}
+ </style>
+</head>
+<body>
+ <header>Khung Hình</header>
+ <main><article>
+  <h1>Xưởng video Khung Hình</h1>
+  <p>Mở xưởng để thử biên kịch, storyboard và Timeline trong phiên riêng. Bạn có thể xem mẫu và dựng thử ngay trong bản xem nhanh.</p>
+  <!-- portfolio-status -->
+  <div class="actions">
+   <form method="post" action="/portfolio/session"><button type="submit">Mở xưởng chỉnh sửa</button></form>
+   <a href="/preview">Xem nhanh bản Demo</a>
+  </div>
+ </article></main>
+</body>
+</html>

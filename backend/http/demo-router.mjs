@@ -34,6 +34,9 @@ const assets=new Map(allowed.map(([url,file])=>{
  return [url,{bytes,type:mime[extname(file)],etag,immutable:url.startsWith('/portfolio-media/'),media:/\.(mp4|m4a)$/.test(file)}]
 }))
 const mock=new MockTextProvider()
+export function isPreviewAsset(path){
+ return path==='/preview'||path==='/demo/config'||path==='/demo/mock'||path!=='/'&&assets.has(path)
+}
 const rates=new Map()
 const windowMs=60000
 function limit(ip){
@@ -93,7 +96,8 @@ export async function handleRequest(req,res){
  res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; media-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; object-src 'none'")
  res.setHeader('Cache-Control','no-store')
  const send=(data,status)=>sendJSON(res,data,status)
- const path=req.url?.split('?')[0],read=['GET','HEAD'].includes(req.method)
+ const requested=req.url?.split('?')[0],read=['GET','HEAD'].includes(req.method)
+ const path=requested==='/preview'&&config.features.portfolioWorkspace?'/':requested
  try{
   if(read&&path==='/health')return send({ok:true,appMode:'demo',liveText:'disabled'})
   if(read&&path==='/ready')return send({ok:true,appMode:'demo'})

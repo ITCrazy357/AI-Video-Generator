@@ -1,5 +1,7 @@
 # Phase 09.4 · Portfolio dùng giao diện Local
 
+- Sửa lỗi trang chủ trả JSON 503 khi đã kín ba phiên. Trang chào chỉ cấp workspace khi người xem chọn Mở xưởng chỉnh sửa. Khi đầy, bản Demo tại `/preview` vẫn cho xem mẫu và dựng thử mà không chiếm phiên chỉnh sửa.
+
 - Đưa các màn hình Local lên cấu hình Portfolio, gồm dự án mẫu, Xưởng biên kịch, storyboard, kiểm tra chất lượng và Timeline. Mỗi phiên có SQLite và media tạm riêng. Tắt API key và kết nối mô hình. Biên kịch dùng Mock. [Cấu hình Render](docs/RENDER_DEPLOYMENT.md)
 - Kiểm thử hai phiên độc lập, từ chối đọc dự án và media của phiên khác, chặn đường dẫn nội bộ, từ chối API key, tạo ý tưởng Mock và nhập video bằng FFmpeg. Kiểm tra Chrome và chạy lại bộ kiểm thử trên Docker Linux với 512 MiB RAM và 0,1 CPU.
 
