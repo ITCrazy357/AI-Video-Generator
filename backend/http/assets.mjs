@@ -23,7 +23,7 @@ const publicFiles=new Set([
  ...featureFiles.filter(file=>!file.endsWith('.html')),
  ...['ai-ui.js','board-media.js','timeline-preview.js','demo-tour.js','demo-tour.css'].map(file=>'frontend/common/'+file),
  'frontend/local/demo-tour.js',
- ...['ai-contract.mjs','creative.mjs','planning.mjs','camera.mjs','production.mjs','timeline-model.mjs','audio-model.mjs','subtitle-model.mjs'].map(file=>'shared/'+file)
+ ...['ai-contract.mjs','creative.mjs','planning.mjs','camera.mjs','production.mjs','timeline-model.mjs','audio-model.mjs','subtitle-model.mjs','export-profile.mjs'].map(file=>'shared/'+file)
 ])
 const aliases=new Map([...publicFiles].map(file=>[posix.basename(file),file]))
 const types={

@@ -1,3 +1,4 @@
+import {aspects,cadences,presets,presetOutput,normalizeOutput,outputPlan} from '../../../shared/export-profile.mjs'
 import {clip,dissolve,end,exportSRT,lengthOf,locate,move,ordered,parseSRT,remove,snap,split,timestamp,track,trim,uid,validate} from '../../../shared/timeline-model.mjs'
 import {AudioWorkspace} from './audio-workspace.js'
 import {floorFrame,fpsLabel,rateChoices,roles} from '../../../shared/audio-model.mjs'
@@ -512,8 +513,10 @@ function jobs(){
   const files=sound&&r?.files?Object.entries(r.files).filter(([role])=>role!=='master').map(([role,stem])=>link(roles[role]||role,stem.file,'Timeline-v'+item.revision+'-'+role+'.wav')):[]
   const status=item.state==='RUNNING'?Object.assign(node('progress',''),{value:item.progress}):null
   return div('job',pill(renderStates[item.state]||item.state),small('v'+item.revision+(item.request.preview?' · Xem trước':'')+' · '+nowText(item.created)),
-   status,r?small(sound?r.samples+' mẫu/kênh · '+(r.loudness?.lufs??'—')+' LUFS · '+(r.loudness?.truePeak??'—')+' dBTP':r.width+'×'+r.height+' · '+r.frames+' frame · '+r.seconds+' s'):null,item.error?small(item.error):null,
-   previewButton,item.file?link(sound?'Tải WAV':'Tải MP4',item.file,'Timeline-v'+item.revision+(sound?'.wav':'.mp4')):null,...files,
+   status,r?small(sound?r.samples+' mẫu/kênh · '+(r.loudness?.lufs??'—')+' LUFS · '+(r.loudness?.truePeak??'—')+' dBTP':r.width+'×'+r.height+' · '+r.frames+' frame · '+Number(r.seconds.toFixed(3))+' s'):null,item.error?small(item.error):null,
+   r?.encoder?pill((r.draft?'Nháp':'Đã xuất')+' · '+r.encoder+(r.fallback?' · GPU không khả dụng':'')+' · '+r.fpsRatio.join('/')+' FPS'):null,
+   r?.encoder?button('Thông số JSON',()=>receipt(item)):null,
+   previewButton,item.file?link(sound?'Tải WAV':'Tải MP4',item.file,'Timeline-v'+item.revision+(r?.encoder?(r.draft?'-nhap':'')+'-'+r.width+'x'+r.height+'-'+item.id.slice(0,8):'')+(sound?'.wav':'.mp4')):null,...files,
    ['PENDING','RUNNING'].includes(item.state)?button('Hủy',()=>jobAction(item.id,'cancel')):null,
    ['FAILED','CANCELLED'].includes(item.state)?button('Thử lại',()=>jobAction(item.id,'retry')):null)
  }):[small('Chưa có tác vụ xuất.')]))
@@ -532,11 +535,79 @@ async function renderWav(options){
  renderKey=null;await refreshJobs()
  $('jobs').scrollIntoView({block:'nearest'})
 }
+function exportPanel(quick){
+ const preset=select([['original','Theo Timeline'],...Object.entries(presets).map(([id,p])=>[id,p.title+' · '+p.aspect]),['custom','Tùy chỉnh']],'original')
+ const size=select([['720','HD · 720p'],['1080','Full HD · 1080p'],['1440','QHD · 1440p (2K)'],['2160','4K UHD · 2160p']],'1080')
+ const aspect=select(aspects.map(x=>[x,x]),doc.width===doc.height?'1:1':doc.width>doc.height?'16:9':'9:16')
+ const fit=select([['contain','Giữ trọn, thêm viền'],['crop','Cắt giữa, lấp đầy']])
+ const fps=select([['source','Gốc · '+fpsLabel(doc)],...cadences.map(x=>[x,x.replace(/\/1$/,'')])])
+ const codec=select([['h264','H.264'],['hevc','H.265 / HEVC']])
+ const control=select([['crf','Chất lượng (CRF)'],['bitrate','Bitrate mục tiêu']])
+ const value=input('number',19),unit=node('span','')
+ const encoder=select([['cpu','CPU'],['auto','Ưu tiên GPU']])
+ const fields={size,aspect,fit,fps,codec,control,value,encoder}
+ const grid=div('export-grid',label('Độ phân giải',size),label('Tỷ lệ khung',aspect),label('Bố cục',fit),
+  label('FPS',fps),label('Codec video',codec),label('Bộ mã hóa',encoder),
+  label('Điều khiển chất lượng',control),label(unit,value))
+ const info=node('output','export-info'),hint=small('')
+ const panel=div('export-panel',label('Cấu hình xuất',preset),info,grid,hint)
+ const read=()=>Object.fromEntries(Object.entries(fields).map(([key,input])=>[key,key==='value'?input.valueAsNumber:input.value]))
+ function update(){
+  grid.hidden=preset.value==='original'||quick.checked
+  preset.disabled=quick.checked
+  info.hidden=hint.hidden=grid.hidden
+  const crf=control.value==='crf'
+  encoder.disabled=crf
+  if(crf)encoder.value='cpu'
+  unit.textContent=crf?'CRF · 14–32 (thấp hơn, nét hơn)':'Mbps · 1–100'
+  value.min=crf?14:1;value.max=crf?32:100
+  if(grid.hidden)return
+  const profile=read(),plan=outputPlan(doc,lengthOf(doc),profile)
+  const estimate=crf?'':' · khoảng '+((profile.value+.192)*plan.seconds/8).toFixed(1)+' MB'
+  info.textContent=normalizeOutput(profile)?plan.width+' × '+plan.height+' · '+plan.frames+' frame · '+plan.seconds.toFixed(3)+' s'+estimate:'Kiểm tra lại giá trị '+unit.textContent
+  const notes=[]
+  if(doc.width*plan.height!==doc.height*plan.width)notes.push(fit.value==='crop'?'Hai mép hình có thể bị cắt.':'Thêm viền đen để giữ toàn bộ hình.')
+  if(codec.value==='hevc')notes.push('Một số trình duyệt không phát được HEVC.')
+  if(crf)notes.push('Chọn bitrate để dùng GPU.')
+  if(encoder.value==='auto')notes.push('Dùng CPU nếu máy không vượt qua thử nghiệm GPU.')
+  if(size.value==='2160')notes.push('4K cần thêm RAM và thời gian xử lý.')
+  hint.textContent=notes.join(' ')
+ }
+ preset.onchange=()=>{
+  if(Object.hasOwn(presets,preset.value)){
+   for(const [k,v] of Object.entries(presetOutput(preset.value)))fields[k].value=v
+  }
+  update()
+ }
+ grid.oninput=e=>{
+  preset.value='custom'
+  if(e.target===control)value.value=control.value==='crf'?19:10
+  update()
+ }
+ quick.onchange=update
+ update()
+ return {panel,apply(settings){
+  if(grid.hidden)return
+  const output=normalizeOutput(read())
+  if(!output){value.focus();throw Error('Hãy nhập số nguyên trong khoảng cho phép.')}
+  settings.output=output
+ }}
+}
+function receipt(item){
+ const r=item.result
+ const manifest={version:1,sequence:item.sequence,revision:item.revision,job:item.id,completed:item.updated,
+  draft:r.draft,qcWarnings:r.qcWarnings,missing:item.request.missing,output:item.request.output,
+  encoder:r.encoder,fallback:r.fallback,frames:r.frames,fpsRatio:r.fpsRatio,width:r.width,height:r.height,
+  seconds:r.seconds,sourceSeconds:r.sourceSeconds,audioSamples:r.audioSamples,audio:r.meta.audio,
+  subtitles:r.burnSubtitles,language:item.request.language,bytes:r.meta.bytes,sha256:r.meta.sha}
+ download('Export-v'+item.revision+'-'+item.id+'.json',JSON.stringify(manifest,null,2),'application/json')
+}
 async function exportDialog(){
  const burn=input('checkbox',true),draft=input('checkbox',false),quick=input('checkbox',false)
+ const advanced=library.advancedExport?exportPanel(quick):null
  const language=select([['','Tất cả track hiện'],...audio.languages().map(x=>[x,x])],doc.subtitle?.language||'')
- modal('Xuất MP4',p('Đóng băng phiên bản đã lưu để FFmpeg dựng các track theo thứ tự, trộn tiếng và kiểm tra lại số frame.'),
-  node('label','toggle',burn,'Ghi phụ đề lên hình'),label('Ngôn ngữ phụ đề',language),node('label','toggle',quick,'Bản xem trước nhẹ'),
+ modal('Xuất MP4',p('Xuất từ phiên bản đã lưu. Thay đổi ở đây chỉ áp dụng cho tệp MP4 này.'),
+  advanced?.panel,node('label','toggle',burn,'Ghi phụ đề lên hình'),label('Ngôn ngữ phụ đề',language),node('label','toggle',quick,'Bản xem trước nhẹ'),
   node('label','toggle',draft,'Xác nhận xuất nháp khi còn video thiếu hoặc take chưa duyệt'),
   row(button('Xuất JSON',()=>download('Timeline.json',JSON.stringify(doc,null,2),'application/json')),
    button('Đưa vào hàng đợi',async e=>{
@@ -544,10 +615,11 @@ async function exportDialog(){
     try{
      await flush()
      const settings={sequence,revision:rev,allowDraft:draft.checked,burnSubtitles:burn.checked,preview:quick.checked,language:language.value||null}
+     advanced?.apply(settings)
      const signature=JSON.stringify(settings)
      if(renderKey?.signature!==signature)renderKey={signature,token:uid()}
      await api('render',{...settings,token:renderKey.token})
-     renderKey=null;$('dialog').close();await refreshJobs()
+     renderKey=null;$('dialog').close();await refreshJobs();$('jobs').scrollIntoView({block:'nearest'})
     }finally{click.disabled=false}
    },'accent')))
 }

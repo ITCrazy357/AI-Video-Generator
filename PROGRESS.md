@@ -1,3 +1,12 @@
+# Phase 10 · Xuất MP4 nâng cao trên máy cá nhân
+
+- **Cách dùng** — Timeline → Xuất MP4 → Cấu hình xuất → Đưa vào hàng đợi. Chọn YouTube, TikTok, Facebook Reels, bài đăng vuông hoặc tùy chỉnh. Mặc định giữ cách xuất cũ. Bản nâng cao có thông số JSON, SHA-256, trạng thái nháp và tên tệp riêng. Xem [hướng dẫn](docs/TIMELINE_RENDER.md) và [API](docs/API.md).
+- **Xử lý** — Giữ revision gốc và mốc mẫu 48 kHz, kiểm QC khi lấy job, dùng thông số đã chuẩn hóa cho kiểm trùng, đổi khung và FPS trước khi ghi phụ đề. FFmpeg xác minh tệp sau khi mã hóa. Dừng máy chủ sẽ ngắt xử lý Timeline, để lần khởi động sau lấy lại job khi lease hết. Hủy thủ công kết thúc job. Không thêm migration hoặc gọi AI.
+- **Bài kiểm tra mới** — `node tests/phase10.mjs` tạo kho thử riêng. Ba clip `demo/1..3.mp4` ở 720p/24, nhạc mẫu và ba dòng chữ tiếng Việt cho ra 1920 × 1080, 30 FPS, 360 frame. FFprobe xác nhận cả H.264 và AAC stereo 48 kHz bắt đầu từ 0 và dài 12,000 giây. Sau restart, cùng job hoàn tất ở lượt xử lý thứ hai, giữ cấu hình và cho cùng SHA-256 với lượt bình thường. Tác vụ hủy không công bố tệp.
+- **Ca ngắn** — Nguồn 13 frame ở 24 FPS cho 16 frame dọc ở 30 FPS, 33 frame dọc ở 60 FPS và 16 frame vuông ở 30000/1001. Kiểm điểm ảnh ở góc và giữa với hai cách đổi khung. Giải mã lại đủ 13 frame ở 2560 × 1440 H.265 và 3840 × 2160 H.264. Kiểm đầu vào sai, phát lại token, đổi cấu hình cùng token, bảo toàn revision, hộp thoại 1366 × 900 và 390 × 844, tải JSON và so checksum.
+- **Hồi quy** — Đạt 16/16 bộ Phase 01–09, Phase 09.1 SQLite, Demo 09.2 và Portfolio. Trong kiểm thử Portfolio có sẵn, chờ đúng phản hồi tạo ý tưởng và chờ form khôi phục sau sự kiện đóng hướng dẫn. Cả hai xưởng khách từ chối cấu hình xuất nâng cao. Sau chỉnh sửa xử lý dừng Timeline, chạy lại Phase 10, Phase 08 resilience, Phase 09 mix và Portfolio.
+- **Phạm vi** — Linux, Node.js 24.24.0, FFmpeg 7.1.6, SQLite và Chromium headless. Dùng tên lệnh tương thích Windows cho các bộ cũ. Kiểm CPU và tự chuyển về CPU, mô phỏng chọn GPU thành công. Chưa đo GPU vật lý, Windows, phim dài 4K, PostgreSQL hoặc Docker trong lượt này. Các ca ngắt đột ngột ở Production và QC cũ có log đóng database, đã khôi phục thành công. Không deploy lại Render. Phase 11 chưa triển khai.
+
 # Phase 09.4.4 · Hướng dẫn tương tác trong Demo
 
 - Thêm nút **Hướng dẫn tạo video** và chín bước làm nổi bật các thao tác từ chủ đề, ý tưởng và kịch bản tới xuất MP4. Demo rút gọn minh họa cùng quy trình bằng clip mẫu và hướng dẫn tải JSON/SRT.

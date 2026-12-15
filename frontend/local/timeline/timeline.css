@@ -42,3 +42,11 @@ dialog{margin:auto;max-width:min(95vw,690px);max-height:88vh;overflow:auto;paddi
  .viewer{order:2;margin:7px}.edit-area{order:3}.media-bin{order:4;margin:0 7px 7px}
  .inspector{order:5;margin:0 7px 7px}.jobs{order:6}
 }
+
+.export-panel{background:var(--base);padding:8px 14px;margin:12px 0;border-radius:10px}
+.export-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.export-panel label{min-width:0;align-content:end}
+.export-panel select,.export-panel input{width:100%;font-size:14px;color:var(--text)}
+.export-info{display:block;margin:10px 0 4px;color:var(--gold);font-variant-numeric:tabular-nums}
+.export-panel small{color:var(--muted)}
+@media(max-width:480px){.export-grid{grid-template-columns:minmax(0,1fr)}}

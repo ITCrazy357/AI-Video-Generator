@@ -11,7 +11,15 @@ import {renderTimeline} from './timeline-render.mjs'
 import {lengthOf} from '../shared/timeline-model.mjs'
 import {hash} from './video-plan.mjs'
 import {config} from './config.mjs'
+import {normalizeOutput} from '../shared/export-profile.mjs'
 
+function localOutput(value){
+ check(config.appMode==='local'&&!config.features.portfolioGuest,'Xuất nâng cao chỉ có ở chế độ Local.',403)
+ const output=normalizeOutput(value)
+ check(output,'Cấu hình xuất MP4 không hợp lệ.')
+ return output
+}
+let stopping=false
 const busy=new Map()
 const row=async (project,id)=>await one('SELECT * FROM timeline_renders WHERE project=? AND id=?',project,id)
 export async function renders(id,sequence){
@@ -22,6 +30,10 @@ export async function activeTimeline(project){return await one("SELECT 1 FROM ti
 export async function enqueueRender(b){
  const spec={preview:b.preview===true,burnSubtitles:b.burnSubtitles!==false,allowDraft:b.allowDraft===true,
   audio:b.audio===true,stems:b.audio===true&&b.stems===true,language:typeof b.language==='string'&&/^[a-zA-Z0-9-]{1,16}$/.test(b.language)?b.language:null}
+ if(b.output!==undefined){
+  check(!spec.audio&&!spec.preview,'Chỉ áp dụng cấu hình xuất cho MP4 hoàn chỉnh.')
+  spec.output=localOutput(b.output)
+ }
  const opts=hash([b.sequence,b.revision,spec])
  const previous=async ()=>await one('SELECT id,request_hash FROM timeline_renders WHERE project=? AND token=?',b.id,b.token)
  const result=existing=>{check(existing.request_hash===opts,'Token dùng cho bản render khác.',409);return {id:existing.id,repeated:true}}
@@ -72,7 +84,7 @@ export async function renderAction(b){
  signalProject(b.id);wake();return {ok:true}
 }
 async function schedule(){
- if(busy.size)return
+ if(stopping||busy.size)return
  const next=await tx(async ()=>{
   await run("UPDATE timeline_renders SET state=CASE state WHEN 'RUNNING' THEN 'PENDING' ELSE 'CANCELLED' END,lease=NULL,expires=NULL,progress=0,updated=? WHERE state IN ('RUNNING','CANCEL_REQUESTED') AND expires<=?",now(),now())
   const claimed=await one("SELECT 1 FROM timeline_renders WHERE state IN ('RUNNING','CANCEL_REQUESTED')")
@@ -84,19 +96,29 @@ async function schedule(){
   await run("UPDATE timeline_renders SET state='RUNNING',lease=?,expires=?,attempts=attempts+1,updated=? WHERE id=?",lease,leaseExpiry(),now(),j.id)
   return {...j,lease}
  })
- if(next){
+ if(next&&!stopping){
   const controller=new AbortController()
   busy.set(next.id,controller);signalProject(next.project)
   execute(next,controller).catch(e=>console.error('Timeline worker:',e.message)).finally(()=>{
-   busy.delete(next.id);signalProject(next.project);wake()
+   busy.delete(next.id)
+   if(!stopping){signalProject(next.project);wake()}
   })
  }
 }
-function wake(){wakeWorker(schedule,'Timeline queue')}
-export function startTimeline(){return watchWorker(wake,500)}
+function wake(){if(!stopping)wakeWorker(schedule,'Timeline queue')}
+export function startTimeline(){
+ const stop=watchWorker(wake,500)
+ return ()=>{
+  // Shutdown is not a user cancellation. Leave the lease for the next process.
+  stopping=true
+  stop()
+  for(const controller of busy.values())controller.abort()
+ }
+}
 async function execute(j,controller){
  const {signal}=controller
  const heartbeat=watchHeartbeat(async ()=>{
+  if(stopping)return
   const current=await row(j.project,j.id)
   if(current?.lease!==j.lease||current.state==='CANCEL_REQUESTED')controller.abort()
   else await run('UPDATE timeline_renders SET expires=? WHERE id=? AND lease=?',leaseExpiry(),j.id,j.lease)
@@ -106,8 +128,15 @@ async function execute(j,controller){
   const assets=await collectSources(j.project,activeSources(doc)),total=lengthOf(doc)
   let last=0
   const request=JSON.parse(j.request),render=request.audio?renderAudio:renderTimeline
+  if(request.output){
+   request.output=localOutput(request.output)
+   const seq=await sequenceRow(j.project,j.sequence)
+   const qc=await timelineQuality(j.project,seq,doc)
+   request.qcWarnings=Object.values(qc).filter(q=>q.qualityStatus!=='READY_FOR_TIMELINE').length
+   check(request.allowDraft||!request.qcWarnings,'QC đã thay đổi. Hãy kiểm tra lại trước khi xuất.')
+  }
   const result=await render(j.project,j.id,doc,assets,request,{signal,onFrame:async n=>{
-   if(Date.now()-last<350)return
+   if(stopping||Date.now()-last<350)return
    last=Date.now()
    try{await run('UPDATE timeline_renders SET progress=?,updated=? WHERE id=? AND lease=?',Math.min(.98,n/total),now(),j.id,j.lease)}catch{controller.abort();return}
    signalProject(j.project)
@@ -117,6 +146,7 @@ async function execute(j,controller){
    result.file,JSON.stringify(result),now(),j.id,j.lease)
   check(saved.changes===1,'Tác vụ đã đổi.')
  }catch(e){
+  if(stopping)return
   const current=await row(j.project,j.id)
   if(current?.lease===j.lease){
    const cancelled=signal.aborted||current.state==='CANCEL_REQUESTED'

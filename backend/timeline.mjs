@@ -1,3 +1,4 @@
+import {config} from './config.mjs'
 import {read} from './repository.mjs'
 import {check} from './errors.mjs'
 import {boardChoices} from './video-plan.mjs'
@@ -6,7 +7,7 @@ import {enqueueRender,renderAction,renders} from './timeline-queue.mjs'
 
 export async function timeline(b){
  const p=await read(b.id)
- if(b.op==='list')return {title:p.title,timelines:await listing(b.id),boards:await boardChoices(b.id),sources:await sources(b.id)}
+ if(b.op==='list')return {advancedExport:config.appMode==='local'&&!config.features.portfolioGuest,title:p.title,timelines:await listing(b.id),boards:await boardChoices(b.id),sources:await sources(b.id)}
  if(b.op==='get'){
   const seq=await sequenceRow(b.id,b.sequence)
   check(seq,'Timeline không thuộc dự án.',404)

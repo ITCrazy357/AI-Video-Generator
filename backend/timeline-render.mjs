@@ -7,6 +7,8 @@ import {ordered,lengthOf,end} from '../shared/timeline-model.mjs'
 import {fpsLabel,ratioOf,rate,secondsAt,unitsAt} from '../shared/audio-model.mjs'
 import {subtitleTracks} from '../shared/subtitle-model.mjs'
 import {ffInput,mixGraph,measurePlan,measureAudio} from './audio-engine.mjs'
+import {outputPlan} from '../shared/export-profile.mjs'
+import {chooseEncoder} from './export-encoder.mjs'
 
 const fixed=n=>String(+n.toFixed(8))
 const assTime=(doc,frames)=>{
@@ -89,7 +91,11 @@ function pictureLines(doc,sources,w,h){
 export async function renderTimeline(project,job,doc,assets,request,{signal,onFrame}){
  const frames=lengthOf(doc),duration=secondsAt(doc,frames),fps=fpsLabel(doc)
  check(frames>0,'Timeline chưa có clip.')
- const height=request.preview?Math.min(360,doc.height):doc.height,width=Math.max(2,Math.round((doc.width/doc.height)*height/2)*2)
+ const profile=request.output
+ const plan=profile?outputPlan(doc,frames,profile):null
+ const same=plan&&plan.width*doc.height===plan.height*doc.width
+ const height=same?plan.height:request.preview?Math.min(360,doc.height):doc.height,width=Math.max(2,Math.round((doc.width/doc.height)*height/2)*2)
+ const out=plan||{width,height,frames,fps:doc.fps,fpsRatio:ratioOf(doc),seconds:duration}
  const dir=timelineDir(project),prefix=dir+'/work/'+job
  mkdir(dir+'/work')
  const filter=prefix+'.txt',sub=prefix+'.ass',analysis=prefix+'-measure.txt',file=dir+'/exports/'+job+'.mp4'
@@ -106,21 +112,36 @@ export async function renderTimeline(project,job,doc,assets,request,{signal,onFr
  try{
   for(const p of [filter,sub,analysis])fs.rmSync(local(p),{force:true})
   const measured=await measurePlan(doc,soundSources,tail,analysis,{signal})
-  const subtitles=request.burnSubtitles&&subtitleFile(sub,doc,width,height,request.language||doc.subtitle?.language)
+  const subtitles=request.burnSubtitles&&subtitleFile(sub,doc,out.width,out.height,request.language||doc.subtitle?.language)
   const picture=pictureLines(doc,sourceMap,width,height)
   const sound=mixGraph(doc,sourceMap,{silence:1,measured})
-  const f=[...picture.lines,'['+picture.last+']settb='+ratioOf(doc)[1]+'/'+ratioOf(doc)[0]+',setpts=N,'+(subtitles?'ass=filename='+subtitles+',':'')+'trim=end_frame='+frames+',format=yuv420p[vfinal]',...sound.lines]
+  const pipeline=['settb='+ratioOf(doc)[1]+'/'+ratioOf(doc)[0],'setpts=N','trim=end_frame='+frames]
+  if(plan&&!same)pipeline.push(fit(out.width,out.height,profile.fit))
+  const cadence=out.fpsRatio.join('/')
+  if(plan&&cadence!==fps){
+   // Bound both sides of the rate conversion. Audio stays on the original 48 kHz clock.
+   pipeline.push('tpad=stop_mode=clone:stop_duration=1','fps=fps='+cadence+':round=near','trim=end_frame='+out.frames)
+  }
+  if(subtitles)pipeline.push('ass=filename='+subtitles)
+  const f=[...picture.lines,'['+picture.last+']'+pipeline.join(',')+',format=yuv420p[vfinal]',...sound.lines]
   fs.writeFileSync(local(filter),f.join(';\n'),{flag:'wx'})
+  const encoder=plan?await chooseEncoder(profile,out,signal):{
+   args:['-c:v','libx264','-preset',request.preview?'ultrafast':'veryfast','-crf',request.preview?'25':'19']}
   return await atomic(file,async tmp=>{
    const result=await ffmpeg(['-v','error','-xerror',...inputs,'-filter_complex_script',filter,'-map','[vfinal]','-map','[afinal]',
-    '-r',fps,'-fps_mode','cfr','-t',fixed(duration),'-pix_fmt','yuv420p','-threads','2','-c:v','libx264','-preset',
-    request.preview?'ultrafast':'veryfast','-crf',request.preview?'25':'19','-video_track_timescale','120000','-c:a','aac','-b:a','128k',
-    '-movflags','+faststart',tmp],{signal,onFrame})
-   check(result.frames===frames,'FFmpeg xuất sai số frame ('+result.frames+'/'+frames+').')
+    '-r',cadence,'-fps_mode','cfr',...(plan?[]:['-t',fixed(duration)]),'-pix_fmt','yuv420p','-threads','2',...encoder.args,
+    '-video_track_timescale','120000','-c:a','aac','-b:a',plan?'192k':'128k','-movflags','+faststart',tmp],
+    {signal,onFrame:n=>onFrame?.(n*frames/out.frames),timeout:plan?7200000:600000})
+   check(result.frames===out.frames,'FFmpeg xuất sai số frame ('+result.frames+'/'+out.frames+').')
    const meta=await inspectVideo(tmp,{signal})
-   check(meta.frames===frames&&Math.abs(meta.seconds-duration)<=1/doc.fps+.011&&meta.width===width&&meta.height===height&&Math.abs(meta.fps-doc.fps)<.02,
+   check(meta.frames===out.frames&&Math.abs(meta.seconds-duration)<=1/out.fps+.011&&
+    meta.width===out.width&&meta.height===out.height&&Math.abs(meta.fps-out.fps)<.02,
     'Bản render không khớp thời lượng, kích thước hoặc FPS.')
-   return {file,meta,frames,fps:doc.fps,fpsRatio:ratioOf(doc),width,height,seconds:duration,audioSamples:unitsAt(doc,frames),burnSubtitles:!!subtitles,
+   if(plan)check(meta.codec===profile.codec&&meta.audio?.startsWith('aac')&&meta.audio.includes('48000 Hz'),
+    'Codec hình hoặc âm thanh không khớp cấu hình xuất.')
+   return {file,meta,...out,audioSamples:unitsAt(doc,frames),burnSubtitles:!!subtitles,
+    ...(plan?{encoder:encoder.name,fallback:encoder.fallback,sourceFrames:frames,sourceSeconds:duration,
+     draft:!!(request.qcWarnings||request.missing),qcWarnings:request.qcWarnings}:{}),
     ...(doc.master?{before:measured,loudness:await measureAudio(tmp,{signal})}:{})}
   })
  }finally{for(const p of [filter,sub,analysis])fs.rmSync(local(p),{force:true})}

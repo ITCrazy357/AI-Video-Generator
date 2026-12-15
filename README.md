@@ -11,6 +11,10 @@ Bạn có thể mở hai xưởng mà không cần đăng nhập. Nếu dịch v
 
 Khung Hình là xưởng sản xuất video trên máy cá nhân và bản trình diễn kỹ thuật cho portfolio Backend Developer. Dự án giải quyết việc phối hợp kịch bản, tài sản, storyboard, QC, clip, âm thanh và phụ đề qua một chuỗi có phiên bản, có thể tiếp tục khi xử lý media bị gián đoạn.
 
+## Xuất video trên máy cá nhân
+
+Mở **Timeline → Xuất MP4 → Cấu hình xuất**. Chọn YouTube, TikTok, Facebook Reels, bài đăng vuông hoặc tùy chỉnh. Mặc định **Theo Timeline** giữ cách xuất trước đây. Có thể tạo nhiều tệp từ cùng bản dựng. Hàng đợi cho tải video và thông số JSON của từng bản xuất nâng cao. Xem [hướng dẫn xuất video](docs/TIMELINE_RENDER.md).
+
 ## Trải nghiệm hai chế độ
 
 | | Local Mode | Demo Mode |
@@ -67,6 +71,8 @@ Khởi động từ `app.mjs` hoặc `Mo-ung-dung.cmd` ở thư mục gốc. Cá
 ## Kiểm thử và hiệu năng
 
 `npm test` chạy hồi quy Phase 01–09. `node tests/phase091.mjs` chạy tích hợp SQLite và có tùy chọn PostgreSQL Docker. `npm run test:demo` kiểm tra cô lập mode, API, Range, Mock và trình duyệt nếu đã thiết lập Playwright qua `PW`. `tests/benchmark092.mjs` đo các nhóm từ 1 đến 10 phiên Chrome cục bộ. Xem số liệu đo và môi trường trong [PROGRESS](PROGRESS.md).
+
+Chạy `node tests/phase10.mjs` với Node.js, FFmpeg có libx264, libx265 và libass. Bài thử tự tạo kho tạm, kiểm các định dạng và xuất một phim mẫu 12 giây. Đặt `PW` trỏ đến Playwright có Chrome để kiểm thêm hộp thoại, gửi lệnh và tải JSON.
 
 Chạy `node tests/portfolio.mjs` để kiểm tra workspace Portfolio. Nếu phát hành Demo rút gọn, `node tests/phase094.mjs` xác minh bản Demo đang hoạt động và gửi một yêu cầu Mock sau khi xác nhận đúng chế độ. [Kiểm tra sau phát hành](docs/RENDER_DEPLOYMENT.md)
 

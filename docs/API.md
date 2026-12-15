@@ -103,3 +103,15 @@ POST /timeline-upload/PROJECT nhận cùng origin, application/octet-stream và 
 ## Audio Phase 09
 `POST /audio` nhận `id` và `op`. Dùng `capabilities`; `waveform` với source, start, duration, bins; `inspect` với source; `extract` với source, stream. Các thao tác `suggest`, `voice`, `manifest`, `verify-manifest` dùng sequence và revision. Voice nhận cue và mode local/mock; chế độ mock cần confirmMock. Tác vụ cloud kiểm tra nhóm TTS, STT, music hoặc lip-sync bằng cơ chế quyền hiện có. `POST /audio-upload/:id` nhận octet-stream, X-File-Name đã mã hóa, X-Audio-Stream (mặc định 0), và X-Voice-Recorded khi người dùng thu âm. Định tuyến dùng loopback Host/Origin chung. `POST /timeline` với op render và audio true tạo WAV; stems true tạo thêm WAV nhóm. MP4 hỗ trợ language và burnSubtitles.
 
+
+## Phase 10 · Timeline
+
+`POST /timeline` với `op=list` trả thêm `advancedExport`. Khi cờ này bật, `op=render` nhận thêm đối tượng `output` tùy chọn bên cạnh id, sequence, revision, token và các lựa chọn phụ đề, nháp. Ví dụ cho riêng trường `output` bên dưới.
+
+```json
+{"size":"1080","aspect":"9:16","fit":"contain","fps":"30/1","codec":"h264","control":"bitrate","value":8,"encoder":"auto"}
+```
+
+- Tất cả tám khóa phải có khi truyền `output`. Giá trị được kiểm bằng `shared/export-profile.mjs`. Xem [tập giá trị và ý nghĩa](TIMELINE_RENDER.md). `fit` nhận `contain` hoặc `crop`, `fps` nhận `source` hoặc chuỗi tử/mẫu, `codec` nhận `h264` hoặc `hevc`, `encoder` nhận `auto` hoặc `cpu`. `control=crf` yêu cầu CPU.
+- Cấu hình sai, thừa khóa, kết hợp WAV hoặc preview trả 400. Khách Portfolio gửi cấu hình nâng cao bị từ chối 403. Dùng lại token với cấu hình khác trả 409. Bỏ trường này để giữ cách xuất mặc định.
+- `op=renders` trả cấu hình đã chuẩn hóa trong `request.output`. Kết quả có `fpsRatio`, `frames`, `sourceFrames`, `sourceSeconds`, `audioSamples`, `encoder`, `fallback`, `draft`, `qcWarnings` và `meta.sha`. Thông số JSON được kết xuất ở trình duyệt từ danh sách trường cho phép.

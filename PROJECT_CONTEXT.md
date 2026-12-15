@@ -66,7 +66,7 @@ Timeline Editor nạp take và trạng thái kiểm tra, giữ revision riêng, 
 
 Timeline Editor cung cấp trình ghi/nhập take, lồng tiếng bằng nguồn cục bộ, Windows Speech nếu có giọng phù hợp, trộn nhiều vai, waveform, SRT/WebVTT và WAV tổng/nhóm. FPS phân số và mốc mẫu 48 kHz dùng chung giữa preview và FFmpeg. Giữ SQLite schema 7, revision bất biến và QC do người dùng duyệt. Audio Mix Manifest v1 bàn giao revision, nguồn, checksum, clip/take, kết quả mix và phụ đề. Xem [Audio Workspace](docs/AUDIO_WORKSPACE.md).
 
-AI Cloud audio, nhạc và lip-sync kiểm tra quyền bằng Phase 04.1. Live giữ tắt. Mock sóng thử chọn riêng. Phase 10 chưa triển khai.
+AI Cloud audio, nhạc và lip-sync kiểm tra quyền bằng Phase 04.1. Live giữ tắt. Mock sóng thử chọn riêng.
 
 
 
@@ -82,3 +82,7 @@ Khung Hình có hai mục tiêu là sản xuất video cá nhân và trình di�
 Portfolio chạy `APP_MODE=portfolio` và dùng lại giao diện Local. Xưởng chỉnh sửa ở `/` bắt đầu với dự án trống và yêu cầu API key cho tác vụ AI. Bản Demo đầy đủ ở `/demo-workspace/` có mẫu và Mock. Mỗi lựa chọn có cookie, SQLite và media tạm riêng. Backend công khai chặn nhập khóa, kết nối Live và sao lưu SQLite. Demo rút gọn ở `/preview` vẫn dùng được khi hết phiên. Có thể chạy riêng bản rút gọn với `APP_MODE=demo`.
 
 Kế hoạch tài khoản, đăng nhập, quản lý gói, thanh toán và SaaS đã dừng. Các migration Phase 09.1 được giữ để tương thích. Trường ownership nullable chưa được dùng. [Local Mode](docs/LOCAL_MODE.md) · [Demo Mode](docs/DEMO_MODE.md) · [Portfolio Render](docs/RENDER_DEPLOYMENT.md).
+
+## Phase 10 · Xuất video nâng cao
+
+Từ Timeline, người dùng Local chọn định dạng riêng cho mỗi lần xuất. Profile được lưu trong JSON của job cùng revision, có trong khóa chống trùng và được xác thực lại khi worker chạy. Giữ schema 7, cách đọc job cũ và giới hạn của khách Portfolio. Xem [cấu hình và kiểm chứng](docs/TIMELINE_RENDER.md).

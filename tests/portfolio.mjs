@@ -60,6 +60,10 @@ try{
  await post('/sample',cookie,{index:0},404)
  const {id:officialId}=await post('/create',cookie,{doc:{title:'Kịch bản mới',ratio:'16:9',count:3,secs:4,audio:false,shots:[]}})
  const {id}=await post(demo+'/sample',other,{index:0})
+ for(const [prefix,session,project] of [['',cookie,officialId],[demo,other,id]]){
+  assert.equal((await post(prefix+'/timeline',session,{id:project,op:'list'})).advancedExport,false)
+  await post(prefix+'/timeline',session,{id:project,op:'render',output:{size:'2160'}},403)
+ }
  const first=await post(demo+'/get',other,{id})
  assert(first.title.includes('Chuyến tàu cuối'))
  await post('/get',cookie,{id},404)
@@ -158,7 +162,11 @@ try{
   await demoPage.getByText('DEMO · MOCK',{exact:true}).waitFor()
   await demoPage.getByRole('button',{name:/Gợi ý 3 ý tưởng/}).click()
   await demoPage.waitForURL('**/demo-workspace/studio.html*')
+  // The API fixture above already added ideas with the same title. Wait for this click's response.
+  const generated=demoPage.waitForResponse(r=>r.url()===url+demo+'/studio'&&
+   r.request().method()==='POST'&&r.request().postDataJSON()?.op==='generate')
   await demoPage.getByRole('button',{name:'Tạo ý tưởng',exact:true}).click()
+  assert.equal((await generated).status(),200)
   await demoPage.getByRole('heading',{name:/Một chi tiết bị bỏ quên/}).first().waitFor()
   const requests=[]
   demoPage.on('request',r=>{
@@ -244,6 +252,8 @@ try{
   await tour.getByRole('button',{name:'Tiếp theo'}).click()
   await tour.getByRole('button',{name:'Đóng'}).click()
   await tour.waitFor({state:'hidden'})
+  // close() hides the dialog before its close event restores the form.
+  await visitor.waitForFunction(()=>document.querySelector('[aria-label="Ý tưởng video"]')?.value==='Nội dung đang nhập, chưa lưu')
   assert.equal(await visitor.getByLabel('Ý tưởng video').inputValue(),'Nội dung đang nhập, chưa lưu')
   console.log('PASS spotlight tours across full Demo pages and lightweight Demo mobile, including keyboard and unchanged drafts')
  }
