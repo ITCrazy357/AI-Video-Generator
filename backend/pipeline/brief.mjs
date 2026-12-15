@@ -21,6 +21,7 @@ function num(value,min,max,integer=false){
 const pick=(value,choices)=>{check(choices.includes(value),'Lựa chọn không hợp lệ.');return value}
 const boolean=value=>{check(typeof value==='boolean','Giá trị logic không hợp lệ.');return value}
 const ref=value=>{check(value===null||isUuid(value),'Tham chiếu không hợp lệ.');return value}
+const index=value=>num(value,1,2000,true)
 const list=(values,validator,max)=>{
  check(Array.isArray(values)&&values.length<=max,'Danh sách ngoài giới hạn.')
  return [...new Set(values.map(validator))]
@@ -77,17 +78,54 @@ export function configuration(b){
  const input=b.input??{}
  check(object(input),'Tham chiếu đầu vào không hợp lệ.')
  const version=x=>x==null?null:num(x,1,1e9,true)
+ const fields={}
+ for(const key of ['characters','environments','references'])if(input[key]!=null)fields[key]=list(input[key],ref,100)
+ if(input.rough!=null)fields.rough=ref(input.rough)
+ if(input.roughExport!=null)fields.roughExport=ref(input.roughExport)
+ if(input.audio!=null){
+  check(Array.isArray(input.audio)&&input.audio.length<=24,'Tối đa 24 đoạn âm thanh.')
+  fields.audio=input.audio.map(item=>{
+   check(object(item),'Âm thanh đầu vào không hợp lệ.')
+   return {id:ref(item.id),role:pick(item.role??'music',['dialogue','narration','dubbing','music','sfx','ambient']),
+    start:num(item.start??0,0,7200),gain:num(item.gain??0,-48,12),loop:boolean(item.loop??false)}
+  })
+ }
+ if(input.subtitles!=null){
+  check(object(input.subtitles),'Phụ đề đầu vào không hợp lệ.')
+  fields.subtitles={format:pick(input.subtitles.format??'srt',['srt','vtt']),text:text(input.subtitles.text,400000)}
+ }
+ if(input.shots!=null){
+  check(Array.isArray(input.shots)&&input.shots.length>0&&input.shots.length<=500,'Danh sách shot cần 1–500 mục.')
+  fields.shots=input.shots.map(item=>{
+   check(object(item),'Shot đầu vào không hợp lệ.')
+   return {scene:index(item.scene),frames:num(item.frames,1,14400,true),title:text(item.title??'',180),action:text(item.action??'',1500)}
+  })
+ }
+ for(const key of ['prompts','videoMap'])if(input[key]!=null){
+  check(Array.isArray(input[key])&&input[key].length<=500,'Vượt giới hạn theo shot.')
+  const seen=new Set()
+  fields[key]=input[key].map(item=>{
+   check(object(item),'Cấu hình theo shot không hợp lệ.')
+   const shot=index(item.shot)
+   check(!seen.has(shot),'Shot bị chỉ định nhiều lần.');seen.add(shot)
+   return key==='prompts'?{shot,text:text(item.text,12000)}:{shot,id:ref(item.id)}
+  })
+ }
+ const videos=input.videos??[]
+ check(Array.isArray(videos)&&videos.length<=500&&videos.every(isUuid),'Danh sách media không hợp lệ.')
  return {brief,provider,mode,approvals,startAt:pick(b.startAt??'BRIEF_VALIDATION',stageKeys),
   input:{scriptRev:version(input.scriptRev),board:ref(input.board??null),boardVersion:version(input.boardVersion),
    sequence:ref(input.sequence??null),sequenceRevision:version(input.sequenceRevision),
    importedScript:input.importedScript??null,sourceText:text(input.sourceText??'',18000),
-   videos:list(input.videos??[],x=>{check(isUuid(x),'ID media không hợp lệ.');return x},500)}}
+   videos,...fields}}
 }
 export function estimateBrief(brief,provider,input={}){
  const {duration}=brief.general,shots=Math.ceil(duration/brief.content.shotSeconds),o=brief.output
  const scenes=input.importedScript?.scenes?.length??(input.sourceText?input.sourceText.split(/\r?\n/).filter(x=>x.trim()).length:null)??(provider==='mock'&&!input.board&&!input.scriptRev&&!input.sequence?Math.min(500,Math.max(1,Math.round(duration/brief.content.shotSeconds))):null)
- const generated=input.sequence?0:input.videos?.length??0
- const target=input.sequence?0:Math.max(0,shots-generated)
- return {scenes,shots:input.sequence?null:shots,duration,generationSeconds:input.sequence||generated?0:duration,images:0,videos:target,
+ const count=input.shots?.length??shots
+ const generated=(input.videos?.length??0)+(input.videoMap?.length??0)
+ const picture=input.sequence||input.rough||input.roughExport
+ const target=picture?0:Math.max(0,count-generated)
+ return {scenes,shots:picture?null:count,duration,generationSeconds:count?duration*target/count:0,images:0,videos:target,
   aiRequests:provider==='cloud'?null:0,estimatedCost:provider==='cloud'?null:0,diskBytes:o.profile?.control==='bitrate'?Math.ceil(duration*(o.profile.value*1e6+192000)/8):null}
 }

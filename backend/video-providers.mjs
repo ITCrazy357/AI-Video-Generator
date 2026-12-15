@@ -31,13 +31,13 @@ export class VideoProvider {
 }
 export class LocalFFmpegProvider extends VideoProvider{
  constructor(){super({modes:['LOCAL_RENDER'],model:'ffmpeg-7.1',maxConcurrent:2,cameraControl:'image-effects'})}
- async submitGeneration({destination,settings,images,signal,onFrame,labels}){
-  await renderImages(destination,settings,images,images.length?null:{...labels,name:'KHUNG HINH PLACEHOLDER'},{signal,onFrame})
+ async submitGeneration({destination,settings,images,signal,onFrame,publish,labels}){
+  await renderImages(destination,settings,images,images.length?null:{...labels,name:'KHUNG HINH PLACEHOLDER'},{signal,onFrame,publish})
  }
 }
 export class MockVideoProvider extends VideoProvider{
  constructor(){super({modes:['MOCK_GENERATION'],model:'fixture-v1',maxConcurrent:3,pricing:'mock'})}
- async submitGeneration({destination,settings,images,labels,signal,onFrame,retry}){
+ async submitGeneration({destination,settings,images,labels,signal,onFrame,publish,retry}){
   await delay(settings.delay,undefined,{signal})
   const fault=settings.scenario
   const message={failed:'Mock thất bại',timeout:'Mock timeout', 'rate-limit':'Mock giới hạn lượt',
@@ -45,8 +45,8 @@ export class MockVideoProvider extends VideoProvider{
    duplicate:'Mock có yêu cầu trùng',unknown:'Mock trạng thái chưa xác định',interrupted:'Mock gián đoạn'}
   if(!retry&&message[fault])throw Object.assign(Error(message[fault]),{unknown:['timeout','duplicate','unknown','interrupted'].includes(fault)})
   if(!retry&&fault==='partial'&&labels.shot%2===0)throw Error('Mock lỗi một phần batch.')
-  if(!retry&&fault==='corrupt'){await atomic(destination,tmp=>fs.promises.writeFile(local(tmp),'Mock corrupt'));return}
-  await renderImages(destination,settings,images,{...labels,name:'MOCK'},{signal,onFrame})
+  if(!retry&&fault==='corrupt'){await atomic(destination,tmp=>fs.promises.writeFile(local(tmp),'Mock corrupt'),{publish});return}
+  await renderImages(destination,settings,images,{...labels,name:'MOCK'},{signal,onFrame,publish})
  }
  async downloadResult(context){
   if(context.settings.scenario==='download'&&!context.retry)throw Error('Mock lỗi tải xuống.')

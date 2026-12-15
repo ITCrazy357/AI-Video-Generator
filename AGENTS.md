@@ -87,3 +87,9 @@ Hoàn thiện hệ thống trước khi chọn model thật. Từ Phase 04 đế
 - Đọc docs/PIPELINE_ARCHITECTURE.md, docs/PIPELINE_STATE_MACHINE.md và docs/PIPELINE_RECOVERY.md trước khi đổi bộ điều phối. Giữ token job, lease, revision và ràng buộc duyệt của module con.
 - Chạy tests/phase11.mjs với kho tạm và giữ Live tắt. Kiểm tra artifact bằng SHA-256 và giải mã FFmpeg. Ghi rõ số shot, frame, cấu hình, giới hạn Mock và những tiêu chí chưa kiểm chứng.
 - Bản sao toàn kho giữ nguyên run ID. Bản dựng mới và gói bàn giao dùng đường dẫn mới, giữ media và quyết định duyệt cũ.
+
+## Phase 11.11
+
+- Kiểm tra nguồn đầu vào phải cùng dự án. Ghim revision trước khi lấy việc và giữ dữ liệu gốc khi lập Timeline. Dùng kiểm tra preflight và luồng hiện có cho các tệp nhập.
+- Chỉ dùng thời gian xử lý đã đo để dự đoán ETA. Giữ lease hợp lệ khi công bố media, không tính thời gian chờ duyệt làm dữ liệu huấn luyện ETA.
+- Chạy các bộ phase1111, kiểm tải trên kho tạm và phân biệt số đo metadata, media cục bộ, Docker giới hạn và Render hiện hành. Giữ Live tắt.

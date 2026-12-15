@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import {spawn} from 'node:child_process'
+import {supervise} from './media-processes.mjs'
 import {once} from 'node:events'
 import {randomUUID} from 'node:crypto'
 import {ff,home} from './config.mjs'
@@ -89,8 +90,9 @@ async function peaks(source,start,duration,buckets){
  const args=['-nostdin','-v','error','-xerror','-ss',String(start),'-protocol_whitelist','file','-format_whitelist',mediaDemux(source),
   '-i',source.path,'-map','0:a:0','-t',String(duration),'-vn','-ac','1','-ar',String(pcmRate),'-f','s16le','pipe:1']
  const child=spawn(ff,args,{cwd:home,windowsHide:true,stdio:['ignore','pipe','ignore']})
+ const monitor=supervise(child,()=>monitor.end())
  const done=once(child,'close')
- const timeout=setTimeout(()=>child.kill(),60000)
+ const timeout=setTimeout(()=>monitor.end(),60000)
  const values=Array(buckets).fill(0)
  let i=0,trail=null
  function sample(value){
@@ -99,11 +101,12 @@ async function peaks(source,start,duration,buckets){
  }
  try{
   for await(const chunk of child.stdout){
+   monitor.touch()
    let c=0
    if(trail!==null&&chunk.length){sample(((chunk[0]<<24)|(trail<<16))>>16);c=1;trail=null}
    for(;c+1<chunk.length;c+=2)sample(chunk.readInt16LE(c))
    if(c<chunk.length)trail=chunk[c]
-   if(i>max){child.kill();throw new PublicError('Waveform vượt vùng yêu cầu.')}
+   if(i>max){monitor.end();throw new PublicError('Waveform vượt vùng yêu cầu.')}
   }
   check((await done)[0]===0,'Không giải mã được waveform.')
   return values.map(v=>Math.min(1,Math.round(v*1000/32768)/1000))

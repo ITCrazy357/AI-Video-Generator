@@ -88,7 +88,7 @@ async function review(b){
  return {ok:true}
 }
 const exportBusy=new Set()
-async function assembly(b){
+async function assembly(b,{signal,outputId,publish}={}){
  const m=await canonical(b.id,b.board,b.version)
  const versions=await all('SELECT * FROM video_versions WHERE project=? AND board=? AND version=? AND selected=1 AND archived=0',b.id,b.board,b.version)
  const picked=new Map(versions.map(t=>[t.shot,t]))
@@ -127,22 +127,22 @@ async function assembly(b){
     const cfg={width,height:h,fps,frames:s.frames,generation:s.frames,trimIn:0,speed:1,hold:false,fit:'pad',effect:'static'}
     if(!file){
      file=dir+'/'+uid()+'.mp4';temporary.push(file)
-     await renderImages(file,cfg,[],{name:'PLACEHOLDER',scene:m.scenes.findIndex(x=>x.sceneId===s.scene)+1,shot:s.number})
+     await renderImages(file,cfg,[],{name:'PLACEHOLDER',scene:m.scenes.findIndex(x=>x.sceneId===s.scene)+1,shot:s.number},{signal})
     }
     const normalized=dir+'/'+uid()+'.mp4';temporary.push(normalized)
-    await normalize(file,normalized,cfg,await inspectVideo(file))
+    await normalize(file,normalized,cfg,await inspectVideo(file,{signal}),{signal})
     file=normalized
    }
    clips.push({file,frames:s.frames})
   }
-  const result=await concatVideo(b.id,clips,{frames:shots.reduce((n,s)=>n+s.frames,0),width,height:h,fps})
+  const result=await concatVideo(b.id,clips,{frames:shots.reduce((n,s)=>n+s.frames,0),width,height:h,fps},{signal,outputId,publish})
   return {...result,report}
  }finally{
   for(const path of temporary)fs.rmSync(local(path),{force:true})
   exportBusy.delete(b.id)
  }
 }
-export async function production(b,client){
+export async function production(b,client,internal){
  const p=await read(b.id)
  if(b.op==='overview')return {id:b.id,title:p.title,boards:await boardChoices(b.id),...await queueState(b),preferences:await preferences(b.id),
   imports:(await all('SELECT * FROM video_imports WHERE project=? ORDER BY created DESC LIMIT 1000',b.id)).map(r=>({...r,meta:JSON.parse(r.meta)})),
@@ -181,7 +181,7 @@ export async function production(b,client){
   check(items.every(Boolean),'Video không thuộc dự án.')
   return suggestMapping(plan.manifest,items)
  }
- if(b.op==='assembly'||b.op==='rough')return assembly(b)
+ if(b.op==='assembly'||b.op==='rough')return assembly(b,internal)
  if(b.op==='proxy'){
   const take=await takeRow(b.id,b.take)
   check(take,'Không có take.',404)

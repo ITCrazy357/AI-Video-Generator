@@ -6,6 +6,7 @@ import {createHash,randomUUID} from 'node:crypto'
 import {config,ff,home,hasFF} from './config.mjs'
 import {check} from './errors.mjs'
 import {local,mkdir} from './storage.mjs'
+import {supervise} from './media-processes.mjs'
 
 export const uuid=s=>typeof s==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(s)
 export const directory=id=>'storage/'+id+'/production'
@@ -18,12 +19,14 @@ export async function sha256(file){
  for await(const chunk of fs.createReadStream(local(file)))hash.update(chunk)
  return hash.digest('hex')
 }
-export async function atomic(file,fn){
+export async function atomic(file,fn,{publish}={}){
  const ext=file.slice(file.lastIndexOf('.')),tmp=file.slice(0,-ext.length)+'.'+randomUUID()+'.part'+ext
  mkdir(file.slice(0,file.lastIndexOf('/')))
  try{
   const result=await fn(tmp)
-  fs.renameSync(local(tmp),local(file))
+  const install=()=>fs.renameSync(local(tmp),local(file))
+  if(publish)await publish(install)
+  else install()
   return result
  }finally{fs.rmSync(local(tmp),{force:true})}
 }
@@ -43,16 +46,19 @@ export function ffmpeg(args,{signal,onFrame,timeout=600000}={}){
  return new Promise((resolve,reject)=>{
   const limits=config.features.portfolioGuest?['-max_alloc','67108864']:[]
   const proc=spawn(ff,['-hide_banner','-nostdin','-nostats','-y',...limits,'-filter_threads','1','-filter_complex_threads','1','-progress','pipe:1',...args],{cwd:home,windowsHide:true,stdio:['ignore','pipe','pipe']})
-  let log='',frames=0,tail='',exitReason
-  function abort(){exitReason='Đã hủy xử lý.';proc.kill()}
-  const timer=setTimeout(()=>{exitReason='FFmpeg quá thời gian.';proc.kill()},config.features.portfolioGuest?Math.min(timeout,90000):timeout)
+  let log='',frames=0,position=-1,tail='',exitReason
+  const monitor=supervise(proc,(reason)=>{exitReason??=reason;monitor.end()})
+  function abort(){exitReason??='Đã hủy xử lý.';monitor.end()}
+  const timer=setTimeout(()=>{exitReason??='FFmpeg quá thời gian.';monitor.end()},config.features.portfolioGuest?Math.min(timeout,90000):timeout)
   if(signal?.aborted)abort()
   signal?.addEventListener('abort',abort,{once:true})
   proc.stdout.on('data',data=>{
    const lines=(tail+data.toString()).split('\n');tail=lines.pop()
    for(const line of lines){
     const m=/^frame=(\d+)/.exec(line)
-    if(m){frames=+m[1];onFrame?.(frames)}
+    const time=/^out_time_us=(\d+)/.exec(line)
+    if(m&&+m[1]>frames){frames=+m[1];monitor.touch();onFrame?.(frames)}
+    if(time&&+time[1]>position){position=+time[1];monitor.touch()}
    }
   })
   proc.stderr.on('data',chunk=>{if(log.length<196608)log+=chunk.toString()})
@@ -109,7 +115,7 @@ export async function normalize(source,dest,s,meta,options={}){
   const result=await inspectVideo(tmp,{signal:options.signal})
   check(result.frames===frames&&result.width===w&&result.height===h&&Math.abs(result.fps-fps)<.01&&Math.abs(result.seconds-seconds)<=1/fps+.012,'Video chuẩn hóa sai cấu hình.')
   return result
- })
+ },options)
 }
 export async function renderImages(dest,s,images,labels,options={}){
  const {width:w,height:h,fps,generation:n,effect,fit,transition,fade}=s
@@ -153,18 +159,19 @@ export async function renderImages(dest,s,images,labels,options={}){
  await atomic(dest,async tmp=>{
   const r=await ffmpeg(['-v','error',...inputs,'-filter_complex',f.join(';'),'-map','[out]','-frames:v',String(n),'-r',String(fps),'-fps_mode','cfr','-an',...encoder,tmp],options)
   check(r.frames===n,'Render ảnh sai số frame ('+r.frames+'/'+n+').')
- })
+ },options)
 }
 export async function derivatives(dir,clip,s,options){
  for(const [name,index] of [['first',0],['last',s.frames-1],['thumb',Math.floor(s.frames/2)]]){
-  await atomic(dir+'/'+name+'.jpg',tmp=>ffmpeg(['-v','error',...demux,'-i',clip,'-vf',"select=eq(n\\,"+index+')'+(name==='thumb'?',scale=320:-2':''),'-frames:v','1','-q:v','3','-update','1',tmp],options))
+  await atomic(dir+'/'+name+'.jpg',tmp=>ffmpeg(['-v','error',...demux,'-i',clip,'-vf',"select=eq(n\\,"+index+')'+(name==='thumb'?',scale=320:-2':''),'-frames:v','1','-q:v','3','-update','1',tmp],options),options)
  }
 }
 export async function proxyVideo(source,file,options){
  return atomic(file,tmp=>ffmpeg(['-v','error',...demux,'-i',source,'-vf','scale=w=min(iw\\,480):h=-2','-an',...encoder,tmp],options))
 }
-export async function concatVideo(project,clips,expected,{signal}={}){
- const file=directory(project)+'/exports/'+randomUUID()+'.mp4'
+export async function concatVideo(project,clips,expected,{signal,outputId,publish}={}){
+ check(!outputId||uuid(outputId),'Mã rough cut không hợp lệ.')
+ const file=directory(project)+'/exports/'+(outputId??randomUUID())+'.mp4'
  const list=directory(project)+'/exports/'+randomUUID()+'.txt'
  mkdir(directory(project)+'/exports')
  // Paths in the list are filesystem-generated and stay inside the project.
@@ -177,7 +184,7 @@ export async function concatVideo(project,clips,expected,{signal}={}){
    const meta=await inspectVideo(tmp,{signal})
    check(meta.frames===expected.frames&&meta.width===expected.width&&meta.height===expected.height&&Math.abs(meta.fps-expected.fps)<.01&&Math.abs(meta.seconds-expected.frames/expected.fps)<.022,'Rough Cut không khớp frame, kích thước hoặc thời lượng.')
    return meta
-  })
+  },{publish})
   return {file,meta:result}
  }finally{fs.rmSync(local(list),{force:true})}
 }

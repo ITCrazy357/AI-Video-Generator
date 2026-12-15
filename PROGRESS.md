@@ -1,3 +1,13 @@
+# Phase 11.11 · Ổn định và tối ưu pipeline
+
+- Sao lưu 302 file source đang làm, SQLite và 110 tệp liên quan. SQLite kiểm tra toàn vẹn và khóa ngoại đạt, giữ 6 dự án. Bản sao xưởng mẫu mở lại đủ 22 công đoạn.
+- Kiểm tra đầu vào kết hợp. Bổ sung hồ sơ nhân vật và bối cảnh, shot, prompt, ảnh, clip theo shot, rough cut, audio và phụ đề. Dùng lại những phiên bản thuộc cùng dự án.
+- Tính ETA theo lịch sử, đo thời gian xử lý, tốc độ, tài nguyên, trạng thái queue và SSE. Công cụ kiểm tra tệp tạm tùy chọn chuyển bản dư vào thư mục phục hồi.
+- Thêm index SQLite 009 và PostgreSQL 005. Chọn ứng viên trong một truy vấn, ghi stage theo lô và giới hạn cache SQL. ZIP ghi theo luồng và dùng đúng tên theo generation. [Số đo đối chứng](docs/PERFORMANCE_OPTIMIZATION.md)
+- Đã kiểm shutdown bình thường, worker restart, SQLite bận, media lỗi, mất kết nối và reload hai tab. Docker và URL Render hiện hành có kết quả riêng. [Ma trận nghiệm thu](docs/PHASE11_TESTING.md)
+- Soak 30 phút 11 giây hoàn thành 301 lượt, 34 lần restart và không có lượt lỗi. Ca chạy song song được xác minh lại sau sửa với 120 lượt trong 5 phút 3 giây, không có lượt lỗi. [Báo cáo kiểm tải](docs/SOAK_TEST_REPORT.md)
+- ETA trên dữ liệu mới dự báo còn 2.087 ms, thực tế 2.870 ms, sai số 783 ms ở ca ghi nhận. Mẫu cũ chỉ có timestamp được loại khỏi lịch sử tính ETA. [Cách tính và giới hạn](docs/PIPELINE_ETA.md)
+
 # Phase 11 · Xưởng sản xuất tự động
 
 - **11.1** — Đối chiếu main và commit Phase 10 với GitHub. Kiểm kê điểm bàn giao và API trong [bản kiểm kê](docs/PIPELINE_ARCHITECTURE.md). Sao lưu riêng dưới output, mở lại SQLite schema 7 với 4 dự án, integrity và foreign key đạt. Đối chiếu 73 tệp kho media, 3 clip mẫu, 30 tệp dữ liệu và 4 tệp cấu hình. Đã thử giải nén source và so với commit.

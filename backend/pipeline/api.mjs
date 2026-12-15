@@ -14,6 +14,9 @@ import {configuration,estimateBrief,isUuid,parseBrief,productionBrief} from './b
 import {createRun,digest,event,getRun,history,json,move,setRun,stagesOf} from './store.mjs'
 import {delivery,deliveryParts} from './delivery.mjs'
 import {interruptPipeline,wakePipeline} from './worker.mjs'
+import {workspaceResources} from './resources.mjs'
+import {pipelineEta} from './eta.mjs'
+import {acceptedIntake,inspectIntake,listRoughCuts} from './intake.mjs'
 
 const listSql='SELECT id,project,mode,state,revision,created,updated FROM pipeline_runs'
 const locked=['RUNNING','CANCELLED','UNKNOWN']
@@ -26,20 +29,15 @@ function limits(settings){
    !b.output.profile&&b.audio.voiceMode!=='local'&&b.limits.concurrency===1&&b.limits.timeoutSeconds<=900,
    'Demo chỉ dùng Mock, tối đa 30 giây, 1.440 frame, một worker và không có cấu hình MP4 nâng cao.',403)
  }
- const {input,startAt}=settings
- const position=stageKeys.indexOf(startAt)
- if(position>=stageKeys.indexOf('TIMELINE_ASSEMBLY'))check(input.sequence,'Chọn Timeline khi bắt đầu ở hậu kỳ.')
- else if(position>=stageKeys.indexOf('SHOT_PLANNING'))check(input.board||input.sequence,'Chọn storyboard đã duyệt hoặc Timeline.')
- else if(position>=stageKeys.indexOf('SCRIPT_REVIEW'))check(input.scriptRev||input.importedScript||input.sourceText||input.board||input.sequence,
-  'Chọn kịch bản, storyboard hoặc Timeline khi bắt đầu ở công đoạn sau.')
+ const {input}=settings
  if(input.importedScript!==null)schema(schemas.Screenplay,input.importedScript)
 }
 async function full(id){
  const r=await getRun(id)
  check(r,'Không tìm thấy lần sản xuất.',404)
- const stages=await stagesOf(id)
+ const [stages,events]=await Promise.all([stagesOf(id),history(id)])
  return {run:{...r,token:undefined,fingerprint:undefined},stages:stages.map(s=>({...s,lease:undefined,expires:undefined,
-  durationMs:s.started&&s.finished?Date.parse(s.finished)-Date.parse(s.started):null})),events:await history(id),
+  durationMs:s.doc.measuredMs??(s.started&&s.finished?Date.parse(s.finished)-Date.parse(s.started):null)})),events,
   progress:stages.reduce((n,s)=>n+s.progress,0)/stages.length}
 }
 async function add(b,client){
@@ -64,7 +62,8 @@ async function add(b,client){
   const project=b.id?await read(b.id):await create({title:spec.brief.general.title||'Dự án sản xuất',ratio:spec.brief.output.ratio==='9:16'?'9:16':'16:9',
    count:3,secs:4,audio:true,shots:[],idea:spec.brief.general.idea,style:spec.brief.visual.style})
   check(project.status==='ACTIVE','Dự án chưa hoạt động.')
-  return createRun(project.id,b.token,fingerprint,spec,!b.id)
+  const plan=await inspectIntake(project.id,spec)
+  return createRun(project.id,b.token,fingerprint,{...spec,input:acceptedIntake(plan)},!b.id)
  })
 }
 async function impact(r,b){
@@ -209,6 +208,8 @@ async function command(b){
      previous:[...(s.doc.previous??[]),{output:s.doc.output,outputFingerprint:s.doc.outputFingerprint,completed:s.finished}].slice(-8)},{progress:0})
    }
    doc.regenerations++;doc.startedAt=now()
+   delete doc.etaBaseline
+   delete doc.etaEvaluation
    if(key==='VIDEO_GENERATION')doc.affectedShots=preview.storyboard?null:preview.shots
    await setRun(r,'RUNNING',doc)
   }else check(false,'Lệnh điều phối không hợp lệ.')
@@ -221,9 +222,23 @@ async function command(b){
 }
 export async function pipeline(b,client){
  allowed()
+ if(b.op==='resources'){
+  check(!config.features.portfolioGuest,'Chỉ mở số liệu hệ thống ở Local.',403)
+  return workspaceResources()
+ }
  if(b.op==='parse')return parseBrief(b.prompt)
  if(b.op==='estimate'){
   const settings=configuration(b);limits(settings);return estimateBrief(settings.brief,settings.provider,settings.input)
+ }
+ if(b.op==='preflight'){
+  const spec=configuration(b);limits(spec)
+  const {artifacts,missing,stages,requestedStart}=await inspectIntake(b.id,spec)
+  return {artifacts,missing,stages,requestedStart}
+ }
+ if(b.op==='rough-cuts'){
+  check(isUuid(b.id),'Dự án không hợp lệ.')
+  await read(b.id)
+  return {cuts:await listRoughCuts(b.id)}
  }
  if(b.op==='templates')return {builtin:productionTemplates,custom:(await all('SELECT * FROM pipeline_templates ORDER BY updated DESC LIMIT 50')).map(x=>({...x,doc:JSON.parse(x.doc)}))}
  if(b.op==='save-template'){
@@ -234,10 +249,24 @@ export async function pipeline(b,client){
   return {id}
  }
  if(b.op==='create')return add(b,client)
- if(b.op==='list')return {runs:await all(listSql+(b.id?' WHERE project=?':'')+' ORDER BY updated DESC LIMIT 80',...(b.id?[b.id]:[]))}
+ if(b.op==='list'){
+  const page=b.limit??80
+  check(Number.isInteger(page)&&page>=1&&page<=80,'Giới hạn trang cần từ 1 đến 80.')
+  const conditions=[],params=[]
+  if(b.id){check(isUuid(b.id),'Dự án không hợp lệ.');conditions.push('project=?');params.push(b.id)}
+  if(b.before){
+   const {updated,id}=b.before
+   check(isUuid(id)&&typeof updated==='string'&&updated.length===24&&Number.isFinite(Date.parse(updated)),'Mốc phân trang không hợp lệ.')
+   conditions.push('(updated<? OR (updated=? AND id<?))');params.push(updated,updated,id)
+  }
+  const rows=await all(listSql+(conditions.length?' WHERE '+conditions.join(' AND '):'')+' ORDER BY updated DESC,id DESC LIMIT ?',...params,page+1)
+  const runs=rows.slice(0,page),last=runs.at(-1)
+  return {runs,next:rows.length>page?{updated:last.updated,id:last.id}:null}
+ }
  if(b.op==='get')return full(b.run)
  const r=await getRun(b.run)
  check(r,'Không tìm thấy quy trình.',404)
+ if(b.op==='eta')return pipelineEta(r)
  if(b.op==='duplicate')return add({...r.doc.configuration,id:r.project,token:b.token},client)
  if(b.op==='impact')return impact(r,b)
  if(b.op==='package'){

@@ -1,4 +1,5 @@
 import {spawn,execFile} from 'node:child_process'
+import {supervise} from './media-processes.mjs'
 import {promisify} from 'node:util'
 import {ff,config,home} from './config.mjs'
 import {local} from './storage.mjs'
@@ -163,7 +164,8 @@ export function visualScan(file,meta,preset,signal,onProgress){
   const proc=spawn(ff,['-hide_banner','-nostdin','-nostats','-v','info','-xerror','-filter_threads','1',...safeInput,
    '-i',file,'-map','0:v:0','-vf',filter,'-fps_mode','passthrough','-an','-f','rawvideo','pipe:1'],
    {cwd:home,windowsHide:true,stdio:['ignore','pipe','pipe']})
-  const abort=()=>proc.kill()
+  const monitor=supervise(proc,()=>monitor.end())
+  const abort=()=>monitor.end()
   signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort()
   const timer=setTimeout(abort,600000)
   let samples=0,filled=0,tail='',fail
@@ -191,7 +193,7 @@ export function visualScan(file,meta,preset,signal,onProgress){
    for(let i=0;i<chunk.length;){
     const n=Math.min(bytes-filled,chunk.length-i)
     chunk.copy(frame,filled,i,i+n);filled+=n;i+=n
-    if(filled===bytes){ready.push(Buffer.from(frame));filled=0}
+    if(filled===bytes){ready.push(Buffer.from(frame));filled=0;monitor.touch()}
     if(ready.length>256){fail=Error('Bộ đệm khung hình vượt giới hạn.');abort();return}
    }
    try{consume()}catch(e){fail=e;abort()}
@@ -214,10 +216,11 @@ export async function referenceFeatures(file,signal){
   const proc=spawn(ff,['-hide_banner','-nostdin','-v','error','-protocol_whitelist','file','-max_pixels','16777216','-threads','1',
    '-i',file,'-frames:v','1','-vf','scale=96:54:flags=area,format=rgb24','-f','rawvideo','pipe:1'],
    {cwd:home,windowsHide:true,stdio:['ignore','pipe','ignore']})
-  const chunks=[],stop=()=>proc.kill(),timer=setTimeout(stop,10000)
+  const monitor=supervise(proc,()=>monitor.end())
+  const chunks=[],stop=()=>monitor.end(),timer=setTimeout(stop,10000)
   let failed=false,length=0
   signal?.addEventListener('abort',stop,{once:true});if(signal?.aborted)stop()
-  proc.stdout.on('data',buf=>{length+=buf.length;if(length>bytes){failed=true;stop()}else chunks.push(buf)})
+  proc.stdout.on('data',buf=>{monitor.touch();length+=buf.length;if(length>bytes){failed=true;stop()}else chunks.push(buf)})
   proc.on('error',()=>{failed=true})
   proc.on('close',code=>{
    clearTimeout(timer);signal?.removeEventListener('abort',stop)

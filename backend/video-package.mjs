@@ -9,28 +9,45 @@ const crcTable=Uint32Array.from({length:256},(_,n)=>{
  for(let i=0;i<8;i++)n=(n>>>1)^(n&1?0xedb88320:0)
  return n>>>0
 })
-function crc32(data){
- let crc=0xffffffff
+function crcUpdate(crc,data){
  for(const byte of data)crc=(crc>>>8)^crcTable[(crc^byte)&255]
- return (crc^0xffffffff)>>>0
+ return crc
 }
-export async function zip(dest,entries){
+async function measure(entry,signal){
+ let crc=0xffffffff,size=0
+ const data=entry.file?fs.createReadStream(local(entry.file)):[Buffer.from(entry.text)]
+ for await(const block of data){signal?.throwIfAborted();crc=crcUpdate(crc,block);size+=block.length}
+ return {crc:(crc^0xffffffff)>>>0,size}
+}
+export async function zip(dest,entries,{signal,publish}={}){
  return atomic(dest,async temp=>{
   const file=await fs.promises.open(local(temp),'wx')
   const central=[]
   let cursor=0,offset=0
   try{
    for(const entry of entries){
-    const content=entry.file?await fs.promises.readFile(local(entry.file)):Buffer.from(entry.text)
-    check(cursor+content.length<256*1024*1024,'Gói ZIP tối đa 256 MiB.')
+    signal?.throwIfAborted()
+    if(entry.file)check(cursor+(await fs.promises.stat(local(entry.file))).size<256*1024*1024,'Gói ZIP tối đa 256 MiB.')
+    const {crc,size}=await measure(entry,signal)
+    check(cursor+size<256*1024*1024,'Gói ZIP tối đa 256 MiB.')
     const name=Buffer.from(entry.name),head=Buffer.alloc(30),dir=Buffer.alloc(46)
     head.writeUInt32LE(0x04034b50);head.writeUInt16LE(20,4);head.writeUInt16LE(0x800,6)
-    head.writeUInt16LE(33,12);head.writeUInt32LE(crc32(content),14);head.writeUInt32LE(content.length,18)
-    head.writeUInt32LE(content.length,22);head.writeUInt16LE(name.length,26)
+    head.writeUInt16LE(33,12);head.writeUInt32LE(crc,14);head.writeUInt32LE(size,18)
+    head.writeUInt32LE(size,22);head.writeUInt16LE(name.length,26)
     dir.writeUInt32LE(0x02014b50);dir.writeUInt16LE(20,4);head.copy(dir,6,4,30);dir.writeUInt32LE(cursor,42)
-    await file.writeFile(head);await file.writeFile(name);await file.writeFile(content)
+    await file.writeFile(head);await file.writeFile(name)
+    let copied=0,verified=0xffffffff
+    const data=entry.file?fs.createReadStream(local(entry.file)):[Buffer.from(entry.text)]
+    for await(const block of data){
+     signal?.throwIfAborted()
+     copied+=block.length
+     check(copied<=size,'Tệp thay đổi khi đóng gói.')
+     verified=crcUpdate(verified,block)
+     await file.writeFile(block)
+    }
+    check(copied===size&&((verified^0xffffffff)>>>0)===crc,'Tệp thay đổi khi đóng gói.')
     central.push(dir,name)
-    cursor+=head.length+name.length+content.length
+    cursor+=head.length+name.length+size
    }
    offset=cursor
    for(const block of central){await file.writeFile(block);cursor+=block.length}
@@ -39,7 +56,7 @@ export async function zip(dest,entries){
    tail.writeUInt32LE(cursor-offset,12);tail.writeUInt32LE(offset,16)
    await file.writeFile(tail)
   }finally{await file.close()}
- })
+ },{publish})
 }
 export const numbered=n=>String(n).padStart(3,'0')
 export function fileStem(m,shot){

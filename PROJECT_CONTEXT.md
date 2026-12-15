@@ -90,3 +90,5 @@ Từ Timeline, người dùng Local chọn định dạng riêng cho mỗi lần
 ## Phase 11 · Xưởng sản xuất tự động
 
 Xưởng dùng Production Brief và đồ thị 22 công đoạn để điều phối dịch vụ cục bộ từ biên kịch tới xuất phim. SQLite schema 8 và PostgreSQL migration 004 lưu lần sản xuất, checkpoint, nhật ký và mẫu cấu hình. Các page hiện có vẫn sửa dữ liệu qua module nghiệp vụ. Khung Hình phát triển pipeline ngoại tuyến bằng Mock, phục vụ mục tiêu công cụ cá nhân và portfolio kỹ thuật. [Kiến trúc Phase 11](docs/PIPELINE_ARCHITECTURE.md)
+
+Phase 11.11 mở rộng đầu vào có thể phối hợp và thêm kiểm tra trước khi sản xuất, ETA theo lịch sử, đo tài nguyên cùng phục hồi có kiểm tra lease. SQLite 009 và PostgreSQL 005 bổ sung index, giữ nguyên các bảng dữ liệu nghiệp vụ. Khi dừng bình thường, các worker đóng FFmpeg đang quản lý và giữ checkpoint để tiếp tục. Gói bàn giao dùng đường dẫn ổn định theo generation. [Tối ưu hiệu năng](docs/PERFORMANCE_OPTIMIZATION.md)

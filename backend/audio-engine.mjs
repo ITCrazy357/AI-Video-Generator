@@ -150,9 +150,10 @@ export function wavInfo(file){
   return {...header,samples:frames,seconds:frames/header.rate}
  }finally{fs.closeSync(fd)}
 }
-export async function renderAudio(project,job,doc,assets,request,{signal,onFrame}){
- const dir=timelineDir(project),prefix=dir+'/work/'+job
+export async function renderAudio(project,job,doc,assets,request,{signal,onFrame,attempt,publish}){
+ const dir=timelineDir(project),prefix=dir+'/work/'+(attempt??job)
  mkdir(dir+'/work')
+ mkdir(dir+'/exports')
  const filter=prefix+'-audio.txt',analysis=prefix+'-measure.txt'
  const {clips}=audioPlan(doc,assets),ids=new Set(clips.map(x=>x.source))
  const inputs=['-f','lavfi','-i','anullsrc=r=48000:cl=stereo']
@@ -167,33 +168,34 @@ export async function renderAudio(project,job,doc,assets,request,{signal,onFrame
  const options={signal,timeout:600000}
  const result={kind:'audio',fps:doc.fps,frames:lengthOf(doc),rate,samples:unitsAt(doc,lengthOf(doc)),seconds:unitsAt(doc,lengthOf(doc))/rate,files:{}}
  const stages=request.stems?[null,...Object.keys(roles)]:[null]
- const final=[]
+ const staged=new Map()
  try{
   for(const p of [filter,analysis])fs.rmSync(local(p),{force:true})
   result.before=await measurePlan(doc,sourceMap,inputs,analysis,options)
   for(const [i,role] of stages.entries()){
    const key=role||'master'
    const output=dir+'/exports/'+job+(role?'-'+role:'')+'.wav'
+   const tempOutput=prefix+'-'+key+'.'+crypto.randomUUID()+'.part.wav'
    const compiled=mixGraph(doc,sourceMap,{role,measured:result.before})
    fs.writeFileSync(local(filter),compiled.lines.join(';\n'),{flag:'wx'})
    try{
-    const info=await atomic(output,async temp=>{
+    const info=await atomic(tempOutput,async temp=>{
      await ffmpeg(['-v','error','-xerror',...inputs,'-filter_complex_script',filter,'-map','[afinal]',
       '-c:a','pcm_s16le','-f','wav',temp],options)
      const a=wavInfo(temp)
      check(a.samples===result.samples&&a.channels===2&&a.rate===rate,'Bản WAV lệch số mẫu.')
      return a
     })
-    final.push(output)
-    result.files[key]={file:output,...info,sha:await sha256(output),beforeMaster:!!role}
+    staged.set(output,tempOutput)
+    result.files[key]={file:output,...info,sha:await sha256(tempOutput),beforeMaster:!!role}
     onFrame?.(Math.round((i+1)/stages.length*result.frames))
    }finally{fs.rmSync(local(filter),{force:true})}
   }
   result.file=result.files.master.file
-  result.loudness=clips.length?await measureAudio(result.file,options):{...loudness(''),available:(await audioCapabilities()).loudnorm}
+  result.loudness=clips.length?await measureAudio(staged.get(result.file),options):{...loudness(''),available:(await audioCapabilities()).loudnorm}
+  const install=()=>{for(const [output,temp] of staged)fs.renameSync(local(temp),local(output))}
+  if(publish)await publish(install)
+  else install()
   return result
- }catch(error){
-  for(const p of final)fs.rmSync(local(p),{force:true})
-  throw error
- }finally{for(const p of [filter,analysis])fs.rmSync(local(p),{force:true})}
+ }finally{for(const p of [filter,analysis,...staged.values()])fs.rmSync(local(p),{force:true})}
 }

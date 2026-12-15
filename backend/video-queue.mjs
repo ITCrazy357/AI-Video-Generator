@@ -1,11 +1,11 @@
 import fs from 'node:fs'
 import {gzipSync,gunzipSync} from 'node:zlib'
 import {randomUUID as uid} from 'node:crypto'
-import {all,one,run,tx,now} from './database.mjs'
+import {all,one,run,tx,now,databaseContention} from './database.mjs'
 import {local} from './storage.mjs'
 import {check,PublicError} from './errors.mjs'
 import {signalProject} from './project-events.mjs'
-import {watchHeartbeat,MAX_MEDIA_WORKERS,leaseExpiry as expiry,workersBusy,timelineBusy,wakeWorker,watchWorker} from './worker-runtime.mjs'
+import {watchHeartbeat,MAX_MEDIA_WORKERS,leaseExpiry as expiry,workersBusy,timelineBusy,wakeWorker,watchWorker,drainWorker} from './worker-runtime.mjs'
 import {guard} from './access.mjs'
 import {config} from './config.mjs'
 import {adapters,cloudModes} from './video-providers.mjs'
@@ -18,7 +18,8 @@ const live=['VALIDATING','RUNNING','DOWNLOADING','VERIFYING','PROCESSING','CANCE
 const runnable=['PENDING','WAITING_DEPENDENCY','READY']
 const runningSql=live.map(x=>"'"+x+"'").join(',')
 const readySql=runnable.map(x=>"'"+x+"'").join(',')
-const workers=new Map(),pendingResumes=new Set()
+const workers=new Map(),pendingResumes=new Set(),tasks=new Set()
+let stopping=false
 export const batchRow=async (project,id)=>await one('SELECT * FROM generation_batches WHERE project=? AND id=?',project,id)
 const jobRow=async (project,id)=>await one('SELECT * FROM generation_jobs WHERE project=? AND id=? AND batch IS NOT NULL',project,id)
 export const takeRow=async (project,id)=>await one('SELECT * FROM video_versions WHERE project=? AND id=?',project,id)
@@ -35,7 +36,7 @@ const transitions={
 async function attempt(job,kind,result='STARTED'){
  return (await run('INSERT INTO generation_attempts(job,kind,created,result) VALUES(?,?,?,?)',job,kind,now(),result)).lastInsertRowid
 }
-const endAttempt=async (id,result)=>await run('UPDATE generation_attempts SET result=? WHERE id=?',result,id)
+const endAttempt=async (id,result)=>await run("UPDATE generation_attempts SET result=? WHERE id=? AND result='STARTED'",result,id)
 async function updateJob(j,state,stage,error=null){
  const current=await jobRow(j.project,j.id)
  check(current?.lease===j.lease,'Lease đã hết.')
@@ -47,7 +48,7 @@ async function change(j,state,stage,error){
  await updateJob(j,state,stage,error)
  signalProject(j.project)
 }
-function queueTick(){wakeWorker(schedule,'Production scheduler')}
+function queueTick(){if(!stopping)wakeWorker(schedule,'Production scheduler')}
 export async function createBatch(b,client){
  check(typeof b.token==='string'&&/^[a-f0-9-]{36}$/.test(b.token),'Cần mã chống gửi trùng.')
  check(b.priority===undefined||[0,1,2].includes(b.priority))
@@ -178,21 +179,37 @@ async function claim(){
  return null
 }
 async function schedule(){
- if(workers.size>=MAX_MEDIA_WORKERS)return
+ if(stopping||workers.size>=MAX_MEDIA_WORKERS)return
  const work=await tx(async ()=>{await recoverExpired();return await claim()})
  for(const id of pendingResumes)signalProject(id)
  pendingResumes.clear()
  if(work){
+  if(stopping){await expire(work);return}
   const ctl=new AbortController();workers.set(work.id,ctl)
   signalProject(work.project)
-  execute(work,ctl).catch(e=>console.error('Production job:',e.message)).finally(()=>{
+  const task=execute(work,ctl).catch(e=>console.error('Production job:',e.message)).finally(()=>{
+   tasks.delete(task)
    workers.delete(work.id);signalProject(work.project);queueTick()
   })
+  tasks.add(task)
   queueTick()
  }
 }
 export function startScheduler(){
- return watchWorker(queueTick,500)
+ stopping=false
+ const stop=watchWorker(queueTick,500)
+ return async()=>{
+  stopping=true;stop()
+  for(const controller of workers.values())controller.abort()
+  await drainWorker(schedule)
+  await Promise.allSettled(tasks)
+ }
+}
+async function expire(j){
+ const state=await jobRow(j.project,j.id)
+ if(state?.lease!==j.lease)return
+ const request={...JSON.parse(state.request),expires:now()}
+ await run('UPDATE generation_jobs SET request=? WHERE id=? AND lease=?',json(request),j.id,j.lease)
 }
 async function existingSubmission(j){
  return await one("SELECT 1 FROM generation_attempts WHERE job=? AND kind='SUBMIT'",j.id)
@@ -213,6 +230,7 @@ async function execute(j,ctl){
  const {signal}=ctl,settings=j.request,provider=adapters[j.provider]
  let step='validate',entry,parent,cacheId
  const beat=watchHeartbeat(async ()=>{
+  if(stopping)return
   const row=await jobRow(j.project,j.id)
   if(row?.status==='CANCEL_REQUESTED'||row?.lease!==j.lease){ctl.abort();return}
   await run("UPDATE generation_jobs SET request=json_set(request,'$.expires',?) WHERE id=? AND lease=?",expiry(),j.id,j.lease)
@@ -227,10 +245,17 @@ async function execute(j,ctl){
   signalProject(j.project)
  }
  const record=async (kind,state,stage)=>{
-  entry=await tx(async ()=>{await updateJob(j,state,stage);return await attempt(j.id,kind)})
+  entry=await tx(async ()=>{await owns();await updateJob(j,state,stage);return await attempt(j.id,kind)})
   step=stage;signalProject(j.project)
  }
  const finish=async (state='OK')=>{if(entry!==undefined)await endAttempt(entry,state);entry=undefined}
+ const owns=async()=>{
+  signal.throwIfAborted()
+  const current=await jobRow(j.project,j.id)
+  check(current?.lease===j.lease&&current.status!=='CANCEL_REQUESTED'&&JSON.parse(current.request).expires>now(),
+   'Quyền xử lý video đã hết hạn.',409)
+ }
+ const publish=install=>tx(async()=>{await owns();install()})
  try{
   const batch=await batchRow(j.project,j.batch),plan=unpack(batch.snapshot)
   const shot=plan.manifest.shots.find(s=>s.id===j.shot)
@@ -263,7 +288,7 @@ async function execute(j,ctl){
     const images=await getRefs(j,plan,shot,parent,settings)
     const submitted=await existingSubmission(j)
     await record(submitted?'PROCESS':'SUBMIT','RUNNING','render')
-    await provider.submitGeneration({destination:original,settings,images,signal,onFrame,retry,labels:{scene:settings.sceneNumber,shot:shot.number,local:j.provider==='LOCAL_RENDER'}})
+    await provider.submitGeneration({destination:original,settings,images,signal,onFrame,publish,retry,labels:{scene:settings.sceneNumber,shot:shot.number,local:j.provider==='LOCAL_RENDER'}})
     await finish()
    }
    if(settings.retryStage==='poll'){
@@ -277,8 +302,8 @@ async function execute(j,ctl){
    await finish()
    const trimmed=dir+'/trimmed.mp4'
    await record('PROCESS','PROCESSING','process')
-   const processed=await normalize(remote,trimmed,settings,sourceMeta,{signal,onFrame})
-   await derivatives(dir,trimmed,settings,{signal})
+   const processed=await normalize(remote,trimmed,settings,sourceMeta,{signal,onFrame,publish})
+   await derivatives(dir,trimmed,settings,{signal,publish})
    await finish()
    const warnings=(settings.ignoredHints||[]).map(name=>name+' được giữ trong storyboard; adapter hiện tại không dùng chỉ dẫn này.')
    if(sourceMeta.seconds*settings.fps+1<settings.frames+settings.trimIn)warnings.push('Nguồn ngắn theo FPS đầu ra. Đã dùng chính sách được chọn.')
@@ -295,7 +320,8 @@ async function execute(j,ctl){
   signal.throwIfAborted()
   const id=uid(),m=plan.manifest
   await tx(async ()=>{
-   await updateJob(j,'COMPLETED',cacheId?'reuse':'done')
+   await owns()
+   check((await updateJob(j,'COMPLETED',cacheId?'reuse':'done')).changes===1,'Tác vụ video đã thay đổi.',409)
    if(cacheId)await attempt(j.id,'REUSE','OK')
    const has=await selectedTake(j.project,m,j.shot)
    await run(`INSERT INTO video_versions(id,project,batch,board,version,shot,job,fingerprint,created,selected,doc)
@@ -305,8 +331,10 @@ async function execute(j,ctl){
    await run('UPDATE generation_jobs SET cost=0,lease=NULL WHERE id=?',j.id)
   })
  }catch(error){
+  if(stopping){await expire(j);return}
   const state=await jobRow(j.project,j.id)
   if(state?.lease!==j.lease)return
+  if(databaseContention(error)||JSON.parse(state.request).expires<=now())return
   const cancelled=signal.aborted||state.status==='CANCEL_REQUESTED'
   const {message,unknown}=provider.mapProviderError(error)
   await tx(async ()=>{

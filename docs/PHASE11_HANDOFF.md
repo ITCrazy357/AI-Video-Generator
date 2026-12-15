@@ -31,3 +31,7 @@ Thay đổi tích hợp nằm ở entrypoint, bộ định tuyến Local và Por
 - Phase 12 có thể tập trung vào bảng duyệt chung, trạng thái QC theo shot và điều hướng quay lại đúng công đoạn sau khi chỉnh sửa.
 
 Mở [hướng dẫn sử dụng](AUTOMATED_PRODUCTION.md) hoặc xem [tiến độ dự án](../PROGRESS.md).
+
+## Cập nhật Phase 11.11
+
+Đã thêm phối hợp đầu vào trung gian, ETA dựa trên lịch sử, tài nguyên Local và phục hồi với kiểm tra lease trước khi công bố artifact. SQLite 009 và PostgreSQL 005 bổ sung index. Xem [kiểm thử cập nhật](PHASE11_TESTING.md), [số đo trước và sau](PERFORMANCE_OPTIMIZATION.md) và [các giới hạn hiện hành](TECHNICAL_DEBT.md). Mục giới hạn phía trên ghi lại thời điểm bàn giao Phase 11.

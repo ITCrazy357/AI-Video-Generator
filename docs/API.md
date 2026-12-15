@@ -130,6 +130,8 @@ Gửi POST JSON đến /pipeline. Tạo hoặc nhân bản dùng token UUID, c�
 
 SSE tại /production-events/{project} báo có thay đổi sau commit. Đăng ký theo dự án rồi đọc get lấy tiến độ và checkpoint. Xưởng chính thức công khai không mở route này. Demo đầy đủ chỉ mở các thao tác trong ranh giới Mock theo phiên.
 
+Phase 11.11 thêm `preflight` để kiểm đầu vào, `rough-cuts` để đọc các bản ghép của dự án, `eta` để đọc ước tính và `resources` để đọc tài nguyên Local. `list` hỗ trợ `limit` từ 1 đến 80 và con trỏ `before` lấy từ `next` của trang trước. `preflight` không ghi bản nháp. `create` kiểm lại và ghim revision trên backend trước khi tạo run.
+
 ```mermaid
 sequenceDiagram
  participant UI as Trình duyệt

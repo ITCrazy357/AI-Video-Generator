@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { one } from "../database.mjs";
+import { all,one,run,now } from "../database.mjs";
 import { MAX_MEDIA_WORKERS } from "../worker-runtime.mjs";
 import { check } from "../errors.mjs";
 import { board } from "../storyboard.mjs";
@@ -13,8 +13,9 @@ import { getVersion } from "../timeline-store.mjs";
 import { inspectVideo, sha256 } from "../video-media.mjs";
 import { local } from "../storage.mjs";
 import { baseMix } from "../../shared/audio-model.mjs";
-import { clip, lengthOf, track } from "../../shared/timeline-model.mjs";
+import { clip, defaults, lengthOf, track } from "../../shared/timeline-model.mjs";
 import { stageKeys } from "../../shared/pipeline.mjs";
+import { parseCues } from "../../shared/subtitle-model.mjs";
 import {
   done,
   skip,
@@ -22,8 +23,10 @@ import {
   review,
   boardArgs,
   productionManifest,
+  hasPicture,
 } from "./preproduction.mjs";
 import { tokenFor } from "./store.mjs";
+import { roughPath } from "./intake.mjs";
 
 const previous = (c, key) => c.outputs[key];
 const waiting = (checkpoint, progress) => ({
@@ -61,6 +64,22 @@ async function saveTimeline(c, value, doc) {
   });
   return { ...value, revision: result.revision };
 }
+async function appendVideos(c,doc){
+ const ids=c.settings.input.videos;
+ if(!ids?.length)return doc;
+ const trackVideo=track("video","Clip nhập thêm");
+ let cursor=lengthOf(doc);
+ for(const id of ids){
+  const source=await getSource(c.id,id);
+  check(available(source)&&source.kind==="video","Clip nhập thêm không khả dụng.");
+  const count=sourceFrames(source,doc.fps);
+  check(count>0,"Clip nhập thêm không có frame.");
+  trackVideo.clips.push(clip("video",cursor,count,{source:id,label:source.label}));
+  cursor+=count;
+ }
+ doc.tracks.push(trackVideo);
+ return doc;
+}
 function renderStage(c, value, spec = {}) {
   return enqueue(
     c,
@@ -88,24 +107,55 @@ function renderStage(c, value, spec = {}) {
     },
   );
 }
+function videoArtifacts(m,takes){
+ const selected=new Map(takes.filter(t=>t.selected).map(t=>[t.shot,t]));
+ return m.shots.map(spec=>{
+  const t=selected.get(spec.id);
+  check(t,"Thiếu take chính của shot.");
+  return {shot:t.shot,title:spec.title,id:t.id,file:t.doc.trimmed,sha:t.doc.processed.sha,
+   thumb:t.doc.thumbnail,provider:t.doc.provider??t.provider??null,reusedFrom:t.doc.reusedFrom??null,frames:t.doc.processed.frames};
+ });
+}
 export const mediaStages = {
   async VIDEO_GENERATION(c) {
-    if (c.settings.input.sequence) return skip("Dùng Timeline đã có.");
+    if (hasPicture(c)) return skip("Dùng bản dựng đã có.");
+    const args=boardArgs(c),existing=c.stage.doc.checkpoint;
+    const live=existing&&await all("SELECT id,shot,status,progress FROM generation_jobs WHERE project=? AND batch=? ORDER BY created,id",c.id,existing.job);
+    if(live?.length&&!live.some(j=>j.status==="UNKNOWN")&&!live.every(j=>j.status==="COMPLETED"||failed(j.status)))
+      return waiting({...existing,jobs:live.map(j=>({id:j.id,shot:j.shot,state:j.status,progress:j.progress??0}))},
+        live.reduce((n,j)=>n+(j.status==="COMPLETED"?1:j.progress??0),0)/live.length);
     const m = await productionManifest(c),
       selected = c.pipeline.doc.affectedShots;
-    const args = boardArgs(c),
-      request = c.settings.input.videos ?? [],
+    const request = c.settings.input.videos ?? [],
+      partial=c.settings.input.videoMap??[],
       out = c.settings.brief.output;
     check(
       !request.length || request.length === m.shots.length,
       "Số clip nhập phải bằng số shot.",
     );
-    const mode = request.length
+    check(partial.every(row=>m.shots[row.shot-1]),"Clip nhập chỉ định shot không tồn tại.");
+    const imports=new Map(request.length?request.map((id,i)=>[m.shots[i].id,id]):partial.map(row=>[m.shots[row.shot-1].id,row.id]));
+    const mode = imports.size===m.shots.length
       ? "MANUAL_IMPORT"
       : c.settings.provider === "mock"
         ? "MOCK_GENERATION"
         : "LOCAL_RENDER";
-    if (c.settings.provider === "local" && !request.length && !m.images.length)
+    let chosen=selected?.length?selected:m.shots.map(s=>s.id);
+    if(!existing&&c.settings.input.board&&!c.stage.doc.generation&&!selected?.length){
+      const audit=await production({id:c.id,op:"assembly",...args});
+      const ready=[];
+      for(const shot of audit.shots){
+        if(shot.validation!=="VALIDATED"||imports.has(shot.shot))continue;
+        const source=await getSource(c.id,shot.take);
+        if(source?.sha&&source.sha===await sha256(shot.source))ready.push(shot.shot);
+      }
+      chosen=chosen.filter(id=>!ready.includes(id));
+      if(!chosen.length){
+        const view=await production({id:c.id,op:"state",...args});
+        return skip("Dùng các take đã xác minh.",{shots:videoArtifacts(m,view.takes),batch:null,source:"REUSED",cost:0});
+      }
+    }
+    if (c.settings.provider === "local" && chosen.some(id=>!imports.has(id)) && !m.images.length)
       return blocked(
         "Chọn clip đã nhập hoặc gắn ảnh tham chiếu. Dùng Mock để thử với hình mô phỏng.",
       );
@@ -115,13 +165,13 @@ export const mediaStages = {
       reuse: canReuse,
       maxConcurrent: Math.min(MAX_MEDIA_WORKERS,c.settings.brief.limits.concurrency),
       settings: { mode, height: out.height },
-      ...(selected?.length ? { shots: selected } : {}),
-      ...(request.length
+      ...(chosen.length!==m.shots.length ? { shots: chosen } : {}),
+      ...(imports.size
         ? {
             shotSettings: Object.fromEntries(
-              m.shots.map((shot, i) => [
-                shot.id,
-                { mode, importId: request[i], hold: true },
+              [...imports].map(([shot,id]) => [
+                shot,
+                { mode:"MANUAL_IMPORT", importId:id, hold: true },
               ]),
             ),
           }
@@ -183,33 +233,18 @@ export const mediaStages = {
         audit.shots.every((s) => s.validation === "VALIDATED"),
         "Thiếu take hợp lệ để bàn giao.",
       );
-      const activeTakes=new Map(state.takes.filter(t=>t.selected).map(t=>[t.shot,t]));
-      const shots = m.shots.map(spec=>{
-        const t=activeTakes.get(spec.id);
-        check(t,"Thiếu take chính của shot.");
-        return {
-          shot: t.shot,
-          title: spec.title,
-          id: t.id,
-          file: t.doc.trimmed,
-          sha: t.doc.processed.sha,
-          thumb: t.doc.thumbnail,
-          provider: t.provider,
-          reusedFrom: t.doc.reusedFrom ?? null,
-          frames: t.doc.processed.frames,
-        };
-      });
+      const shots=videoArtifacts(m,state.takes);
       return done({
         batch: checkpoint.job,
         shots,
         affected: selected ?? null,
-        source: mode,
+        source: new Set(shots.map(t=>t.provider)).size>1?"MIXED":mode,
         cost: 0,
       });
     });
   },
   async QUALITY_CONTROL(c) {
-    if (c.settings.input.sequence) return skip("Giữ QC của Timeline đã chọn.");
+    if (hasPicture(c)) return skip("Giữ QC của bản dựng đã chọn.");
     const args = boardArgs(c),
       shots = c.pipeline.doc.affectedShots;
     return enqueue(
@@ -227,6 +262,11 @@ export const mediaStages = {
         },
       },
       async (checkpoint) => {
+        const counts=await all("SELECT state,count(*) n FROM quality_items WHERE project=? AND run=? GROUP BY state",c.id,checkpoint.job);
+        const total=counts.reduce((n,row)=>n+row.n,0);
+        const completed=counts.find(row=>row.state==="COMPLETED")?.n??0;
+        if(counts.some(row=>["PENDING","RUNNING","CANCEL_REQUESTED"].includes(row.state)))
+          return waiting(checkpoint,total?completed/total:0);
         const state = await quality({
           id: c.id,
           op: "state",
@@ -267,7 +307,7 @@ export const mediaStages = {
     );
   },
   async SHOT_REPAIR(c) {
-    if (c.settings.input.sequence)
+    if (hasPicture(c))
       return skip("Giữ take đã chọn trong Timeline.");
     return skip(
       "Các take đã qua kiểm tra kỹ thuật. Những chỉnh sửa ngoài chuẩn hóa yêu cầu người dùng xem QC.",
@@ -278,6 +318,23 @@ export const mediaStages = {
     );
   },
   async ROUGH_CUT(c) {
+    if(c.settings.input.roughExport){
+      const file=roughPath(c.id,c.settings.input.roughExport);
+      check(file,"Mã rough cut không hợp lệ.");
+      const meta=await inspectVideo(file,{signal:c.signal});
+      const id=tokenFor(c.id,c.settings.input.roughExport,"rough-input");
+      await run("INSERT INTO video_imports(id,project,created,name,file,meta) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING",
+        id,c.id,now(),"Rough cut "+c.settings.input.roughExport.slice(0,8),file,JSON.stringify(meta));
+      const asset=await getSource(c.id,id);
+      check(asset?.sha===meta.sha,"Rough cut đã đổi sau khi được gắn vào dự án.");
+      return done({asset:id,file,sha:meta.sha});
+    }
+    if(c.settings.input.rough){
+      const asset=await getSource(c.id,c.settings.input.rough);
+      check(available(asset)&&asset.kind==="video","Rough cut không khả dụng.");
+      await verifyFile(asset.path,asset.sha);
+      return skip("Giữ rough cut đã nhập.",{asset:asset.id,file:asset.path,sha:asset.sha});
+    }
     if (
       c.settings.input.sequence ||
       !c.settings.approvals.includes("ROUGH_CUT")
@@ -289,11 +346,22 @@ export const mediaStages = {
       op: "rough",
       ...boardArgs(c),
       confirmQuality: c.settings.brief.limits.allowDraft,
-    });
+    },undefined,{signal:c.signal,outputId:stageToken(c),publish:c.publishFile});
     return done({ file: result.file, meta: result.meta });
   },
   async TIMELINE_ASSEMBLY(c) {
     const input = c.settings.input;
+    if(input.rough||input.roughExport){
+      const source=await getSource(c.id,previous(c,"ROUGH_CUT").asset);
+      check(available(source)&&source.kind==="video","Rough cut đã mất.");
+      const {fps,height,ratio}=c.settings.brief.output,[w,h]=ratio.split(":").map(Number);
+      const frames=sourceFrames(source,fps),doc=defaults(c.settings.brief.general.title||source.label,fps,Math.max(144,Math.round(height*w/h/2)*2),height);
+      check(frames>0,"Rough cut không có frame.");
+      doc.tracks.find(t=>t.kind==="video").clips.push(clip("video",0,frames,{source:source.id,label:source.label}));
+      const sequence=await timeline({id:c.id,op:"create",title:doc.title});
+      await appendVideos(c,doc);
+      return done(await saveTimeline(c,{sequence:sequence.id,revision:sequence.revision,length:lengthOf(doc),sourceRough:source.id},doc));
+    }
     if (input.sequence) {
       const value = await timeline({
         id: c.id,
@@ -307,7 +375,9 @@ export const mediaStages = {
         id: c.id,
         op: "create",
         title: value.doc.title,
+        ...(value.sequence.board?{board:value.sequence.board,version:value.sequence.board_version}:{}),
       });
+      await appendVideos(c,value.doc);
       const saved = await saveTimeline(
         c,
         { sequence: copy.id, revision: copy.revision },
@@ -341,7 +411,7 @@ export const mediaStages = {
   async VOICE_PRODUCTION(c) {
     const value = previous(c, "TIMELINE_ASSEMBLY"),
       opts = c.settings.brief.audio;
-    if (opts.voiceMode === "none" || c.settings.input.sequence)
+    if (opts.voiceMode === "none" || hasPicture(c))
       return skip("Dùng âm thanh nguồn hoặc trộn media đã nhập.", {
         ...value,
         takes: [],
@@ -391,7 +461,7 @@ export const mediaStages = {
   async AUDIO_MIXING(c) {
     const source = previous(c, "VOICE_PRODUCTION"),
       opts = c.settings.brief.audio;
-    if(c.settings.input.sequence&&stageKeys.indexOf(c.settings.startAt)>stageKeys.indexOf("AUDIO_MIXING")&&!c.stage.doc.generation)
+    if(hasPicture(c)&&!opts.musicAsset&&!c.settings.input.audio?.length&&stageKeys.indexOf(c.settings.startAt)>stageKeys.indexOf("AUDIO_MIXING")&&!c.stage.doc.generation)
       return skip("Giữ âm thanh của Timeline đã chọn.",source);
     const checkpoint = c.stage.doc.checkpoint;
     if (checkpoint)
@@ -399,6 +469,18 @@ export const mediaStages = {
     const base = await getVersion(c.id, source.sequence, source.revision);
     const doc = structuredClone(base.doc);
     const takes = source.takes ?? [];
+    const externalAudio=c.settings.input.audio??[];
+    for(const spec of externalAudio){
+      const asset=await getSource(c.id,spec.id);
+      check(asset?.kind==="audio"&&available(asset),"Âm thanh đầu vào không khả dụng.");
+      const at=Math.round(spec.start*doc.fps),end=lengthOf(doc);
+      check(at<end,"Âm thanh bắt đầu sau frame hình cuối.");
+      const lane=track("audio",asset.label);
+      lane.mixer={role:spec.role,gainDb:spec.gain,pan:0,solo:false};
+      lane.clips.push(clip("audio",at,Math.min(end-at,spec.loop?end:sourceFrames(asset,doc.fps)),
+       {source:asset.id,label:asset.label,mix:{loop:spec.loop}}));
+      doc.tracks.push(lane);
+    }
     if (opts.musicAsset) {
       const asset = await getSource(c.id, opts.musicAsset);
       check(
@@ -454,7 +536,7 @@ export const mediaStages = {
         "Brief yêu cầu audio. Thêm nhạc, clip có tiếng hoặc chọn giọng.",
       );
     }
-    if (!opts.musicAsset && !takes.length && !opts.requireAudio)
+    if (!opts.musicAsset && !takes.length && !opts.requireAudio && !externalAudio.length)
       return skip("Giữ mix của bản dựng.", source);
     doc.master = {
       ...baseMix,
@@ -464,7 +546,7 @@ export const mediaStages = {
     };
     const variant=c.stage.doc.generation>0 ? await timeline({
       id:c.id,op:"create",title:doc.title+" · Mix "+c.stage.doc.generation,
-      ...(!c.settings.input.sequence ? boardArgs(c) : {}),
+      ...(!hasPicture(c) ? boardArgs(c) : {}),
     }) : null;
     if(variant)doc.title=variant.doc.title;
     const value = await saveTimeline(c, variant ? {...source,sequence:variant.id,revision:variant.revision} : source, doc);
@@ -473,6 +555,16 @@ export const mediaStages = {
   },
   async SUBTITLE_GENERATION(c) {
     const value = previous(c, "AUDIO_MIXING");
+    const supplied=c.settings.input.subtitles;
+    if(supplied){
+      const {doc}=await getVersion(c.id,value.sequence,value.revision);
+      const end=lengthOf(doc),cues=parseCues(supplied.text,doc,supplied.format);
+      check(cues.length&&cues.every(x=>x.start+x.length<=end),"Phụ đề vượt quá độ dài hình.");
+      const caption=track("subtitle","Phụ đề nhập");
+      caption.clips=cues.map(x=>clip("subtitle",x.start,x.length,x));
+      doc.tracks.push(caption);
+      return done(await saveTimeline(c,value,doc));
+    }
     if(c.settings.input.sequence&&stageKeys.indexOf(c.settings.startAt)>stageKeys.indexOf("SUBTITLE_GENERATION")&&!c.stage.doc.generation)
       return skip("Giữ phụ đề của Timeline đã chọn.",value);
     if (!c.settings.brief.audio.subtitles || c.settings.input.sequence)

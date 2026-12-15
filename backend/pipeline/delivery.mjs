@@ -12,7 +12,7 @@ import {config} from '../config.mjs'
 import {exportSubtitles} from '../../shared/subtitle-model.mjs'
 import {done,productionManifest,boardArgs} from './preproduction.mjs'
 import {verifyFile} from './media-stages.mjs'
-import {digest} from './store.mjs'
+import {digest,tokenFor} from './store.mjs'
 
 export const pipelineFile=/^storage\/[a-f0-9-]{36}\/pipeline\/[a-f0-9-]{36}\/[a-f0-9-]{36}\.zip$/
 export const deliveryParts=['video','script','storyboard','shots','prompts','subtitles','audio','quality','report']
@@ -32,10 +32,10 @@ export async function delivery(c,parts=deliveryParts){
  await verifyFile(report.file,report.sha)
  const final=c.outputs.FINAL_RENDER
  const {doc}=await getVersion(c.id,final.sequence,final.revision)
- const scriptInfo=c.outputs.SCRIPT_REVIEW?.rev?await read(c.id,c.outputs.SCRIPT_REVIEW.rev):null
+ const scriptInfo=parts.includes('script')&&c.outputs.SCRIPT_REVIEW?.rev?await read(c.id,c.outputs.SCRIPT_REVIEW.rev):null
  const script=scriptInfo?.studio.script
- const m=boardArgs(c)?.board?await productionManifest(c):null
- const qualityReport=c.outputs.QUALITY_CONTROL?.run?await quality({id:c.id,op:'report',run:c.outputs.QUALITY_CONTROL.run}):null
+ const m=boardArgs(c)?.board&&parts.some(x=>['storyboard','shots','prompts'].includes(x))?await productionManifest(c):null
+ const qualityReport=parts.includes('quality')&&c.outputs.QUALITY_CONTROL?.run?await quality({id:c.id,op:'report',run:c.outputs.QUALITY_CONTROL.run}):null
  const entries=[]
  if(parts.includes('video'))entries.push({name:'video.mp4',file:report.file})
  if(parts.includes('script')&&script)entries.push(asJson('script.json',safeFiles(script)),
@@ -74,8 +74,9 @@ export async function delivery(c,parts=deliveryParts){
  }
  check(checks.find(x=>x.name==='video.mp4')?.sha256===report.sha||!parts.includes('video'),'MP4 thay đổi khi đóng gói.')
  entries.push(asJson('manifest.json',{version:1,project:c.id,run:c.pipeline.id,files:checks,exportFingerprint:digest(report)}))
- const archive='storage/'+c.id+'/pipeline/'+c.pipeline.id+'/'+crypto.randomUUID()+'.zip'
- await zip(archive,entries)
+ const packageId=c.stage?tokenFor(c.stage.id,c.stage.doc.generation,'delivery'):tokenFor(c.pipeline.id,checks)
+ const archive='storage/'+c.id+'/pipeline/'+c.pipeline.id+'/'+packageId+'.zip'
+ await zip(archive,entries,{signal:c.signal,publish:c.publishFile})
  c.signal?.throwIfAborted()
  return done({file:archive,sha:await sha256(archive),bytes:fs.statSync(local(archive)).size,entries:checks})
 }

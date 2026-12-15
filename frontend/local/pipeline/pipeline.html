@@ -42,13 +42,20 @@
       <label class="inline"><input id="draft" type="checkbox"> Cho phép xuất bản nháp khi QC chờ duyệt</label>
      </div>
      <details><summary>Dữ liệu đã có</summary>
-      <label>Điểm bắt đầu<select id="startAt"><option value="BRIEF_VALIDATION">Yêu cầu sản xuất</option><option value="SCRIPT_REVIEW">Kịch bản có sẵn</option><option value="VIDEO_GENERATION">Storyboard đã duyệt</option><option value="FINAL_RENDER">Xuất từ Timeline</option></select></label>
+      <label>Công đoạn muốn bắt đầu<select id="startAt"></select></label>
       <label>Kịch bản TXT hoặc JSON<input id="scriptFile" type="file" accept=".txt,.json"></label>
       <label>Revision kịch bản<input id="scriptRev" type="number" min="1" step="1"></label>
       <label>Storyboard đã duyệt<select id="board"><option value="">Lập storyboard mới</option></select></label>
       <label>Timeline<select id="sequence"><option value="">Lập bản dựng mới</option></select></label>
+      <label>Rough cut đã nhập<select id="rough"><option value="">Dùng bản dựng từ shot</option></select></label>
+      <label>Rough cut đã xuất trong dự án<select id="roughExport"><option value="">Chọn khi có bản dựng thô</option></select></label>
       <label>Clip nhập theo thứ tự shot<select id="videos" multiple></select></label>
+      <label>Hồ sơ nhân vật<select id="characters" multiple></select></label>
+      <label>Hồ sơ bối cảnh<select id="environments" multiple></select></label>
+      <label>Hình tham chiếu<select id="references" multiple></select></label>
       <label>Nhạc nền đã nhập<select id="music"><option value="">Giữ âm thanh nguồn</option></select></label>
+      <label>Phụ đề SRT hoặc VTT<input id="subtitleFile" type="file" accept=".srt,.vtt"></label>
+      <label>Shot List, Prompt List, ánh xạ clip và track âm thanh JSON<textarea id="intakeJSON" rows="5" spellcheck="false"></textarea></label>
       <p>Nhập media từ Timeline hoặc Sản xuất video. Chọn dự án để đọc thư viện.</p>
      </details>
      <details><summary>Điểm duyệt và cấu hình bổ sung</summary>
@@ -56,8 +63,9 @@
       <label>Production Brief JSON<textarea id="advanced" rows="5" spellcheck="false"></textarea></label>
       <div class="row"><button id="loadJson" type="button">Áp dụng JSON</button><button id="exportJson" type="button">Tải cấu hình JSON</button><button id="saveTemplate" class="localOnly" type="button">Lưu mẫu cá nhân</button><button id="updateTemplate" class="localOnly" type="button" disabled>Cập nhật mẫu cá nhân</button></div>
      </details>
-     <div class="row actions"><button id="estimate" type="button">Ước tính</button><button type="submit" class="gold">Lưu lần sản xuất</button></div>
+     <div class="row actions"><button id="preflight" type="button">Kiểm tra đầu vào</button><button id="estimate" type="button">Ước tính</button><button type="submit" class="gold">Lưu lần sản xuất</button></div>
      <output id="estimation" role="status"></output>
+     <ul id="intakePlan" aria-label="Kế hoạch nhập liệu"></ul>
     </form>
    </section>
    <section id="monitor" class="monitor">
@@ -65,6 +73,7 @@
      <div class="row spread"><h2>Tiến độ sản xuất</h2><select id="runs" aria-label="Lịch sử sản xuất"></select></div>
      <p id="runStatus" role="status">Chọn hoặc tạo một lần sản xuất.</p>
      <p id="runMetrics"></p>
+     <p id="etaMetrics"></p>
      <progress id="progress" value="0" max="1" aria-label="Tiến độ tổng"></progress>
      <div id="controls" class="row actions"></div>
      <div id="delivery" class="row"></div>
@@ -74,6 +83,7 @@
     <section class="panel"><h2 id="inspectorTitle">Chi tiết công đoạn</h2><div id="inspector"></div></section>
     <section class="panel"><h2>Shot và take</h2><div id="shots"></div></section>
     <section class="panel"><h2>Nhật ký</h2><ol id="events"></ol></section>
+    <details class="panel localOnly" id="resources"><summary>Tài nguyên đang dùng</summary><p id="resourceStats"></p></details>
    </section>
   </div>
   <p id="notice" role="alert" hidden></p>

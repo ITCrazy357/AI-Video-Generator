@@ -18,7 +18,7 @@ function database(){
 const ref=p=>({id:p.id,rev:p.rev})
 try{
  let db=database()
- assert.equal(db.prepare('pragma user_version').get().user_version,8)
+ assert.equal(db.prepare('pragma user_version').get().user_version,9)
  assert.equal(db.prepare('pragma integrity_check').get().integrity_check,'ok')
  assert.throws(()=>db.prepare('INSERT INTO assets VALUES(?,?,?)').run('x','missing','x'))
  ok('Migration SQL, integrity, FK')

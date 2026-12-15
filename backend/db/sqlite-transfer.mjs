@@ -20,8 +20,8 @@ function identifier(value){
 }
 function register(db){
  const version=inspectSqlite(db)
- check([7,8].includes(version),'Công cụ yêu cầu bản SQLite schema 7 hoặc 8 đã kiểm tra.')
- const names=version===8?[...expected,...pipelineTables]:expected
+ check([7,8,9].includes(version),'Công cụ yêu cầu bản SQLite schema 7 đến 9 đã kiểm tra.')
+ const names=version>=8?[...expected,...pipelineTables]:expected
  const tables=db.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().map(x=>x.name)
  check(tables.length===names.length&&names.every(name=>tables.includes(name)),'Danh mục bảng SQLite không khớp schema.')
  const done=new Set()

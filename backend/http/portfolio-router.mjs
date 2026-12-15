@@ -23,7 +23,7 @@ const readRoutes=new Set(['list','get','history','script','snapshots','access','
 const readOps={
  studio:['get'],library:['get'],board:['get','list'],timeline:['get','list','renders'],
  production:['overview','state','log','plan','assembly','mapping'],quality:['overview','state','detail','manifest'],
- audio:['capabilities','inspect','manifest','verify-manifest','suggest'],pipeline:['list','get','templates','parse','estimate','impact']
+ audio:['capabilities','inspect','manifest','verify-manifest','suggest'],pipeline:['list','get','templates','parse','estimate','impact','eta','preflight','rough-cuts']
 }
 const workspaces={
  official:{base:'/',session:'/portfolio/session',cookie:'khPortfolio',pattern:/(?:^|; *)khPortfolio=([a-f0-9]{64})(?:;|$)/},
@@ -38,6 +38,15 @@ const writeBodyLimit=2*1024*1024
 const uploadLimit=12*1024*1024
 let stopping=false
 let uploading=false
+function hasGuestCapacity(){
+ if(stopping||guests.size>=config.maxGuests)return false
+ if(process.platform!=='linux')return true
+ try{
+  const limit=Number(fs.readFileSync('/sys/fs/cgroup/memory.max','utf8').trim())
+  const used=Number(fs.readFileSync('/sys/fs/cgroup/memory.current','utf8').trim())
+  return !Number.isFinite(limit)||limit===0||used<limit*.84
+ }catch{return true}
+}
 
 function discard(guest){
  guest.failed=true
@@ -63,7 +72,7 @@ janitor.unref()
 
 function startGuest(token,mode){
  sweep()
- check(!stopping&&guests.size<config.maxGuests,busyMessage,503)
+ check(hasGuestCapacity(),busyMessage,503)
  const dir=path.join(guestHome,token)
  fs.mkdirSync(dir)
  const guest={token,dir,mode,touched:Date.now(),window:Date.now(),requests:0,writes:0,streams:0,key:randomBytes(32).toString('hex'),client:randomUUID()}
@@ -202,7 +211,7 @@ export async function handleRequest(req,res){
   check(req.headers.host===config.address,'Host không hợp lệ.',400)
   if(read&&pathname==='/portfolio'){
    sweep()
-   return showEntry(req,res,guests.size>=config.maxGuests?busyMessage:'')
+   return showEntry(req,res,hasGuestCapacity()?'':busyMessage)
   }
   if(isPreviewAsset(pathname))return await preview(req,res)
   if(read&&pathname==='/demo-workspace'){res.writeHead(308,{Location:workspaces.demo.base});return res.end()}
@@ -224,7 +233,7 @@ export async function handleRequest(req,res){
    if(read&&name==='health')return send({ok:true,appMode:'portfolio',liveText:'disabled'})
    if(read&&pages.has(name)){
     sweep()
-    return showEntry(req,res,guests.size>=config.maxGuests?busyMessage:'')
+    return showEntry(req,res,hasGuestCapacity()?'':busyMessage)
    }
    return send({error:'Phiên Portfolio đã hết hạn. Mở lại trang Khung Hình để tiếp tục.'},401)
   }

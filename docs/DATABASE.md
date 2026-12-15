@@ -266,3 +266,5 @@ erDiagram
 ```
 
 Migration 008 SQLite bổ sung bốn bảng và giữ dữ liệu cũ. Migration PostgreSQL 004 có cùng schema nghiệp vụ. Công cụ nhập giữ khả năng đọc SQLite schema 7, cũng hỗ trợ bốn bảng mới với schema 8. Index hỗ trợ truy vấn run theo project, bộ lập lịch và lịch sử. Khóa duy nhất bảo vệ token và một dòng cho mỗi công đoạn trong lần sản xuất.
+
+Phase 11.11 áp dụng SQLite 009 và PostgreSQL 005, giữ nguyên dữ liệu, thêm index cho lịch sử, trạng thái run và lease. Công cụ chuyển đổi đọc SQLite schema 7, 8 và 9. SQLite sao lưu trước khi nâng cấp kho cũ. [Số đo và EXPLAIN](PERFORMANCE_OPTIMIZATION.md)

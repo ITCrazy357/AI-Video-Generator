@@ -64,3 +64,17 @@ Media thực tế, mỗi cấu hình một lượt trong lần đo này.
 Số đo bao gồm job con FFmpeg và thời gian chờ polling. Chưa đo median hoặc p95 cho render thực tế hay phục hồi toàn kho. Chưa lấy số 500 shot để suy ra năng lực render.
 
 Portfolio Docker với giới hạn 512 MiB và 0,1 CPU xuất video 12 giây, 288 frame trong 75,23 giây ở lượt đo có số liệu cgroup. Peak của container là 99.848.192 byte, dùng 7.565.488 micro giây CPU từ lúc khởi động và kho phiên tạm chiếm 9.906.696 byte. Kết quả đo một phiên Docker cục bộ.
+
+## Phase 11.11
+
+| Nhóm | Bằng chứng |
+| --- | --- |
+| Đầu vào và ETA | Kiểm preflight, dùng lại take của storyboard, rough cut, âm thanh, SRT, mix clip nhập và Mock. Kiểm dự phòng khi chưa có dữ liệu lịch sử, ETA theo mẫu, tốc độ và phân trang. |
+| Recovery | Dừng thường bằng handler SIGTERM, force stop, khôi phục batch, lease hết hạn, worker song song, SQLite bận, tệp thiếu hoặc sai checksum, FFmpeg thoát lỗi và khôi phục toàn kho. |
+| Trình duyệt | Chrome hai tab, reload và kết nối lại sau restart. Bản nháp đang nhập được giữ. Bảng tài nguyên chỉ mở ở Local. |
+| Database | SQLite 009 và PostgreSQL 005. Migration 29 bảng. PostgreSQL 17 xuất đủ 900 frame và dùng index mới với truy vấn lease hết hạn. |
+| Docker | Với 512 MiB và 0,1 CPU, Demo xuất đủ 288 frame trong 95,69 giây ở ca một phiên. Ca xác minh lại hai phiên Official và Demo đạt 82,03 giây, RAM đỉnh cgroup 460.787.712 byte, đồng thời đạt SSE, Range và cô lập dữ liệu. |
+| Soak | 301 lần sản xuất trong 30 phút 11 giây có 34 lần restart. Ca song song chạy lại đạt 120 lần trong 5 phút 3 giây. Cả hai ca không có lần sản xuất lỗi. [Kết quả kiểm tải](SOAK_TEST_REPORT.md) |
+| Render hiện tại | `/ready`, `/health` và `/preview` truy cập được. Video mẫu trả 206 cho Range 128–255. Health báo Live đã tắt. Đây là các kiểm tra chỉ đọc trên phiên bản đã có sẵn. |
+
+Chạy `node tests/phase1111.mjs`, `node tests/phase1111-browser.mjs` và `node tests/phase1111-recovery.mjs` để lặp lại. [Benchmark SQL và media](PERFORMANCE_OPTIMIZATION.md) · [Giới hạn hỗ trợ](TECHNICAL_DEBT.md)

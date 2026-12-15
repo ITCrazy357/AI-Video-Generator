@@ -1,6 +1,7 @@
 import {DatabaseSync} from 'node:sqlite'
 import fs from 'node:fs'
 import {createHash,randomUUID} from 'node:crypto'
+import {setTimeout as delay} from 'node:timers/promises'
 import {local,mkdir} from '../storage.mjs'
 
 import {backupSqlite} from './sqlite-file.mjs'
@@ -29,27 +30,52 @@ export async function sqliteStore(version){
    }
    db.exec('COMMIT')
   }catch(error){db.exec('ROLLBACK');throw error}
+  // Keep contention from monopolizing the JS thread. Only BEGIN is retried,
+  // before callbacks can modify media or other state outside SQLite.
+  db.exec('PRAGMA busy_timeout=500')
+  const busy=error=>error.code==='ERR_SQLITE_ERROR'&&[5,6].includes(error.errcode&255)
+  async function begin(){
+   const until=Date.now()+5000
+   for(;;){
+    try{db.exec('BEGIN IMMEDIATE');return}
+    catch(error){
+     if(!busy(error)||Date.now()>=until)throw error
+     await delay(60)
+    }
+   }
+  }
+  const statements=new Map()
+  function statement(sql){
+   let stmt=statements.get(sql)
+   if(stmt){statements.delete(sql);statements.set(sql,stmt);return stmt}
+   stmt=db.prepare(sql)
+   if(statements.size>=128)statements.delete(statements.keys().next().value)
+   statements.set(sql,stmt)
+   return stmt
+  }
   const connection={
-   one:(sql,args)=>db.prepare(sql).get(...args),
-   all:(sql,args)=>db.prepare(sql).all(...args),
-   run:(sql,args)=>db.prepare(sql).run(...args)
+   one:(sql,args)=>statement(sql).get(...args),
+   all:(sql,args)=>statement(sql).all(...args),
+   run:(sql,args)=>statement(sql).run(...args)
   }
   // SQLite uses one connection. Queue outsiders while an asynchronous transaction holds it.
-  let tail=Promise.resolve()
+  let tail=Promise.resolve(),queued=0
   function exclusive(fn){
-   const task=tail.then(fn)
+   queued++
+   const task=tail.then(fn).finally(()=>queued--)
    tail=task.catch(()=>{})
    return task
   }
   return {
+   stats:()=>({connections:1,queued,prepared:statements.size}),
    execute:(kind,sql,args)=>exclusive(()=>connection[kind](sql,args)),
    transaction:fn=>exclusive(async()=>{
-    db.exec('BEGIN IMMEDIATE')
+    await begin()
     try{const result=await fn(connection);db.exec('COMMIT');return result}
     catch(error){db.exec('ROLLBACK');throw error}
    }),
    backup:destination=>exclusive(()=>backupSqlite(db,destination)),
-   close:()=>exclusive(()=>db.close())
+   close:()=>exclusive(()=>{statements.clear();db.close()})
   }
  }catch(error){db.close();throw error}
 }

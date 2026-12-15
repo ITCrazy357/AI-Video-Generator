@@ -2,7 +2,7 @@ import pg from 'pg'
 import {readFile} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
 
-const files=['001_schema_7.sql','002_project_ownership.sql','003_sqlite_import_registry.sql','004_pipeline.sql']
+const files=['001_schema_7.sql','002_project_ownership.sql','003_sqlite_import_registry.sql','004_pipeline.sql','005_pipeline_indexes.sql']
 export const schemaLock=9209101
 export const writeLock=9209102
 const number=value=>{
@@ -110,6 +110,7 @@ export async function postgresStore(config){
   else await verify(pool,false)
  }catch(error){await pool.end();throw error}
  return {
+  stats:()=>({connections:pool.totalCount,idle:pool.idleCount,queued:pool.waitingCount,compiled:compiled.size}),
   execute:(kind,sql,args)=>execute(pool,kind,sql,args),
   transaction:fn=>pgTransaction(pool,async client=>{
    await client.query('SELECT pg_advisory_xact_lock($1)',[writeLock])

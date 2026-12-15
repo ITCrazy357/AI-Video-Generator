@@ -60,6 +60,8 @@ Có thể dùng [`.env.example`](.env.example) làm mẫu cho `.env` cục bộ.
 
 Chọn **Xưởng tự động** từ Local để tạo Production Brief và chạy 22 công đoạn, từ ý tưởng đến MP4 cùng gói bàn giao. Chọn **Mock** để thử ngoại tuyến, **Local** để dùng dữ liệu có sẵn. Chế độ bán tự động cho phép chỉnh và duyệt trước khi sản xuất. Màn hình theo dõi hiển thị checkpoint, trạng thái QC, take và liên kết mở trình chỉnh sửa. [Hướng dẫn chạy](docs/AUTOMATED_PRODUCTION.md) · [Bàn giao Phase 11](docs/PHASE11_HANDOFF.md) · [Kiểm thử và benchmark](docs/PHASE11_TESTING.md)
 
+Dùng **Kiểm tra đầu vào** để phối hợp kịch bản, hồ sơ, storyboard, shot, clip, rough cut, Timeline, audio và phụ đề cùng dự án. Phase 11.11 bổ sung ETA theo lịch sử và bảng tài nguyên Local. [ETA](docs/PIPELINE_ETA.md) · [Hiệu năng](docs/PERFORMANCE_OPTIMIZATION.md) · [Tài nguyên](docs/RESOURCE_MANAGEMENT.md)
+
 ### Xuất MP4 nâng cao
 
 Trong Local, mở **Timeline → Xuất MP4 → Cấu hình xuất**. Chọn preset hoặc tùy chỉnh độ phân giải, FPS, codec và chất lượng. Khi hàng đợi hoàn tất, tải MP4 và **Thông số JSON** để xem revision của bản dựng, encoder thực tế và mã SHA-256. Luồng CPU đã qua kiểm thử. Tăng tốc đòi hỏi encoder phù hợp với phần cứng và bản FFmpeg đang dùng. [Hướng dẫn xuất video](docs/TIMELINE_RENDER.md)

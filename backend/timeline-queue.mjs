@@ -1,7 +1,7 @@
-import {all,one,run,tx,now} from './database.mjs'
+import {all,one,run,tx,now,databaseContention} from './database.mjs'
 import {check} from './errors.mjs'
 import {signalProject} from './project-events.mjs'
-import {watchHeartbeat,MAX_MEDIA_WORKERS,leaseExpiry,workersBusy,wakeWorker,watchWorker} from './worker-runtime.mjs'
+import {watchHeartbeat,MAX_MEDIA_WORKERS,leaseExpiry,workersBusy,wakeWorker,watchWorker,drainWorker} from './worker-runtime.mjs'
 import {collectSources,getVersion,sequenceRow,timelineQuality} from './timeline-store.mjs'
 import {available} from './timeline-media.mjs'
 import {audioPlan,secondsAt} from '../shared/audio-model.mjs'
@@ -96,23 +96,33 @@ async function schedule(){
   await run("UPDATE timeline_renders SET state='RUNNING',lease=?,expires=?,attempts=attempts+1,updated=? WHERE id=?",lease,leaseExpiry(),now(),j.id)
   return {...j,lease}
  })
- if(next&&!stopping){
+ if(next&&stopping){await releaseRender(next);return}
+ if(next){
   const controller=new AbortController()
   busy.set(next.id,controller);signalProject(next.project)
-  execute(next,controller).catch(e=>console.error('Timeline worker:',e.message)).finally(()=>{
+  const task=execute(next,controller).catch(e=>console.error('Timeline worker:',e.message)).finally(()=>{
+   tasks.delete(task)
    busy.delete(next.id)
    if(!stopping){signalProject(next.project);wake()}
   })
+  tasks.add(task)
  }
 }
 function wake(){if(!stopping)wakeWorker(schedule,'Timeline queue')}
+const tasks=new Set()
+async function releaseRender(j){
+ await run("UPDATE timeline_renders SET state=CASE state WHEN 'CANCEL_REQUESTED' THEN 'CANCELLED' ELSE 'PENDING' END,"+
+  "lease=NULL,expires=NULL,progress=0,updated=? WHERE id=? AND lease=?",now(),j.id,j.lease)
+}
 export function startTimeline(){
+ stopping=false
  const stop=watchWorker(wake,500)
- return ()=>{
-  // Shutdown is not a user cancellation. Leave the lease for the next process.
+ return async()=>{
   stopping=true
   stop()
   for(const controller of busy.values())controller.abort()
+  await drainWorker(schedule)
+  await Promise.allSettled(tasks)
  }
 }
 async function execute(j,controller){
@@ -135,20 +145,29 @@ async function execute(j,controller){
    request.qcWarnings=Object.values(qc).filter(q=>q.qualityStatus!=='READY_FOR_TIMELINE').length
    check(request.allowDraft||!request.qcWarnings,'QC đã thay đổi. Hãy kiểm tra lại trước khi xuất.')
   }
-  const result=await render(j.project,j.id,doc,assets,request,{signal,onFrame:async n=>{
+  const publish=install=>tx(async()=>{
+   signal.throwIfAborted()
+   const state=await row(j.project,j.id)
+   check(state?.lease===j.lease&&state.state==='RUNNING'&&state.expires>now(),'Lease render đã hết hạn.',409)
+   install()
+  })
+  const result=await render(j.project,j.id,doc,assets,request,{signal,attempt:j.lease,publish,onFrame:async n=>{
    if(stopping||Date.now()-last<350)return
    last=Date.now()
-   try{await run('UPDATE timeline_renders SET progress=?,updated=? WHERE id=? AND lease=?',Math.min(.98,n/total),now(),j.id,j.lease)}catch{controller.abort();return}
+   try{await run('UPDATE timeline_renders SET progress=?,updated=? WHERE id=? AND lease=?',Math.min(.98,n/total),now(),j.id,j.lease)}
+   catch(error){if(!databaseContention(error))controller.abort();return}
    signalProject(j.project)
   }})
   signal.throwIfAborted()
-  const saved=await run("UPDATE timeline_renders SET state='COMPLETED',progress=1,file=?,result=?,lease=NULL,expires=NULL,updated=? WHERE id=? AND lease=? AND state='RUNNING'",
-   result.file,JSON.stringify(result),now(),j.id,j.lease)
+  const stamp=now()
+  const saved=await run("UPDATE timeline_renders SET state='COMPLETED',progress=1,file=?,result=?,lease=NULL,expires=NULL,updated=? WHERE id=? AND lease=? AND state='RUNNING' AND expires>?",
+   result.file,JSON.stringify(result),stamp,j.id,j.lease,stamp)
   check(saved.changes===1,'Tác vụ đã đổi.')
  }catch(e){
-  if(stopping)return
+  if(stopping){await releaseRender(j);return}
   const current=await row(j.project,j.id)
   if(current?.lease===j.lease){
+   if(databaseContention(e)||current.expires<=now())return
    const cancelled=signal.aborted||current.state==='CANCEL_REQUESTED'
    await run('UPDATE timeline_renders SET state=?,error=?,lease=NULL,expires=NULL,updated=? WHERE id=? AND lease=?',
     cancelled?'CANCELLED':'FAILED',cancelled?null:String(e.message).slice(0,500),now(),j.id,j.lease)

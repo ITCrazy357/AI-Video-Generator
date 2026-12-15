@@ -88,7 +88,7 @@ function pictureLines(doc,sources,w,h){
  }
  return {lines,last}
 }
-export async function renderTimeline(project,job,doc,assets,request,{signal,onFrame}){
+export async function renderTimeline(project,job,doc,assets,request,{signal,onFrame,attempt,publish}){
  const frames=lengthOf(doc),duration=secondsAt(doc,frames),fps=fpsLabel(doc)
  check(frames>0,'Timeline chưa có clip.')
  const profile=request.output
@@ -96,7 +96,7 @@ export async function renderTimeline(project,job,doc,assets,request,{signal,onFr
  const same=plan&&plan.width*doc.height===plan.height*doc.width
  const height=same?plan.height:request.preview?Math.min(360,doc.height):doc.height,width=Math.max(2,Math.round((doc.width/doc.height)*height/2)*2)
  const out=plan||{width,height,frames,fps:doc.fps,fpsRatio:ratioOf(doc),seconds:duration}
- const dir=timelineDir(project),prefix=dir+'/work/'+job
+ const dir=timelineDir(project),prefix=dir+'/work/'+(attempt??job)
  mkdir(dir+'/work')
  const filter=prefix+'.txt',sub=prefix+'.ass',analysis=prefix+'-measure.txt',file=dir+'/exports/'+job+'.mp4'
  for(const a of assets.values()){
@@ -147,6 +147,6 @@ export async function renderTimeline(project,job,doc,assets,request,{signal,onFr
     ...(plan?{encoder:encoder.name,fallback:encoder.fallback,sourceFrames:frames,sourceSeconds:duration,
      draft:!!(request.qcWarnings||request.missing),qcWarnings:request.qcWarnings}:{}),
     ...(doc.master?{before:measured,loudness:await measureAudio(tmp,{signal})}:{})}
-  })
+  },{publish})
  }finally{for(const p of [filter,sub,analysis])fs.rmSync(local(p),{force:true})}
 }

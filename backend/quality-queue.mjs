@@ -1,15 +1,22 @@
 import {randomUUID as uid} from 'node:crypto'
-import {one,all,run,tx,now} from './database.mjs'
+import {one,all,run,tx,now,databaseContention} from './database.mjs'
 import {check} from './errors.mjs'
 import {signalProject} from './project-events.mjs'
-import {watchHeartbeat,MAX_MEDIA_WORKERS,leaseExpiry as expiry,workersBusy,timelineBusy,wakeWorker,watchWorker} from './worker-runtime.mjs'
+import {watchHeartbeat,MAX_MEDIA_WORKERS,leaseExpiry as expiry,workersBusy,timelineBusy,wakeWorker,watchWorker,drainWorker} from './worker-runtime.mjs'
 import {analysisInput,analyze,validateSettings} from './quality-analysis.mjs'
 
 export const itemOf=async (project,id)=>await one('SELECT * FROM quality_items WHERE project=? AND id=?',project,id)
 export const runOf=async (project,id)=>await one('SELECT * FROM quality_runs WHERE project=? AND id=?',project,id)
 export const issuesOf=async id=>(await all('SELECT * FROM quality_issues WHERE item=? ORDER BY rowid',id)).map(row=>({...row,issue:JSON.parse(row.issue)}))
 const workers=new Map()
+const tasks=new Set()
+let stopping=false
+async function release(row){
+ await run("UPDATE quality_items SET state=CASE state WHEN 'CANCEL_REQUESTED' THEN 'CANCELLED' ELSE 'PENDING' END,"+
+  "lease=NULL,expires=NULL,progress=NULL,updated=? WHERE id=? AND lease=?",now(),row.id,row.lease)
+}
 async function scanQueue(){
+ if(stopping)return
  const up=[]
  const claimed=await tx(async ()=>{
   const stale=await all("SELECT id,project,state FROM quality_items WHERE state IN ('RUNNING','CANCEL_REQUESTED') AND expires<=?",now())
@@ -34,26 +41,37 @@ async function scanQueue(){
  })
  for(const id of new Set(up))signalProject(id)
  if(claimed&&!workers.has(claimed.id)){
+  if(stopping){await release(claimed);return}
   const controller=new AbortController()
   workers.set(claimed.id,controller)
   signalProject(claimed.project)
-  perform(claimed,controller).catch(error=>console.error('Quality scheduler:',error.message)).finally(()=>{
+  const task=perform(claimed,controller).catch(error=>console.error('Quality scheduler:',error.message)).finally(()=>{
+   tasks.delete(task)
    workers.delete(claimed.id)
    signalProject(claimed.project)
    wake()
   })
+  tasks.add(task)
   wake()
  }
 }
 export function wake(){
- wakeWorker(scanQueue,'Quality queue')
+ if(!stopping)wakeWorker(scanQueue,'Quality queue')
 }
 export function startQuality(){
- return watchWorker(wake,450)
+ stopping=false
+ const stop=watchWorker(wake,450)
+ return async()=>{
+  stopping=true;stop()
+  for(const controller of workers.values())controller.abort()
+  await drainWorker(scanQueue)
+  await Promise.allSettled(tasks)
+ }
 }
 async function perform(row,controller){
  const {signal}=controller,target=JSON.parse(row.target),preset=row.settings
  const heartbeat=watchHeartbeat(async ()=>{
+  if(stopping)return
   const current=await itemOf(row.project,row.id)
   if(current?.lease!==row.lease||current.state==='CANCEL_REQUESTED')controller.abort()
   else await run('UPDATE quality_items SET expires=? WHERE id=? AND lease=?',expiry(),row.id,row.lease)
@@ -62,7 +80,8 @@ async function perform(row,controller){
  const progress=async value=>{
   if(Date.now()-notified<300)return
   notified=Date.now()
-  try{await run('UPDATE quality_items SET progress=? WHERE id=? AND lease=?',value,row.id,row.lease)}catch{controller.abort();return}
+  try{await run('UPDATE quality_items SET progress=? WHERE id=? AND lease=?',value,row.id,row.lease)}
+  catch(error){if(!databaseContention(error))controller.abort();return}
   signalProject(row.project)
  }
  const start=performance.now(),memoryStart=process.memoryUsage.rss(),cpuStart=process.cpuUsage()
@@ -78,7 +97,7 @@ async function perform(row,controller){
   report.performance={queueMs,nodeRssStart:memoryStart,nodeRssEnd:process.memoryUsage.rss(),nodePeakRssKiB:process.resourceUsage().maxRSS,nodeCpuMs:(cpu.user+cpu.system)/1000}
   await tx(async ()=>{
    const current=await itemOf(row.project,row.id)
-   check(current?.lease===row.lease&&current.state==='RUNNING','Tác vụ đã thay đổi.')
+   check(current?.lease===row.lease&&current.state==='RUNNING'&&current.expires>now(),'Tác vụ đã thay đổi.')
    await run(`UPDATE quality_items SET state='COMPLETED',progress=1,approval='NEEDS_REVIEW',lease=NULL,expires=NULL,
     updated=?,report=?,fingerprint=?,duration_ms=? WHERE id=?`,end,JSON.stringify(report),input.fingerprint,Math.round(performance.now()-start),row.id)
    for(const finding of issues){
@@ -88,8 +107,10 @@ async function perform(row,controller){
    }
   })
  }catch(error){
+  if(stopping){await release(row);return}
   const current=await itemOf(row.project,row.id)
   if(current?.lease!==row.lease)return
+  if(databaseContention(error)||current.expires<=now())return
   const state=signal.aborted||current.state==='CANCEL_REQUESTED'?'CANCELLED':'FAILED'
   await run('UPDATE quality_items SET state=?,lease=NULL,expires=NULL,updated=?,error=? WHERE id=?',state,now(),state==='FAILED'?error.message.slice(0,256):null,row.id)
  }finally{clearInterval(heartbeat)}

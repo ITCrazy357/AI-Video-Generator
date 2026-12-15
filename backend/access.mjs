@@ -4,19 +4,28 @@ import {check,PublicError} from './errors.mjs'
 import {all} from './database.mjs'
 import {config} from './config.mjs'
 import {drop,sessionFor,testConnection} from './text/session.mjs'
+import {AsyncLocalStorage} from 'node:async_hooks'
 
 
 const clients=new Map()
+const pipelineMock=new AsyncLocalStorage()
 const testMock=config.aiMode==='mock'
 const enabled=config.live
 const available=group=>group==='text'
 const mockModels={text:'fixture-v1',image:'canvas',video:'demo-4s'}
+export function withPipelineMock(run,work){
+ check(config.features.portfolioMode!=='official','Mock chỉ có trong Xưởng Local hoặc Demo.',403)
+ const identity='pipeline-'+run
+ return pipelineMock.run(identity,()=>work(identity))
+}
 function scope(client){
  if(!clients.has(client))clients.set(client,{configs:new Map(),shared:new Map(),busy:new Set()})
  return clients.get(client)
 }
 export function inspect(client,group,capability){
  check(Object.hasOwn(groups,group),'Nhóm AI không hợp lệ.')
+ if(group==='text'&&client&&pipelineMock.getStore()===client)
+  return decision(group,'mock','mock',mockModels.text,capability===undefined||groups.text[2].includes(capability)?'MOCK':'MODEL_UNAVAILABLE')
  const user=scope(client),cfg=user.configs.get(group)
  const mode=cfg?.mode||(testMock&&mockModels[group]?'mock':'cloud')
  const provider=cfg?.provider||(mode==='mock'?'mock':'')

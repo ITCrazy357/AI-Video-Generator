@@ -8,15 +8,17 @@ async function start(){
   ?await import('./backend/http/portfolio-router.mjs')
   :config.features.demoWorkspace?await import('./backend/http/demo-router.mjs'):await import('./backend/http/router.mjs')
  const closeDatabase=publicMode?(closeGuests??(()=>{})):(await import('./backend/database.mjs')).closeDatabase
+ const closeStreams=publicMode?null:(await import('./backend/project-events.mjs')).closeProjectEvents
  const stops=[]
  if(!publicMode&&config.workers){
+  const {stopMediaProcesses}=await import('./backend/media-processes.mjs')
   const {recover}=await import('./backend/jobs.mjs')
   const {startScheduler}=await import('./backend/video-queue.mjs')
   const {startQuality}=await import('./backend/quality-queue.mjs')
   const {startTimeline}=await import('./backend/timeline-queue.mjs')
   const {startPipeline}=await import('./backend/pipeline/worker.mjs')
   await recover()
-  stops.push(startScheduler(),startQuality(),startTimeline())
+  stops.push(startScheduler(),startQuality(),startTimeline(),stopMediaProcesses)
   if(config.features.portfolioMode!=='official')stops.push(startPipeline())
  }
  const server=http.createServer({requestTimeout:publicMode?15000:120000,headersTimeout:10000,maxHeaderSize:16384},(req,res)=>{
@@ -31,7 +33,7 @@ async function start(){
    server.listen(config.port,config.host,resolve)
   })
  }catch(error){
-  for(const stop of stops)stop()
+  await Promise.allSettled(stops.map(stop=>stop()))
   await closeDatabase()
   throw error
  }
@@ -39,8 +41,8 @@ async function start(){
  function shutdown(){
   if(stopping)return
   stopping=true
-  for(const stop of stops)stop()
-  const closing=Promise.resolve(closeGuests?.())
+  closeStreams?.()
+  const closing=Promise.allSettled([...stops.map(stop=>stop()),closeGuests?.()])
   const deadline=setTimeout(()=>server.closeAllConnections(),5000)
   deadline.unref()
   server.close(async()=>{

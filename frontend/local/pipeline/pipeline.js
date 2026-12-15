@@ -23,6 +23,12 @@ const handoffParts={video:'MP4 và ảnh đại diện',script:'Kịch bản',st
 const keysPending=new Set()
 let defaults={},data,runId,projectId,stream,refreshTimer,focusStage,actionBusy=false,loading=false,guest,templates=[]
 let createToken
+let eta
+const mediaKeys=['characters','environments','references']
+const artifactLabels={idea:'Ý tưởng',brief:'Production Brief',script:'Kịch bản',characters:'Hồ sơ nhân vật',environments:'Hồ sơ bối cảnh',
+ storyboard:'Storyboard',shots:'Shot List',prompts:'Prompt List',references:'Ảnh tham chiếu',videos:'Video theo shot',rough:'Rough cut',
+ 'rough-export':'Rough cut đã xuất',
+ timeline:'Timeline',audio:'Âm thanh',subtitles:'Phụ đề',render:'Cấu hình xuất',project:'Dự án'}
 
 function el(tag,text,cls){
  const node=document.createElement(tag)
@@ -89,24 +95,44 @@ function buildBrief(){
 }
 async function configuration(){
  const selectedBoard=$('board').value.split(':')
- const file=$('scriptFile').files[0],input={scriptRev:Number($('scriptRev').value)||null,board:selectedBoard[0]||null,
-  boardVersion:Number(selectedBoard[1])||null,sequence:$('sequence').value||null,videos:[...$('videos').selectedOptions].map(x=>x.value)}
+ const file=$('scriptFile').files[0],input=$('intakeJSON').value.trim()?JSON.parse($('intakeJSON').value):{}
+ if(!input||typeof input!=='object'||Array.isArray(input))throw Error('JSON đầu vào cần là một object.')
+ if($('scriptRev').value)input.scriptRev=Number($('scriptRev').value)
+ if(selectedBoard[0]){input.board=selectedBoard[0];input.boardVersion=Number(selectedBoard[1])}
+ if($('sequence').value)input.sequence=$('sequence').value
+ if($('rough').value)input.rough=$('rough').value
+ if($('roughExport').value)input.roughExport=$('roughExport').value
+ for(const key of ['videos',...mediaKeys]){
+  const values=[...$(key).selectedOptions].map(x=>x.value)
+  if(values.length)input[key]=values
+ }
  if(file){
   if(file.size>1024*1024)throw Error('Tệp kịch bản vượt quá 1 MiB.')
   const raw=await file.text()
   if(/\.json$/i.test(file.name))input.importedScript=JSON.parse(raw)
   else input.sourceText=raw
  }
+ const captions=$('subtitleFile').files[0]
+ if(captions){
+  if(captions.size>600000)throw Error('Tệp phụ đề vượt giới hạn.')
+  input.subtitles={format:/\.vtt$/i.test(captions.name)?'vtt':'srt',text:await captions.text()}
+ }
  return {id:$('project').value||undefined,mode:$('mode').value,provider:$('provider').value,startAt:$('startAt').value,input,brief:buildBrief(),
   approvals:[...$('approvals').querySelectorAll('input:checked')].map(x=>x.value)}
 }
 async function sources(){
  const id=$('project').value
- const result=id?await api('list',{id},'timeline'):{timelines:[],boards:[],sources:[]}
+ const [result,assets,rough]=id?await Promise.all([api('list',{id},'timeline'),api('get',{id},'library'),api('rough-cuts',{id})]):
+  [{timelines:[],boards:[],sources:[]},{items:[],images:[]},{cuts:[]}]
  if($('project').value!==id)return
  select('board',[['','Lập storyboard mới'],...result.boards.map(x=>[x.board+':'+x.version,x.title+' · v'+x.version])])
  select('sequence',[['','Lập bản dựng mới'],...result.timelines.map(x=>[x.id,x.title+' · v'+x.revision])])
  select('videos',result.sources.filter(x=>x.kind==='video'&&!x.shot).map(x=>[x.id,x.label]))
+ select('rough',[['','Dùng bản dựng từ shot'],...result.sources.filter(x=>x.kind==='video').map(x=>[x.id,x.label])])
+ select('roughExport',[['','Chọn khi có bản dựng thô'],...rough.cuts.map(x=>[x.id,new Date(x.updated).toLocaleString('vi')+' · '+x.id.slice(0,8)])])
+ select('characters',assets.items.filter(x=>x.type==='character'&&!x.archived).map(x=>[x.id,x.name]))
+ select('environments',assets.items.filter(x=>x.type==='environment'&&!x.archived).map(x=>[x.id,x.name]))
+ select('references',assets.images.filter(x=>x.ok).map(x=>[x.image,x.name??x.image.slice(0,8)]))
  select('music',[['','Giữ âm thanh nguồn'],...result.sources.filter(x=>x.kind==='audio').map(x=>[x.id,x.label])])
 }
 async function loadProjects(id){
@@ -123,9 +149,9 @@ function schedule(){
  refreshTimer=setTimeout(()=>refresh().catch(e=>report(e.message)),180)
 }
 async function pickRun(id){
- runId=id;focusStage=null;data=null
+ runId=id;focusStage=null;data=null;eta=null
  stream?.close();stream=null
- if(id)await refresh()
+ if(id){await refresh();await refreshEta()}
  else{projectId=null;render()}
 }
 async function refresh(){
@@ -202,6 +228,7 @@ function render(){
   (shots.length||jobs.length)?(shots.length||jobs.filter(j=>j.state==='COMPLETED').length)+' shot hoàn tất':null,
   jobs.some(j=>j.state==='FAILED')?jobs.filter(j=>j.state==='FAILED').length+' shot lỗi':null,
   stageEta!=null?'Công đoạn hiện tại còn khoảng '+stageEta+' s':null,'Chi phí API 0'].filter(Boolean).join(' · '):''
+ renderEta()
  $('progress').value=progress
  const inspectorOpen=new Set([...$('inspector').querySelectorAll('details[open]')].map(x=>x.querySelector('summary').textContent))
  const priorInspector=$('inspectorTitle').textContent
@@ -232,6 +259,17 @@ function render(){
   $('mode').value=spec.mode
   $('provider').value=spec.provider
   $('startAt').value=spec.startAt
+  $('profile').value=''
+  $('intakeJSON').value=JSON.stringify(spec.input,null,2)
+  $('scriptFile').value=''
+  $('subtitleFile').value=''
+  $('scriptRev').value=spec.input.scriptRev??''
+  $('board').value=spec.input.board?spec.input.board+':'+spec.input.boardVersion:''
+  $('sequence').value=spec.input.sequence??''
+  $('rough').value=spec.input.rough??''
+  $('roughExport').value=spec.input.roughExport??''
+  for(const key of ['videos',...mediaKeys])for(const option of $(key).options)
+   option.selected=Boolean(spec.input[key]?.includes(option.value))
   for(const item of $('approvals').querySelectorAll('input'))item.checked=spec.approvals.includes(item.value)
   $('setup').scrollIntoView({block:'start'})
  }))
@@ -243,7 +281,10 @@ function render(){
    focusStage=s.stage;render();document.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true})
   })
   b.classList.add('stage');b.dataset.state=s.state;b.setAttribute('aria-pressed',s===selected)
-  b.append(el('small',states[s.state]+(s.durationMs!=null?' · '+(s.durationMs/1000).toFixed(1)+' s':'')))
+  const duration=el('small')
+  duration.dataset.eta=s.stage;duration.dataset.base=states[s.state]+(s.durationMs!=null?' · '+(s.durationMs/1000).toFixed(1)+' s':'')
+  duration.textContent=duration.dataset.base
+  b.append(duration)
   $('stages').append(b)
  }
  const inspector=$('inspector')
@@ -319,6 +360,40 @@ function render(){
   $('delivery').append(link('Tải gói ZIP',delivery.file,'Khung-Hinh.zip'),el('small',delivery.entries.length+' tệp'))
   if(!guest)$('delivery').append(button('Chọn nội dung ZIP',()=>choosePackage(run.id)))
  }
+ renderEta()
+}
+const seconds=ms=>Math.max(0,Math.round(ms/1000))+' s'
+function renderEta(){
+ $('etaMetrics').textContent=!data?'':!eta&&data.run.state==='RUNNING'?'Đang ước tính':[
+  data.run.state==='RUNNING'?(eta?.remainingMs==null?'Đang ước tính':'Còn khoảng '+seconds(eta.remainingMs)+
+   ' · Dự kiến xong '+new Date(eta.completeAt).toLocaleTimeString('vi')):null,
+  eta?.elapsedMs?'Đã xử lý '+seconds(eta.elapsedMs):null,
+  eta?.shotsPerMinute?eta.shotsPerMinute.toFixed(1)+' shot/phút':null,
+  eta?.renderFps?eta.renderFps.toFixed(1)+' FPS · '+eta.renderSpeed.toFixed(2)+'× thời lượng thực':null,
+  eta?.evaluation?'Sai số ETA '+(eta.evaluation.errorMs/1000).toFixed(1)+' s':null
+ ].filter(Boolean).join(' · ')
+ for(const row of document.querySelectorAll('[data-eta]')){
+  const duration=eta?.estimates[row.dataset.eta]?.expectedMs
+  row.textContent=row.dataset.base+(duration!=null?' · Dự kiến '+seconds(duration):'')
+ }
+}
+async function refreshEta(){
+ const id=runId
+ if(!id)return
+ const next=await api('eta',{run:id})
+ if(runId===id){eta=next;renderEta()}
+}
+async function refreshResources(){
+ if(guest||!$('resources').open)return
+ const value=await api('resources')
+ const {process,disk,ffmpeg,queues,database}=value,mb=bytes=>(bytes/1048576).toFixed(1)+' MiB'
+ const pending=queues.filter(x=>['PENDING','READY','WAITING_DEPENDENCY'].includes(x.state)).reduce((sum,x)=>sum+x.n,0)
+ const failed=queues.filter(x=>['FAILED','UNKNOWN','BLOCKED'].includes(x.state)).reduce((sum,x)=>sum+x.n,0)
+ $('resourceStats').textContent=[Math.round(process.cpuCores*100)+'% của một lõi (Node)',mb(process.rssBytes)+' RAM (Node)',
+  mb(disk.freeBytes)+' trống',mb(disk.bytes)+(disk.sampled?' kho đã lấy mẫu':' kho dự án'),
+  disk.temporaryFiles+' tệp tạm',ffmpeg.active+' FFmpeg',value.activeWorkers+' worker',pending+' đang chờ',failed+' lỗi hoặc bị chặn',
+  value.sseConnections+' SSE',database.connections+' kết nối DB',disk.stale?disk.stale+' tệp tạm cần xem':null,
+  value.warnings.includes('LOW_DISK')?'Sắp hết dung lượng':null,ffmpeg.stalled?'FFmpeg chậm gửi tiến độ':null].filter(Boolean).join(' · ')
 }
 function choosePackage(run){
  const dialog=$('packageDialog')
@@ -364,6 +439,7 @@ async function boot(){
   $('voice').querySelector('[value=local]').remove()
   $('duration').max=30
  }
+ select('startAt',stageKeys.map(key=>[key,display(key)]),'BRIEF_VALIDATION')
  for(const key of reviewStages){
   const label=el('label',null,'inline'),x=el('input')
   x.type='checkbox';x.value=key;label.append(x,display(key));$('approvals').append(label)
@@ -405,6 +481,13 @@ $('estimate').onclick=safe(async()=>{
   value.duration+' giây',value.diskBytes==null?null:'MP4 khoảng '+Math.ceil(value.diskBytes/1048576)+' MiB',
   value.estimatedCost===0?'0 chi phí API':'Chưa có ước tính chi phí'].filter(Boolean).join(' · ')
 })
+$('preflight').onclick=safe(async()=>{
+ const value=await api('preflight',await configuration())
+ const plan=$('intakePlan')
+ plan.replaceChildren(...value.artifacts.map(x=>el('li',(artifactLabels[x.key]??x.key)+' · '+(x.state==='AVAILABLE'?'Có sẵn':'Cần xử lý'))),
+  ...value.missing.map(x=>el('li',x.reason)),...value.stages.filter(x=>x.action!=='RUN').map(x=>el('li',display(x.key)+' · '+(x.action==='REUSE'?'Dùng dữ liệu có sẵn':'Cần xác nhận'))))
+})
+$('resources').addEventListener('toggle',safe(refreshResources))
 $('brief').addEventListener('input',()=>{createToken=null})
 $('brief').onsubmit=safe(async event=>{
  event.preventDefault()
@@ -419,5 +502,6 @@ $('brief').onsubmit=safe(async event=>{
  }finally{submit.disabled=false}
 })
 setInterval(()=>{if(runId&&document.visibilityState==='visible')refresh().catch(e=>report(e.message))},5000)
+setInterval(()=>{if(document.visibilityState==='visible'){refreshEta().catch(()=>{});refreshResources().catch(()=>{})}},9000)
 window.addEventListener('pagehide',()=>stream?.close())
 boot().catch(e=>report(e.message))
