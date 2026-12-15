@@ -1,10 +1,10 @@
 # Khung Hình
 
-**[Mở bản Demo trên Render](https://khung-hinh-portfolio.onrender.com/)** · [Dự án mẫu](https://khung-hinh-portfolio.onrender.com/#samples) · [Kiến trúc](https://khung-hinh-portfolio.onrender.com/#architecture)
+**[Mở Portfolio trên Render](https://khung-hinh-portfolio.onrender.com/)** · [Kiến trúc](docs/ARCHITECTURE.md)
 
 Không cần đăng nhập hoặc API key. Nếu dịch vụ miễn phí đang ngủ, lần mở đầu tiên có thể mất khoảng một phút.
 
-Để thử nhanh, mở **Chuyến tàu cuối** → **Timeline & phụ đề**, phát qua giây thứ 4 rồi chọn một đoạn phụ đề. Sửa nội dung, nhấn **Lưu clip** và **Tải SRT** để kiểm tra kết quả. Bản nháp nằm trong trình duyệt của bạn. Video và âm thanh là mẫu có sẵn, các bước AI dùng Mock.
+Để thử nhanh, mở **Xưởng biên kịch → Ý tưởng → Tạo ý tưởng** hoặc chọn **Tài sản → Dự án mẫu**. Mỗi trình duyệt có workspace tạm riêng và biên kịch dùng Mock.
 
 
 Khung Hình là xưởng sản xuất video trên máy cá nhân và bản trình diễn kỹ thuật cho portfolio Backend Developer. Dự án giải quyết việc phối hợp kịch bản, tài sản, storyboard, QC, clip, âm thanh và phụ đề qua một chuỗi có phiên bản, có thể tiếp tục khi xử lý media bị gián đoạn.
@@ -17,6 +17,8 @@ Khung Hình là xưởng sản xuất video trên máy cá nhân và bản trìn
 | Dữ liệu | SQLite mặc định hoặc PostgreSQL và media cục bộ | Ba mẫu công khai và bản nháp riêng theo trình duyệt |
 | AI và media | API Access Control, FFmpeg, Windows Speech có sẵn, Live tắt mặc định | Mock ý tưởng/kịch bản, hàng đợi mô phỏng, video mẫu đã dựng |
 | Bắt đầu | Chạy `Mo-ung-dung.cmd` và mở `http://127.0.0.1:4286` | Chạy cấu hình Demo tại cổng 4287 hoặc image Docker |
+
+Render dùng `APP_MODE=portfolio` để mở chính giao diện và các quy trình Local trên một workspace mẫu riêng theo trình duyệt. Workspace tạm hỗ trợ FFmpeg với giới hạn tài nguyên. Kết nối AI thật và quản lý khóa bị vô hiệu hóa. [Hướng dẫn Portfolio](docs/RENDER_DEPLOYMENT.md)
 
 Cần Node.js 22.16 trở lên. SQLite cục bộ chạy trực tiếp với `node app.mjs`. Cài `npm ci` khi chạy PostgreSQL hoặc công cụ migration. FFmpeg trên PATH hoặc đặt `FFMPEG_PATH`. Hướng dẫn chi tiết ở [Local Mode](docs/LOCAL_MODE.md) và [Demo Mode](docs/DEMO_MODE.md).
 
@@ -64,7 +66,7 @@ Khởi động từ `app.mjs` hoặc `Mo-ung-dung.cmd` ở thư mục gốc. Cá
 
 `npm test` chạy hồi quy Phase 01–09. `node tests/phase091.mjs` chạy tích hợp SQLite và có tùy chọn PostgreSQL Docker. `npm run test:demo` kiểm tra cô lập mode, API, Range, Mock và trình duyệt nếu đã thiết lập Playwright qua `PW`. `tests/benchmark092.mjs` đo các nhóm từ 1 đến 10 phiên Chrome cục bộ. Xem số liệu đo và môi trường trong [PROGRESS](PROGRESS.md).
 
-Chạy riêng `node tests/phase094.mjs` để kiểm tra [bản Demo đang hoạt động](docs/RENDER_DEPLOYMENT.md). Lệnh này cần Internet và gửi một yêu cầu Mock sau khi kiểm tra chế độ Demo.
+Chạy `node tests/portfolio.mjs` để kiểm tra workspace Portfolio. Nếu phát hành Demo rút gọn, `node tests/phase094.mjs` xác minh bản Demo đang hoạt động và gửi một yêu cầu Mock sau khi xác nhận đúng chế độ. [Kiểm tra sau phát hành](docs/RENDER_DEPLOYMENT.md)
 
 ## Phạm vi hiện tại
 

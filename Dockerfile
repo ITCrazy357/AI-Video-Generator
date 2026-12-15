@@ -30,3 +30,8 @@ ENV APP_MODE=demo NODE_ENV=production HOST=0.0.0.0 PORT=10000 NODE_OPTIONS=--max
 USER node
 EXPOSE 10000
 CMD ["node", "app.mjs"]
+
+FROM local AS full-portfolio
+ENV APP_MODE=portfolio NODE_ENV=production HOST=0.0.0.0 PORT=10000 NODE_OPTIONS=--max-old-space-size=96
+EXPOSE 10000
+CMD ["node", "app.mjs"]

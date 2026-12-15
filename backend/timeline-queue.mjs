@@ -4,12 +4,13 @@ import {signalProject} from './project-events.mjs'
 import {watchHeartbeat,MAX_MEDIA_WORKERS,leaseExpiry,workersBusy,wakeWorker,watchWorker} from './worker-runtime.mjs'
 import {collectSources,getVersion,sequenceRow,timelineQuality} from './timeline-store.mjs'
 import {available} from './timeline-media.mjs'
-import {audioPlan} from '../shared/audio-model.mjs'
+import {audioPlan,secondsAt} from '../shared/audio-model.mjs'
 import {audioTasks} from './audio-media.mjs'
 import {renderAudio} from './audio-engine.mjs'
 import {renderTimeline} from './timeline-render.mjs'
 import {lengthOf} from '../shared/timeline-model.mjs'
 import {hash} from './video-plan.mjs'
+import {config} from './config.mjs'
 
 const busy=new Map()
 const row=async (project,id)=>await one('SELECT * FROM timeline_renders WHERE project=? AND id=?',project,id)
@@ -32,6 +33,9 @@ export async function enqueueRender(b){
  check(saved,'Không tìm thấy phiên bản timeline.',404)
  const doc=saved.doc
  check(lengthOf(doc)>0,'Timeline chưa có clip.')
+ if(config.features.portfolioGuest)check(lengthOf(doc)<=1440&&secondsAt(doc,lengthOf(doc))<=60&&
+  Math.max(doc.width,doc.height)<=1280&&Math.min(doc.width,doc.height)<=720,
+  'Portfolio hỗ trợ xuất tối đa 60 giây, 1.440 khung hình và độ phân giải đến 720p.')
  const visible=activeSources(doc)
  const assets=await collectSources(b.id,visible)
  const audioIds=new Set(spec.audio?audioPlan(doc,assets).clips.map(c=>c.source):assets.keys())

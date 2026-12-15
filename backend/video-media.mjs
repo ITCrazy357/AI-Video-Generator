@@ -41,10 +41,11 @@ export async function upload(req,file,max){
 export function ffmpeg(args,{signal,onFrame,timeout=600000}={}){
  check(hasFF,'Cần FFmpeg.')
  return new Promise((resolve,reject)=>{
-  const proc=spawn(ff,['-hide_banner','-nostdin','-nostats','-y','-filter_threads','1','-filter_complex_threads','1','-progress','pipe:1',...args],{cwd:home,windowsHide:true,stdio:['ignore','pipe','pipe']})
+  const limits=config.features.portfolioGuest?['-max_alloc','67108864']:[]
+  const proc=spawn(ff,['-hide_banner','-nostdin','-nostats','-y',...limits,'-filter_threads','1','-filter_complex_threads','1','-progress','pipe:1',...args],{cwd:home,windowsHide:true,stdio:['ignore','pipe','pipe']})
   let log='',frames=0,tail='',exitReason
   function abort(){exitReason='Đã hủy xử lý.';proc.kill()}
-  const timer=setTimeout(()=>{exitReason='FFmpeg quá thời gian.';proc.kill()},timeout)
+  const timer=setTimeout(()=>{exitReason='FFmpeg quá thời gian.';proc.kill()},config.features.portfolioGuest?Math.min(timeout,90000):timeout)
   if(signal?.aborted)abort()
   signal?.addEventListener('abort',abort,{once:true})
   proc.stdout.on('data',data=>{
@@ -66,7 +67,8 @@ export function ffmpeg(args,{signal,onFrame,timeout=600000}={}){
   })
  })
 }
-const demux=['-protocol_whitelist','file','-format_whitelist','mov,matroska,webm,avi','-max_pixels','16777216','-threads','2']
+const demux=['-protocol_whitelist','file','-format_whitelist','mov,matroska,webm,avi','-max_pixels',
+ config.features.portfolioGuest?'2073600':'16777216','-threads','2']
 export async function inspectVideo(file,{signal,quality=false}={}){
  const stat=fs.statSync(local(file),{throwIfNoEntry:false})
  check(stat?.size>0,'Tệp video thiếu hoặc rỗng.')
@@ -78,6 +80,7 @@ export async function inspectVideo(file,{signal,quality=false}={}){
  const audio=input.match(/Audio: ([^\r\n]+)/)?.[1]||null
  check(video&&frames>0&&duration,'Tệp không có luồng video hoặc thời lượng hợp lệ.')
  const seconds=3600*+duration[1]+60*+duration[2]+ +duration[3]
+ if(config.features.portfolioGuest)check(seconds<=60&&frames<=3600,'Portfolio nhận clip tối đa 60 giây.')
  const timestamps=video&&input.match(/([\d.]+) tbr/)?.[1]
  return {bytes:stat.size,sha:await sha256(file),frames,seconds,width:+video[3],height:+video[4],fps:+video[5],codec:video[1],pixel:video[2],audio,
   timingUncertain:Math.abs(seconds*+video[5]-frames)>2||!!timestamps&&Math.abs(+timestamps-+video[5])>.05,

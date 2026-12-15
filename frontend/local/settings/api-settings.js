@@ -33,6 +33,11 @@ function render(message=''){
  $('nav').scrollLeft=$('nav .active').offsetLeft-$('nav').offsetLeft
  const card=node('article','');card.append(node('h2',tabs[tab]));panel.replaceChildren(card)
  $('#back').textContent='Quay lại'
+ if(state.portfolio){
+  card.append(node('p','Bản Portfolio dùng dữ liệu mô phỏng. Kết nối mô hình và API key được tắt.'))
+  for(const x of state.entries.filter(x=>tab==='overview'||x.group===tab))summary(card,tabs[x.group],x.mode==='mock'?'Mô phỏng':'Tắt',x.state,x.group)
+  return
+ }
  if(tab==='overview'){
   card.append(node('p','Mỗi nhóm dùng cấu hình riêng trong phiên trình duyệt này. Chỉ kiểm tra kết nối khi bạn yêu cầu.'))
   for(const x of state.entries)summary(card,tabs[x.group],(providers[x.provider]||'Cloud')+' · '+(x.model||'Chưa chọn model'),!x.implemented&&x.mode==='cloud'?'Chưa hỗ trợ kết nối':x.reason,x.group)

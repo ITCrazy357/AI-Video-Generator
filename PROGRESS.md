@@ -1,4 +1,9 @@
-# Phase 09.4 · Nghiệm thu Portfolio Demo · 15/12/2026
+# Phase 09.4 · Portfolio dùng giao diện Local
+
+- Đưa các màn hình Local lên cấu hình Portfolio, gồm dự án mẫu, Xưởng biên kịch, storyboard, kiểm tra chất lượng và Timeline. Mỗi phiên có SQLite và media tạm riêng. Tắt API key và kết nối mô hình. Biên kịch dùng Mock. [Cấu hình Render](docs/RENDER_DEPLOYMENT.md)
+- Kiểm thử hai phiên độc lập, từ chối đọc dự án và media của phiên khác, chặn đường dẫn nội bộ, từ chối API key, tạo ý tưởng Mock và nhập video bằng FFmpeg. Kiểm tra Chrome và chạy lại bộ kiểm thử trên Docker Linux với 512 MiB RAM và 0,1 CPU.
+
+# Phase 09.4 · Nghiệm thu bản Demo rút gọn · 15/12/2026
 
 ## Đã xác minh trên Render
 

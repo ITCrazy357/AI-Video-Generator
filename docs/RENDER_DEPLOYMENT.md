@@ -4,16 +4,15 @@
 
 ## Kiểm tra sau mỗi lần phát hành
 
-1. Mở dịch vụ `khung-hinh-portfolio` trong Render Dashboard. Với cấu hình hiện tại, push lên GitHub chưa tự phát hành phiên bản mới. Khi cần cập nhật, chọn **Manual Deploy → Deploy latest commit** và kiểm tra commit trong Events. [Hướng dẫn Render](https://render.com/docs/deploys)
-2. Chạy `node tests/phase094.mjs` từ thư mục gốc. Bài kiểm tra dùng Node.js có sẵn của dự án, không cần khóa và không chạy trong bộ hồi quy offline. Lệnh kiểm tra trạng thái, cấu hình, trang chủ, dữ liệu mẫu và 128 byte trên từng tệp media. Chỉ gọi Mock khi nhận được cấu hình Demo và xác nhận Live đã tắt. Sau khi phát hành, dùng `node tests/phase094.mjs --match` từ checkout tương ứng để đối chiếu thêm HTML và JavaScript của trang Demo với Render.
-3. Kiểm tra bằng cửa sổ riêng tư. Mở **Chuyến tàu cuối**, chọn **Timeline & phụ đề**, phát qua giây thứ 4, sửa một câu rồi tải JSON/SRT. Thử tạo dự án tạm trên màn hình hẹp, tạo kịch bản Mock rồi lập storyboard. Nút Storyboard và phần chỉnh sửa phải hiện trong vùng nhìn thấy.
-4. Nếu cần quay lại bản cũ, xác định bản triển khai thành công trong Render và kiểm tra lại bằng cùng bộ thử. Không dùng API Local, khóa cá nhân hoặc dữ liệu thật để thử website.
+1. Mở dịch vụ `khung-hinh-portfolio` trong Render Dashboard, đối chiếu commit trong Events. Khi Blueprint chưa áp dụng thay đổi, đồng bộ Blueprint trước. Dùng **Manual Deploy → Deploy latest commit** nếu dịch vụ vẫn chạy commit cũ sau khi cấu hình đã đồng bộ. [Hướng dẫn Render](https://render.com/docs/deploys)
+2. Kiểm tra `/ready` trả `appMode: portfolio`. Mở trang gốc ở hai cửa sổ riêng tư độc lập. Thêm một dự án mẫu ở một phiên rồi xác nhận dự án không xuất hiện ở phiên kia. Mở **Xưởng biên kịch → Ý tưởng → Tạo ý tưởng** và kiểm tra kết quả Mock. Bộ offline tương ứng là `node tests/portfolio.mjs`.
+3. Khi chạy bản Demo rút gọn, dùng `node tests/phase094.mjs` để kiểm tra live. Thêm `--match` để đối chiếu HTML và JavaScript với checkout tương ứng.
 
 Thời gian từng request trong bảng kết quả gồm cả mạng. Để đo lần mở sau khi nghỉ, ngừng truy cập ít nhất 15 phút, tắt các tab đang chạy rồi đo lần đầu và lần tiếp theo. Chỉ kết luận dịch vụ đã ngủ nếu có bằng chứng từ Render. Không dùng kiểm tra định kỳ để giữ dịch vụ thức.
 
 ## Cấu hình Blueprint
 
-`render.yaml` định nghĩa một Docker Web Service gói Free từ nhánh `main`, với auto-deploy tắt. Dockerfile có stage Demo cuối cùng và chỉ đóng gói các tài nguyên cần cho portfolio. [Blueprint YAML](https://render.com/docs/blueprint-spec)
+`render.yaml` định nghĩa một Docker Web Service gói Free từ nhánh `main`, với auto-deploy tắt. Stage `full-portfolio` mặc định dùng lại các trang Local và FFmpeg. Stage `demo` vẫn có thể chọn riêng để chạy bản Demo rút gọn. [Blueprint YAML](https://render.com/docs/blueprint-spec)
 
 | Thiết lập | Giá trị |
 | --- | --- |
@@ -24,20 +23,22 @@ Thời gian từng request trong bảng kết quả gồm cả mạng. Để đo
 | Health Check Path | `/ready` |
 | Auto-Deploy | Off |
 
-Blueprint và Dockerfile đặt `APP_MODE=demo`, `NODE_ENV=production` và `HOST=0.0.0.0`. Render cấp `PORT` và `RENDER_EXTERNAL_URL`; dịch vụ dùng URL đó làm origin mặc định trên Render. Có thể đặt `PUBLIC_ORIGIN` thành URL HTTPS của domain riêng nếu cần override. `PORTFOLIO_REPOSITORY_URL` điều khiển liên kết GitHub và đã có trong Blueprint. Demo chạy với dữ liệu mẫu và lưu bản nháp trong browser, nên phần env của service chỉ cần các biến liệt kê tại đây. [Biến môi trường Render](https://render.com/docs/environment-variables) · [Cổng Web Service](https://render.com/docs/web-services)
+Blueprint và Dockerfile đặt `APP_MODE=portfolio`, `NODE_ENV=production` và `HOST=0.0.0.0`. Render cấp `PORT` và `RENDER_EXTERNAL_URL`; dịch vụ dùng URL đó làm origin mặc định. Có thể đặt `PUBLIC_ORIGIN` thành URL HTTPS của domain riêng. Giữ `DATABASE_URL` và toàn bộ khóa AI trống. [Biến môi trường Render](https://render.com/docs/environment-variables) · [Cổng Web Service](https://render.com/docs/web-services)
+
+Mỗi phiên trình duyệt nhận một SQLite và kho tệp riêng trong thư mục tạm qua cookie HttpOnly. Phiên ngừng hoạt động 15 phút sẽ hết hạn. Dữ liệu tạm mất khi dịch vụ khởi động lại, nên có thể lưu bản nháp bằng cách tải JSON. Mặc định có ba phiên đồng thời, một worker media mỗi phiên, giới hạn tải lên 12 MiB mỗi tệp. Yêu cầu ghi bị từ chối khi kho tạm vượt 96 MiB. Export Timeline giới hạn 60 giây, 1.440 frame và 720p. Bản Linux hỗ trợ nhập hoặc thu âm trong trình duyệt, tùy quyền mic. Windows Speech chỉ chạy trên Local Windows. Nút biên kịch dùng Mock đã gắn nhãn và không gọi API.
 
 Render Free có filesystem tạm thời và có thể ngủ sau 15 phút không có lưu lượng. [Render Free](https://render.com/docs/free)
 
 ## Dựng từ checkout sạch
 
 ```powershell
-docker build --file Dockerfile --tag khung-hinh:demo .
-docker run --rm -p 127.0.0.1:4287:10000 -e PUBLIC_ORIGIN=http://127.0.0.1:4287 khung-hinh:demo
+docker build --file Dockerfile --tag khung-hinh:portfolio .
+docker run --rm -p 127.0.0.1:4287:10000 -e PUBLIC_ORIGIN=http://127.0.0.1:4287 khung-hinh:portfolio
 ```
 
-Trong terminal khác, kiểm tra `http://127.0.0.1:4287/ready` và mở trang gốc.
+Trong terminal khác, kiểm tra `http://127.0.0.1:4287/ready` trả `appMode: portfolio`, sau đó mở trang gốc để vào trình dựng.
 
-## Đo local với giới hạn Render Free
+## Đo bản Demo rút gọn với giới hạn Render Free
 
 Chạy container trong một terminal. Cần Chrome và Playwright để đo phần giao diện.
 

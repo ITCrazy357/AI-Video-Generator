@@ -52,7 +52,7 @@ async function overview(client){
   return {...inspect(client,group),implemented:available(group),shared:!!cfg?.shared,hasKey:!!(cfg?.shared?user.shared.get(cfg.provider):cfg?.key),credits:info?.credits??null,limit:info?.limit??null}
  })
  const usage=await all("SELECT provider,model,count(*) requests,sum(cost) cost,count(*)-count(cost) unknown FROM usage_logs WHERE json_extract(meta,'$.copiedFrom') IS NULL GROUP BY provider,model")
- return {entries,usage,enabled,shared:[...user.shared.keys()]}
+ return {entries,usage,enabled,portfolio:config.features.portfolioGuest,shared:[...user.shared.keys()]}
 }
 export async function manage(b,key,client){
  const {op,group}=b

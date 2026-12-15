@@ -27,18 +27,22 @@ function url(value,name,protocols){
 }
 export function configuration(env){
  const mode=choice(env,'NODE_ENV',['development','test','production'],'development'),production=mode==='production'
- const appMode=choice(env,'APP_MODE',['local','demo'],'local')
- const features=Object.freeze({demoWorkspace:appMode==='demo',localWorkspace:appMode==='local'&&!production,readinessOnly:appMode==='local'&&production})
+ const appMode=choice(env,'APP_MODE',['local','demo','portfolio'],'local')
+ const portfolioGuest=env.KH_PORTFOLIO_GUEST==='1'
+ if(portfolioGuest&&(appMode!=='local'||mode!=='test'||!env.KH_GUEST_GATEWAY||!env.KH_HOME))invalid('KH_PORTFOLIO_GUEST')
+ const features=Object.freeze({demoWorkspace:appMode==='demo',portfolioWorkspace:appMode==='portfolio',portfolioGuest,
+  localWorkspace:appMode==='local'&&!production,readinessOnly:appMode==='local'&&production})
  if(production&&env.NODE_TLS_REJECT_UNAUTHORIZED==='0')invalid('NODE_TLS_REJECT_UNAUTHORIZED')
  const host=choice(env,'HOST',production?['0.0.0.0','127.0.0.1','::1']:['127.0.0.1','::1'],production?'0.0.0.0':'127.0.0.1')
- const port=integer({...env,PORT:env.PORT??env.KH_PORT},'PORT',4286,1,65535)
+ const port=integer({...env,PORT:env.PORT??env.KH_PORT},'PORT',4286,portfolioGuest?0:1,65535)
  const bindHost=host.includes(':')?'['+host+']':host
- const renderOrigin=production&&features.demoWorkspace&&env.RENDER==='true'?env.RENDER_EXTERNAL_URL:''
+ const publicWorkspace=features.demoWorkspace||features.portfolioWorkspace
+ const renderOrigin=production&&publicWorkspace&&env.RENDER==='true'?env.RENDER_EXTERNAL_URL:''
  const publicValue=env.PUBLIC_ORIGIN||renderOrigin||(!production?'http://'+bindHost+':'+port:'')
  const publicUrl=url(publicValue,'PUBLIC_ORIGIN',['http:','https:'])
- if(production&&publicUrl.protocol!=='https:'&&!(features.demoWorkspace&&['127.0.0.1','[::1]','localhost'].includes(publicUrl.hostname)))invalid('PUBLIC_ORIGIN HTTPS')
+ if(production&&publicUrl.protocol!=='https:'&&!(publicWorkspace&&['127.0.0.1','[::1]','localhost'].includes(publicUrl.hostname)))invalid('PUBLIC_ORIGIN HTTPS')
  if(publicUrl.pathname!=='/'||publicUrl.search||publicUrl.hash||publicUrl.username||publicUrl.password)invalid('PUBLIC_ORIGIN')
- if(features.demoWorkspace){
+ if(publicWorkspace){
   if(env.KH_TEXT_LIVE!==undefined&&env.KH_TEXT_LIVE!=='0')invalid('KH_TEXT_LIVE')
   if(env.MEDIA_WORKERS_ENABLED!==undefined&&env.MEDIA_WORKERS_ENABLED!=='0')invalid('MEDIA_WORKERS_ENABLED')
   if(env.DATABASE_DRIVER&&env.DATABASE_DRIVER!=='none')invalid('DATABASE_DRIVER')
@@ -51,7 +55,8 @@ export function configuration(env){
    repository=link.href
   }
   return Object.freeze({appMode,features,mode,production,host,port,origin:publicUrl.origin,address:publicUrl.host,
-   live:false,workers:false,autoBrowser:false,dbDriver:'none',storageProvider:'public',jsonLimit:4096,repository})
+   live:false,workers:false,autoBrowser:false,dbDriver:'none',storageProvider:'public',jsonLimit:4096,repository,
+   maxGuests:features.portfolioWorkspace?integer(env,'KH_PORTFOLIO_MAX_GUESTS',3,1,6):0})
  }
  const dbDriver=choice(env,'DATABASE_DRIVER',['sqlite','postgres'],env.DATABASE_URL||production?'postgres':'sqlite')
  const databaseUrl=env.DATABASE_URL
@@ -87,5 +92,5 @@ export function configuration(env){
 export const config=configuration(process.env)
 export const {home,port,host,address,origin,ffmpeg:ff}=config
 export const real=false
-export const hasFF=!config.features.demoWorkspace&&spawnSync(ff,['-version'],{windowsHide:true,timeout:5000,stdio:'ignore'}).status===0
+export const hasFF=!config.features.demoWorkspace&&!config.features.portfolioWorkspace&&spawnSync(ff,['-version'],{windowsHide:true,timeout:5000,stdio:'ignore'}).status===0
 if(config.features.readinessOnly&&!hasFF)invalid('FFMPEG_PATH')

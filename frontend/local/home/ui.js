@@ -311,6 +311,11 @@ for(const k of ['verify','recover'])$(k).onclick=()=>run(async()=>{
 async function boot(){
  lock(true)
  const h=await fetch('/health').then(r=>r.json())
+ if(h.appMode==='portfolio'){
+  document.querySelector('header .pill').textContent='PORTFOLIO'
+  $('warning').textContent='Portfolio • Dữ liệu tạm thời, riêng theo trình duyệt. Tải JSON để giữ bản nháp. Tác vụ AI dùng mô phỏng.'
+  $('database').hidden=true
+ }
  mock=h.videoMode==='mock'
  $('ff').textContent=h.hasFF?'✓ FFmpeg đã sẵn sàng':'Cài FFmpeg để ghép MP4.'
  $('provider').textContent=mock?'MOCK • Dựng thử bằng clip mẫu 4 giây.':'Tác vụ AI dùng cấu hình trong Quản lý API. Nội dung tự soạn được lưu cục bộ.'
@@ -318,7 +323,7 @@ async function boot(){
  let preferred=session('current'),warning=''
  try{
   preferred ||= localStorage.getItem('khung-current')
-  const raw=localStorage.getItem('khung-1')
+  const raw=h.appMode==='portfolio'?null:localStorage.getItem('khung-1')
   if(raw){
    const r=await api('migrate',{raw})
    if(!preferred)preferred=r.ids[r.index]||r.ids[0]
