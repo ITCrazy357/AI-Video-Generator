@@ -30,7 +30,7 @@ const workspaces={
  demo:{base:'/demo-workspace/',session:'/demo-workspace/session',cookie:'khPortfolioDemo',pattern:/(?:^|; *)khPortfolioDemo=([a-f0-9]{64})(?:;|$)/}
 }
 const entry=fs.readFileSync(path.join(root,'frontend/portfolio-entry.html'),'utf8')
-const busyMessage='Các phiên chỉnh sửa đang bận. Bạn có thể xem video mẫu và thử Demo rút gọn trong lúc chờ.'
+const busyMessage='Các phiên chỉnh sửa đang bận. Bạn vẫn có thể mở Demo.'
 const minute=60000
 const sessionTtl=15*minute
 const maxBytes=96*1024*1024
@@ -100,7 +100,7 @@ function startGuest(token,mode){
 }
 
 function showEntry(req,res,message='',status=200){
- const html=entry.replace('<!-- portfolio-status -->',message?'<p role="status">'+message+' <a href="/preview">Xem bản Demo rút gọn</a></p>':'')
+ const html=entry.replace('<!-- portfolio-status -->',message?'<p role="status">'+message+'</p>':'')
  res.writeHead(status,{'Content-Type':'text/html;charset=utf-8','Content-Length':Buffer.byteLength(html),'Referrer-Policy':'same-origin',
   'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"})
  res.end(req.method==='HEAD'?undefined:html)
@@ -115,6 +115,10 @@ async function openWorkspace(req,res,guest,mode){
    next=startGuest(randomBytes(32).toString('hex'),mode)
    await next.port
   }catch{
+   if(mode==='demo'){
+    res.writeHead(303,{Location:'/preview'})
+    return res.end()
+   }
    return showEntry(req,res,busyMessage,503)
   }
   if(res.destroyed){discard(next);return}

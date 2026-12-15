@@ -6,7 +6,7 @@
 
 1. Mở dịch vụ `khung-hinh-portfolio` trong Render Dashboard, đối chiếu commit trong Events. Khi Blueprint chưa áp dụng thay đổi, đồng bộ Blueprint trước. Dùng **Manual Deploy → Deploy latest commit** nếu dịch vụ vẫn chạy commit cũ sau khi cấu hình đã đồng bộ. [Hướng dẫn Render](https://render.com/docs/deploys)
 2. Kiểm tra `/ready` trả `appMode: portfolio`. Từ `/portfolio`, mở cả hai lựa chọn trong hai tab của cùng một trình duyệt riêng tư. Xưởng chỉnh sửa bắt đầu với dự án trống và báo cần API key khi tạo ý tưởng hoặc kịch bản. Demo đầy đủ tại `/demo-workspace/` dùng cùng giao diện, cho phép tạo ý tưởng Mock và giữ riêng dự án. Bộ offline tương ứng là `node tests/portfolio.mjs`.
-   Khi đã kín ba phiên, trang chọn xưởng vẫn trả HTML. Demo rút gọn tại `/preview` vẫn có thể mở. Yêu cầu cấp thêm phiên trả 503 kèm liên kết đến bản rút gọn.
+   Khi đã kín ba phiên, trang chọn xưởng vẫn trả HTML với một nút **Mở bản Demo**. Nút này vào phiên Demo hiện có hoặc chuyển khách mới sang `/preview`. Yêu cầu mở thêm xưởng chỉnh sửa trả 503 và vẫn có nút Demo.
 3. Khi chạy bản Demo rút gọn, dùng `node tests/phase094.mjs` để kiểm tra live. Thêm `--match` để đối chiếu HTML và JavaScript với checkout tương ứng.
 
 Thời gian từng request trong bảng kết quả gồm cả mạng. Để đo lần mở sau khi nghỉ, ngừng truy cập ít nhất 15 phút, tắt các tab đang chạy rồi đo lần đầu và lần tiếp theo. Chỉ kết luận dịch vụ đã ngủ nếu có bằng chứng từ Render. Không dùng kiểm tra định kỳ để giữ dịch vụ thức.

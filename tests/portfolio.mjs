@@ -18,7 +18,7 @@ const server=spawn(process.execPath,['app.mjs'],{windowsHide:true,stdio:['ignore
 let browser
 const get=(path,cookie)=>fetch(url+path,{headers:cookie?{Cookie:cookie}:{}})
 const demo='/demo-workspace'
-const open=(path='/portfolio/session',origin=url)=>fetch(url+path,{method:'POST',headers:{Origin:origin},redirect:'manual'})
+const open=(path='/portfolio/session',origin=url,cookie)=>fetch(url+path,{method:'POST',headers:{Origin:origin,...(cookie?{Cookie:cookie}:{})},redirect:'manual'})
 async function post(path,cookie,data={},status=200,headers={}){
  const res=await fetch(url+path,{method:'POST',headers:{'Content-Type':'application/json',Origin:url,...(cookie?{Cookie:cookie}:{}),...headers},body:JSON.stringify(data)})
  const reply=await res.json()
@@ -167,11 +167,21 @@ try{
  const waiting=await get('/')
  assert.equal(waiting.status,200)
  assert.equal(waiting.headers.get('set-cookie'),null)
- assert.match(await waiting.text(),/Các phiên chỉnh sửa đang bận/)
+ const lobby=await waiting.text()
+ assert.match(lobby,/Các phiên chỉnh sửa đang bận/)
+ assert.equal(lobby.match(/<button[^>]*>Mở bản Demo<\/button>/g)?.length,1)
+ assert.doesNotMatch(lobby,/href="\/preview"/)
  const full=await open()
  assert.equal(full.status,503)
  assert.match(full.headers.get('content-type'),/^text\/html/)
- assert.match(await full.text(),/Xem bản Demo rút gọn/)
+ assert.match(await full.text(),/Mở bản Demo/)
+ const fallback=await open(demo+'/session')
+ assert.equal(fallback.status,303)
+ assert.equal(fallback.headers.get('location'),'/preview')
+ assert.equal(fallback.headers.get('set-cookie'),null)
+ const reopening=await open(demo+'/session',url,other)
+ assert.equal(reopening.status,303)
+ assert.equal(reopening.headers.get('location'),demo+'/')
  const preview=await get('/preview')
  assert.equal(preview.status,200)
  assert.equal(preview.headers.get('set-cookie'),null)
@@ -180,6 +190,14 @@ try{
  assert.equal(previewIdeas.result.ideas.length,3)
  assert.equal((await get('/',cookie)).status,200)
  assert.equal((await get(demo+clipUrl,other)).status,404)
+ if(browser){
+  const visitor=await browser.newPage()
+  await visitor.goto(url+'/portfolio')
+  assert.equal(await visitor.getByRole('button',{name:'Mở bản Demo',exact:true}).count(),1)
+  await visitor.getByRole('button',{name:'Mở bản Demo',exact:true}).click()
+  await visitor.waitForURL('**/preview')
+  await visitor.getByText('DEMO MODE',{exact:true}).waitFor()
+ }
  console.log('PASS full guest capacity still serves the landing page and lightweight Demo; existing workspaces remain isolated')
 }finally{
  await browser?.close()

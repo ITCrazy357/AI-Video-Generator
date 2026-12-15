@@ -1,3 +1,8 @@
+# Phase 09.4.3 · Một nút mở Demo
+
+- Hai lựa chọn dùng chung giới hạn phiên. Khi hết chỗ hoặc máy chủ không mở được phiên Demo mới, nút **Mở bản Demo** chuyển tới `/preview`. Phiên Demo đang hoạt động vẫn vào xưởng đầy đủ. Bỏ liên kết Demo trùng trên màn hình báo bận.
+- Bổ sung kiểm thử HTTP và Chrome cho nút Demo khi đủ ba phiên, phân biệt khách mới và khách đã có phiên. [Kiểm tra sau phát hành](docs/RENDER_DEPLOYMENT.md)
+
 # Phase 09.4.2 · Xưởng chỉnh sửa và Demo cùng giao diện
 
 - Trang /portfolio mở xưởng chỉnh sửa hoặc Demo đầy đủ. Hai lựa chọn dùng chung màn hình và quy trình Local, lưu SQLite và media theo cookie riêng. Trang /preview tiếp tục phục vụ Demo rút gọn khi kín phiên.
