@@ -147,6 +147,18 @@ function renderAll(){
  render()
 }
 function pending(p){return p.jobs.some(j=>jobStatus(j)!=='COMPLETED')}
+// Khi chuyển bước từ cuối kịch bản dài, đưa phần mới vào vùng nhìn thấy.
+// Lưu hoặc chỉnh sửa trong cùng bước vẫn giữ nguyên vị trí cuộn.
+function goToStage(id){
+ tab=id
+ render()
+ const nav=$('stageNav')
+ const selected=nav.querySelector('[aria-pressed="true"]')
+ selected.focus({preventScroll:true})
+ const {top,bottom}=nav.getBoundingClientRect()
+ if(top<0||bottom>innerHeight/2)nav.scrollIntoView({block:'start',behavior:'instant'})
+ selected.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})
+}
 function render(){
  clearTimeout(progressTimer)
  if(preview){preview.pause();preview.seekToken++;preview.editView();preview.context?.close().catch(()=>{});preview=null}
@@ -156,7 +168,7 @@ function render(){
  if(!p){$('editor').replaceChildren();return}
  $('projectTitle').textContent=p.title;$('projectGenre').textContent=p.genre
  $('stageNav').replaceChildren(...stages.map(([id,name])=>{
-  const b=action(name,()=>{tab=id;render()},id===tab?'selected':'')
+  const b=action(name,()=>goToStage(id),id===tab?'selected':'')
   b.setAttribute('aria-pressed',String(id===tab));return b
  }))
  $('exportSrt').disabled=!p.timeline.tracks.find(t=>t.kind==='subtitle')?.clips.length
@@ -207,8 +219,8 @@ function scriptEditor(p){
  const structure=p.script?inner(node('h3','Kịch bản'),text('Thay đổi kịch bản được lưu ngay. Có thể lập lại storyboard từ cảnh đã sửa.'),...scenes,
   action('Lập storyboard từ kịch bản',()=>{
    if(p.board&&!window.confirm('Lập lại sẽ thay storyboard và hàng đợi của bản nháp này. Tiếp tục?'))return
-   tab='story'
-   update(next=>{next.board=buildBoard(next);next.jobs=[];next.quality=null})
+   update(next=>{next.board=buildBoard(next);next.jobs=[];next.quality=null},{redraw:false})
+   goToStage('story')
   },'primary')):inner(text('Nhập ý tưởng rồi tạo kịch bản để bắt đầu.'))
  return box('editor-grid',box('',fields,...cards),structure)
 }
@@ -226,7 +238,7 @@ function assetEditor(p){
  })))),box('editor-grid',...rows))
 }
 function boardEditor(p){
- if(!p.board)return inner(text('Tạo kịch bản rồi lập storyboard.'),action('Về Kịch bản',()=>{tab='script';render()}))
+ if(!p.board)return inner(text('Tạo kịch bản rồi lập storyboard.'),action('Về Kịch bản',()=>goToStage('script')))
  const grid=p.board.shots.map((s,i)=>{
   const title=input(s.title,100),prompt=area(s.prompt||s.action||'',900)
   return inner(node('h3','Shot '+(i+1)),form(()=>update(n=>{
@@ -240,7 +252,7 @@ function boardEditor(p){
    })),action('Xem clip mẫu',()=>watchClip(p,i))))
  })
  return box('',inner(text('Công cụ lập kế hoạch dùng chung với Local Mode. Chỉnh tên, prompt và thứ tự shot trên bản sao.'),
-  action('Đến hàng đợi',()=>{tab='queue';render()},'primary')),box('editor-grid',...grid))
+  action('Đến hàng đợi',()=>goToStage('queue'),'primary')),box('editor-grid',...grid))
 }
 function jobStatus(job){
  const t=Date.now()-job.start
@@ -268,7 +280,8 @@ function queueEditor(p){
   actions(action('Đưa vào hàng đợi · MOCK',()=>enqueue(p),'primary'),action('Gắn clip mẫu vào Timeline',()=>{
    if(!p.jobs.length||pending(p))throw Error('Chờ hàng đợi MOCK hoàn tất.')
    if(p.timeline.tracks.some(t=>t.clips.length)&&!window.confirm('Tạo bản dựng từ storyboard sẽ thay track đang chỉnh. Tiếp tục?'))return
-   tab='timeline';playhead=0;clipId=null;update(n=>{n.timeline=buildTimeline(n)})
+   update(n=>{n.timeline=buildTimeline(n)},{redraw:false})
+   playhead=0;clipId=null;goToStage('timeline')
   })),node('div','',[...p.jobs.map((j,i)=>box('list',node('strong',j.title),
    Object.assign(node('progress'),{max:1700,value:0,id:'job-'+i}),box('actions',Object.assign(node('span'),{id:'job-status-'+i}),action('Xem clip mẫu',()=>watchClip(p,i)))))].filter(Boolean)))
 }

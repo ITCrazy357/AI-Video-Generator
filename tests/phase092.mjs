@@ -148,7 +148,14 @@ try{
   await other.getByLabel('Hành động').first().waitFor()
   await other.getByRole('button',{name:'Lập storyboard từ kịch bản'}).click()
   await other.locator('textarea[aria-label=Prompt]').first().waitFor()
-  assert(await other.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+  assert(await other.evaluate(()=>{
+   const nav=document.querySelector('#stageNav')
+   const selected=nav.querySelector('[aria-pressed="true"]')
+   const rect=selected.getBoundingClientRect()
+   const editorTop=document.querySelector('#editor').getBoundingClientRect().top
+   return selected.textContent==='Storyboard'&&rect.left>=0&&rect.right<=innerWidth+1&&
+    rect.top>=0&&editorTop>0&&editorTop<innerHeight/2&&document.documentElement.scrollWidth<=innerWidth+1
+  }),'Bước Storyboard và phần chỉnh sửa phải hiện ngay sau khi lập storyboard trên mobile')
   assert.equal(await other.getByText('hết Token API',{exact:false}).count(),0)
   if(out)await other.screenshot({path:path.join(out,'demo-mobile.png'),fullPage:true})
   await stop();await start()

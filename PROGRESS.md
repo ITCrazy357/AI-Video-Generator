@@ -1,3 +1,21 @@
+# Phase 09.4 · Nghiệm thu Portfolio Demo · 15/12/2026
+
+## Đã xác minh trên Render
+
+- [Website công khai](https://khung-hinh-portfolio.onrender.com/) hoạt động qua HTTPS. Đối chiếu với [nguồn 09.3](https://github.com/ITCrazy357/AI-Video-Generator/commit/e87debeb472509a77dfae26de137f69afa58f901). HTML trang chủ cùng ba MP4 và nhạc M4A tải về khớp bản trong repository. Không suy ra mã commit của backend chỉ từ endpoint readiness.
+- Trang chủ, `/ready`, `/health`, `/demo/config` và danh mục mẫu trả 200. Ứng dụng báo `demo`, Live tắt. Ba lời gợi ý từ `/demo/mock` có chi phí báo cáo bằng 0. Mỗi tệp media trả đúng 128 byte đã yêu cầu ở vị trí 128–255, trạng thái 206. FFmpeg giải mã cả ba video, mỗi video 288 frame H.264, 12 giây với AAC.
+- Chromium 1366 × 900 với hồ sơ tạm đã thử sửa cảnh, nhân vật và prompt, hàng đợi Mock, xem clip, QC, sửa phụ đề, phát Timeline qua mốc 4 giây, tải JSON/SRT, đọc lại nội dung đã sửa, reload và reset. Chromium mô phỏng 390 × 844 mở đủ ba mẫu và tạo dự án tạm từ ý tưởng Mock đến storyboard. Chưa thử điện thoại vật lý.
+- Trên một kết nối HTTPS đã mở qua proxy kiểm thử, trung vị ba GET là 83,4 ms cho HTML, 67,6 ms cho `/ready` và 64,2 ms cho `/health`. Kết nối mới có chi phí riêng. Trong hai lượt Chromium desktop, bảng mẫu xuất hiện sau 12,1 và 12,74 giây tính cả kết nối. Không dùng số đo này làm cam kết tốc độ.
+- Sau 16 phút không gửi yêu cầu từ phiên kiểm thử, kết nối proxy và TLS mất 5,983 giây. Hai GET /ready tiếp theo trả 200 sau lần lượt 255,7 ms và 160,0 ms, rồi GET trang chủ trả 200 sau 77,2 ms. Tổng thời gian đến readiness đầu tiên khoảng 6,24 giây. Không có dữ liệu xác nhận dịch vụ thực sự đã ngủ hay có người khác truy cập trong khoảng này.
+
+## Sửa trên bản tiếp theo
+
+- Tái hiện khi lập storyboard từ cuối kịch bản. Trên viewport 390 × 844, đầu vùng chỉnh sửa nằm khoảng 1.691 px phía trên màn hình. Điều hướng bây giờ đưa bước mới về vùng nhìn thấy và chuyển focus đến nút tương ứng. Vị trí đo sau sửa khoảng 61 px từ mép trên. Lưu nội dung trong cùng bước không tự cuộn về đầu.
+- Tải sớm module và hai JSON cần cho trang chủ. Chromium cục bộ, hồ sơ mới từng lượt, 1366 × 900, độ trễ giả lập 80 ms, tải xuống 10 Mbit/s, tải lên 5 Mbit/s. Đo từ đầu điều hướng đến khi đủ ba thẻ dự án xuất hiện trong DOM, chạy xen kẽ 7 lượt mỗi bản. Trung vị giảm từ 524,9 xuống 326,2 ms. Cần đo lại trên Render sau khi phát hành bản sửa.
+- Kiểm thử Demo cục bộ đạt gồm kiểm tra vị trí bước mới trên mobile. Benchmark 1, 3, 5 và 10 phiên Chromium cục bộ trên Node không giới hạn CPU bằng Docker, không gặp timeout phát video mẫu hoặc Timeline.
+- Hồi quy Local đạt **16/16** trên Linux. Dùng Chromium qua Playwright, ánh xạ ffmpeg.exe tới FFmpeg cục bộ và dùng unzip -Z1 cho thao tác liệt kê ZIP của tar.exe. Lượt đầu thiếu tar.exe nên ba bài ZIP lỗi. Sau khi bổ sung công cụ tương đương, cả 16 bộ đạt. Khi thử ngắt giữa job, log Local có cảnh báo worker truy cập database đã đóng. Các ca khôi phục vẫn đạt. Tích hợp SQLite Phase 09.1 đạt, không chạy lại PostgreSQL hoặc Docker trong đợt này.
+- [Hướng dẫn phát hành](docs/RENDER_DEPLOYMENT.md) và `node tests/phase094.mjs` dành riêng cho Demo công khai. Thêm `--match` để đối chiếu HTML và JavaScript với checkout. Nhánh so khớp đã được kiểm tra cục bộ với cả phiên bản đúng và sai. Auto-deploy tắt theo Blueprint. Không đổi cấu hình tài nguyên, cơ sở dữ liệu hay quyền hiển thị GitHub.
+
 # Phase 09.3 · Chuẩn bị GitHub
 
 - `.gitignore` chặn công cụ Windows, database cục bộ, log, tệp tạm, báo cáo kiểm thử và cấu hình editor cục bộ. Giữ media chạy Demo và các fixture Phase 05–06 được kiểm thử độc lập sử dụng.

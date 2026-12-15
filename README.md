@@ -1,5 +1,12 @@
 # Khung Hình
 
+**[Mở bản Demo trên Render](https://khung-hinh-portfolio.onrender.com/)** · [Dự án mẫu](https://khung-hinh-portfolio.onrender.com/#samples) · [Kiến trúc](https://khung-hinh-portfolio.onrender.com/#architecture)
+
+Không cần đăng nhập hoặc API key. Nếu dịch vụ miễn phí đang ngủ, lần mở đầu tiên có thể mất khoảng một phút.
+
+Để thử nhanh, mở **Chuyến tàu cuối** → **Timeline & phụ đề**, phát qua giây thứ 4 rồi chọn một đoạn phụ đề. Sửa nội dung, nhấn **Lưu clip** và **Tải SRT** để kiểm tra kết quả. Bản nháp nằm trong trình duyệt của bạn. Video và âm thanh là mẫu có sẵn, các bước AI dùng Mock.
+
+
 Khung Hình là xưởng sản xuất video trên máy cá nhân và bản trình diễn kỹ thuật cho portfolio Backend Developer. Dự án giải quyết việc phối hợp kịch bản, tài sản, storyboard, QC, clip, âm thanh và phụ đề qua một chuỗi có phiên bản, có thể tiếp tục khi xử lý media bị gián đoạn.
 
 ## Trải nghiệm hai chế độ
@@ -56,6 +63,8 @@ Khởi động từ `app.mjs` hoặc `Mo-ung-dung.cmd` ở thư mục gốc. Cá
 ## Kiểm thử và hiệu năng
 
 `npm test` chạy hồi quy Phase 01–09. `node tests/phase091.mjs` chạy tích hợp SQLite và có tùy chọn PostgreSQL Docker. `npm run test:demo` kiểm tra cô lập mode, API, Range, Mock và trình duyệt nếu đã thiết lập Playwright qua `PW`. `tests/benchmark092.mjs` đo các nhóm từ 1 đến 10 phiên Chrome cục bộ. Xem số liệu đo và môi trường trong [PROGRESS](PROGRESS.md).
+
+Chạy riêng `node tests/phase094.mjs` để kiểm tra [bản Demo đang hoạt động](docs/RENDER_DEPLOYMENT.md). Lệnh này cần Internet và gửi một yêu cầu Mock sau khi kiểm tra chế độ Demo.
 
 ## Phạm vi hiện tại
 
