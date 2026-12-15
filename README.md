@@ -2,9 +2,10 @@
 
 **[Mở Portfolio trên Render](https://khung-hinh-portfolio.onrender.com/)** · [Kiến trúc](docs/ARCHITECTURE.md)
 
-Không cần đăng nhập hoặc API key. Nếu dịch vụ miễn phí đang ngủ, lần mở đầu tiên có thể mất khoảng một phút.
+Bạn có thể mở hai xưởng mà không cần đăng nhập. Nếu dịch vụ miễn phí đang ngủ, lần mở đầu tiên có thể mất khoảng một phút.
 
-Chọn **Mở xưởng chỉnh sửa**, rồi vào **Xưởng biên kịch → Ý tưởng → Tạo ý tưởng** hoặc **Tài sản → Dự án mẫu**. Mỗi trình duyệt có workspace tạm riêng và biên kịch dùng Mock. [Bản xem nhanh](https://khung-hinh-portfolio.onrender.com/preview) có thể mở kể cả khi các phiên chỉnh sửa đã kín.
+- **Mở xưởng chỉnh sửa** bắt đầu với dự án trống. Bạn có thể tự soạn kịch bản, lập storyboard, nhập media, dựng Timeline và xuất tệp. Khi chọn thao tác AI, ứng dụng báo cần API key. Bản công khai hiện chưa nhận khóa hoặc kết nối model.
+- **Mở bản Demo** dùng cùng giao diện xưởng với dự án mẫu và Mock. Vào **Xưởng biên kịch → Ý tưởng → Tạo ý tưởng** để thử quy trình. [Demo rút gọn](https://khung-hinh-portfolio.onrender.com/preview) vẫn mở khi các phiên đầy đủ đã kín.
 
 
 Khung Hình là xưởng sản xuất video trên máy cá nhân và bản trình diễn kỹ thuật cho portfolio Backend Developer. Dự án giải quyết việc phối hợp kịch bản, tài sản, storyboard, QC, clip, âm thanh và phụ đề qua một chuỗi có phiên bản, có thể tiếp tục khi xử lý media bị gián đoạn.
@@ -18,7 +19,7 @@ Khung Hình là xưởng sản xuất video trên máy cá nhân và bản trìn
 | AI và media | API Access Control, FFmpeg, Windows Speech có sẵn, Live tắt mặc định | Mock ý tưởng/kịch bản, hàng đợi mô phỏng, video mẫu đã dựng |
 | Bắt đầu | Chạy `Mo-ung-dung.cmd` và mở `http://127.0.0.1:4286` | Chạy cấu hình Demo tại cổng 4287 hoặc image Docker |
 
-Render dùng `APP_MODE=portfolio` để mở chính giao diện và các quy trình Local trên một workspace mẫu riêng theo trình duyệt. Workspace tạm hỗ trợ FFmpeg với giới hạn tài nguyên. Kết nối AI thật và quản lý khóa bị vô hiệu hóa. [Hướng dẫn Portfolio](docs/RENDER_DEPLOYMENT.md)
+Render dùng `APP_MODE=portfolio` để chạy cả hai xưởng từ cùng mã frontend và backend. Mỗi lựa chọn có phiên, SQLite và media riêng với giới hạn FFmpeg. [Hướng dẫn Portfolio](docs/RENDER_DEPLOYMENT.md)
 
 Cần Node.js 22.16 trở lên. SQLite cục bộ chạy trực tiếp với `node app.mjs`. Cài `npm ci` khi chạy PostgreSQL hoặc công cụ migration. FFmpeg trên PATH hoặc đặt `FFMPEG_PATH`. Hướng dẫn chi tiết ở [Local Mode](docs/LOCAL_MODE.md) và [Demo Mode](docs/DEMO_MODE.md).
 
@@ -47,7 +48,7 @@ flowchart LR
     D --> B[Bản nháp trong trình duyệt]
 ```
 
-**Ý tưởng → kịch bản → tài sản → storyboard → shot → QC → Timeline → âm thanh/phụ đề → bản xuất.** Frontend HTML/CSS/JS thuần dùng chung module lập shot, tài sản, Timeline, preview và SRT. Local dùng transaction và revision để bảo toàn chỉnh sửa, token idempotency và lease để khôi phục worker, SSE để cập nhật tiến độ. Demo chặn đường dữ liệu Local ngay tại router và không khởi tạo database. [API Local](docs/API.md) · [API Demo và allowlist](docs/PUBLIC_DEMO_SECURITY.md) · [Schema và phiên bản](docs/DATABASE.md) · [Migration](docs/DATABASE_MIGRATION.md)
+**Ý tưởng → kịch bản → tài sản → storyboard → shot → QC → Timeline → âm thanh/phụ đề → bản xuất.** Frontend HTML/CSS/JS thuần dùng chung module lập shot, tài sản, Timeline, preview và SRT. Xưởng dùng transaction và revision để bảo toàn chỉnh sửa, token idempotency và lease để khôi phục worker, SSE để cập nhật tiến độ. Demo rút gọn dùng dữ liệu mẫu, lưu bản nháp trong trình duyệt và chỉ truy cập API công khai theo allowlist. [API Local](docs/API.md) · [API Demo và allowlist](docs/PUBLIC_DEMO_SECURITY.md) · [Schema và phiên bản](docs/DATABASE.md) · [Migration](docs/DATABASE_MIGRATION.md)
 
 ### Cấu trúc thư mục
 

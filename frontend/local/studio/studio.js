@@ -30,7 +30,7 @@ function field(label,val,cb,kind='text',key=''){
  const t=Array.isArray(kind)?select(kind,val):node(kind==='area'?'textarea':'input')
  if(!Array.isArray(kind)){
   if(kind==='number'){t.type='number';t.step='any'}
-  t.value=val??'';t.placeholder='Để AI tự quyết định'
+  t.value=val??''
  }
  t.dataset.field=key
  t.oninput=()=>cb(kind==='number'?Number(t.value):t.value)
@@ -42,7 +42,7 @@ function saveFile(data){
  const link=node('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));link.download='kich-ban-'+id+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000)
 }
 async function post(data,path='studio'){
- const res=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,rev:v?.rev,...data})})
+ const res=await fetch('./'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,rev:v?.rev,...data})})
  const result=await res.json()
  if(!res.ok){
   if(result.access)notify(result.access,stage[data.step]||'Biên kịch')
@@ -146,12 +146,12 @@ function side(){
 }
 $('mode').onchange=()=>act(()=>save({mode:$('mode').value}))
 $('flow').onclick=()=>act(flow)
-$('storyboard').onclick=()=>act(()=>location.assign('/storyboard.html?id='+id+'&rev='+v.rev))
-$('library').onclick=()=>act(()=>location.assign('/library.html?id='+id+'&rev='+v.rev))
+$('storyboard').onclick=()=>act(()=>location.assign('./storyboard.html?id='+id+'&rev='+v.rev))
+$('library').onclick=()=>act(()=>location.assign('./library.html?id='+id+'&rev='+v.rev))
 $('openSettings').onclick=()=>act(()=>page='settings')
 $('export').onclick=()=>act(()=>saveFile({project:v.title,version:v.rev,status:s.status,origin:s.meta,origins:s.origins,brief:s.brief,outline:s.outline,script:s.script,review:s.review}))
 $('draft').onclick=()=>saveFile(s)
-$('back').onclick=e=>{e.preventDefault();act(()=>location.assign('/'))}
+$('back').onclick=e=>{e.preventDefault();act(()=>location.assign('./'))}
 const categories=['Phim ngắn','Hài','Kinh dị','Chính kịch','Lãng mạn','Khoa học viễn tưởng','Kỳ ảo','Hoạt hình','Phim tài liệu','Giáo dục','Lịch sử','Quảng cáo sản phẩm','Du lịch','Kể chuyện','Truyền cảm hứng','Video âm nhạc','Nội dung mạng xã hội']
 function brief(){
  const b=s.brief,on=()=>mark('brief')
@@ -234,10 +234,10 @@ async function revision(sceneId='',extra={}){
  if(instruction)return generate('revision',{instruction,sceneId,...extra})
 }
 function script(){
- const d=s.script,e=panel(d?.title||'Chưa có kịch bản',d?.logline||'Nhập văn bản ở Yêu cầu hoặc bắt đầu từ dàn ý.')
+ const d=s.script,e=panel(d?.title||'Chưa có kịch bản',d?.logline||'')
  const on=()=>mark('script')
  e.append(row(button('Viết kịch bản',()=>generate('screenplay'),'accent')))
- if(!d)return
+ if(!d){e.lastChild.append(button('Tự soạn kịch bản',()=>command('manual')));return}
  const total=node('small',d.totalDuration+' giây • '+d.scenes.length+' cảnh','sceneTag')
  e.lastChild.append(button('Viết thoại',()=>generate('dialogue')),button('Sửa toàn bài',()=>revision()),button('Đánh giá',()=>generate('review')),button('Duyệt bản này',()=>command('approve'),'accent'),total)
  const g=div('grid')
@@ -250,7 +250,7 @@ function script(){
   const card=node('article','',locked?'locked':'')
   content.append(card)
   card.append(div('row space',tag,button(locked?'Mở khóa':'Khóa cảnh',()=>command('lock',{sceneId:a.sceneId}))))
-  if(s.status==='APPROVED')card.append(button('Tài sản cảnh',()=>location.assign('/library.html?id='+id+'&rev='+v.rev+'&scene='+encodeURIComponent(a.sceneId)+'#mapping')))
+  if(s.status==='APPROVED')card.append(button('Tài sản cảnh',()=>location.assign('./library.html?id='+id+'&rev='+v.rev+'&scene='+encodeURIComponent(a.sceneId)+'#mapping')))
   const area=edit(a,'action','Hành động',on,'area')
   const duration=field('Giây',a.duration,x=>{
    a.duration=x;recalc(d)

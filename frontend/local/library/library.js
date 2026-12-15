@@ -1,8 +1,9 @@
-import {allow,access} from '../../common/ai-ui.js'
+import {allow,access,workspaceProfile} from '../../common/ai-ui.js'
 import {kinds,groups,presets,views,related,blank,norm,find,context,linkFor,effective,analyze,audit,purposes,buildPrompt,MockImageProvider} from '../../../shared/creative.mjs'
 const $=s=>document.querySelector(s),main=$('main'),modal=$('dialog'),params=new URLSearchParams(location.search)
 let id=params.get('id'),data,version,scene,page='home',q='',filter='active',list=false,draft,timer,dirty=false,pending,results=[],generation=0
 const modules={home:'Tổng quan',...kinds,images:'Ảnh tham chiếu',mapping:'Liên kết phân cảnh',audit:'Tính nhất quán',prompts:'Prompt hình ảnh',samples:'Dự án mẫu'}
+let portfolioMode
 const paths=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-3q8-9 16 0v3','M8 3l-6 4 3 5 2-1v10h10V11l2 1 3-5-6-4q-4 6-8 0z','M2 20l7-15 5 10 3-6 5 11z','M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10','M12 2a10 10 0 1 0 0 20q4 0 2-4t4-4Q27 7 12 2zM7 10h1m3-4h1m4 3h1','M3 4h18v16H3zM3 17l6-6 4 4 3-3 5 5M15 8h2','M3 4h18v16H3zM3 9h18M9 9v11','M4 12l6 6L21 5','M3 21l4-1L21 6l-3-3L4 17zM15 6l3 3','M3 5h8l2 3h8v12H3z']
 function el(tag,cls,...children){const x=document.createElement(tag);x.className=cls;x.append(...children.filter(v=>v!=null));return x}
 const div=(cls,...kids)=>el('div',cls,...kids),row=(...x)=>div('row',...x),panel=(...x)=>div('panel',...x)
@@ -34,7 +35,7 @@ function show(title,...kids){
 async function close(){await flush();modal.close();draft=null;render()}
 modal.oncancel=e=>{e.preventDefault();act(close)()}
 async function api(route,b){
- const r=await fetch('/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})
+ const r=await fetch('./'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})
  const j=await r.json();if(!r.ok)throw Error(j.error);return j
 }
 const status=t=>{$('#status').textContent=t;if($('#sync'))$('#sync').textContent=t}
@@ -69,7 +70,7 @@ const key=()=>scene?context(version.rev,scene):{}
 const versionPicker=()=>select(data.scripts.map(x=>[x.rev,'Bản duyệt #'+x.rev+' · '+x.script.title]),version?.rev,v=>{chooseVersion(v);render()})
 const scenePicker=()=>select((version?.script.scenes||[]).map(s=>[s.sceneId,'Cảnh '+s.sceneNumber+' · '+s.title]),scene?.sceneId,v=>{scene=version.script.scenes.find(s=>s.sceneId===v);render()})
 const options=(type,exclude)=>data.items.filter(a=>a.type===type&&!a.archived&&a.id!==exclude).map(a=>[a.id,a.name+' · '+a.id.slice(0,5)])
-const url=r=>'/reference/'+id+'/'+r.id
+const url=r=>'./reference/'+id+'/'+r.id
 function thumb(a,r=a.refs[0]){
  if(!r)return div('thumb empty',a.name.slice(0,2).toUpperCase(),el('small','','Chưa có ảnh'))
  if(!find(data.images,r.id)?.ok)return div('thumb warn','Ảnh thiếu hoặc hỏng')
@@ -96,16 +97,20 @@ function render(){
 }
 function home(){
  main.append(div('hero',heading(data.title),note('Hồ sơ sản xuất · '+data.items.filter(a=>!a.archived).length+' tài sản · '+data.images.length+' tệp ảnh'),
- row(btn('Xem liên kết cảnh',()=>go('mapping'),'action'),btn('Mở dự án mẫu',()=>go('samples')))))
+ row(btn('Xem liên kết cảnh',()=>go('mapping'),'action'),portfolioMode==='official'?null:btn('Mở dự án mẫu',()=>go('samples')))))
  const grid=div('grid')
  for(const [k,t] of Object.entries(kinds)){
   const count=data.items.filter(x=>!x.archived&&x.type===k).length
   grid.append(div('card',div('count',count),btn(t+' →',()=>go(k))))
  }
  main.append(grid)
- const section=panel(heading('Phân tích kịch bản'),note('Đọc nhân vật và địa điểm từ bản duyệt. Chỉ bổ sung gợi ý mô phỏng khi bật MOCK cho văn bản.'))
- if(version)section.append(row(versionPicker(),btn('Phân tích',async()=>{const mode=await access({op:'check',group:'text',capability:'direction'});results=analyze(version,mode.state==='MOCK'?undefined:null);render()},'action')))
- else section.append(note('Chưa có bản duyệt. Bạn vẫn có thể tự tạo tài sản.'),btn('Mở xưởng biên kịch',()=>location.assign('/studio.html?id='+id)))
+ const section=panel(heading('Phân tích kịch bản'),note('Trích xuất nhân vật và địa điểm từ dữ liệu của bản duyệt.'))
+ const textCapability={op:'check',group:'text',capability:'direction'}
+ const extract=mock=>{results=analyze(version,mock?undefined:null);render()}
+ if(version)section.append(row(versionPicker(),portfolioMode?btn('Trích xuất từ kịch bản',()=>extract(false),'action'):
+  btn('Phân tích',async()=>extract((await access(textCapability)).state==='MOCK'),'action'),
+  portfolioMode?btn('Gợi ý tài sản bằng AI',async()=>{if((await allow('text','direction','Gợi ý tài sản'))?.state==='MOCK')extract(true)}):null))
+ else section.append(note('Chưa có bản duyệt. Bạn vẫn có thể tự tạo tài sản.'),btn('Mở xưởng biên kịch',()=>location.assign('./studio.html?id='+id)))
  for(const a of results){
   const matches=data.items.filter(x=>x.type===a.type),dup=matches.find(x=>norm(x.name)===norm(a.name))
   const target=select(options(a.type),dup?.id||matches[0]?.id,()=>{})
@@ -373,19 +378,21 @@ function samples(){
  main.append(note('Tạo một dự án mới, độc lập. Kịch bản và tài sản mẫu do ứng dụng tạo cục bộ.'))
  for(const [i,title] of ['Phim ngắn · Chuyến tàu cuối','Quảng cáo · Bình giữ nhiệt','Hoạt hình · Đôi bạn rừng xanh','Du lịch · Theo dòng sông','Giáo dục · Vòng nước'].entries()){
   main.append(panel(tag('MẪU 0'+(i+1)),heading(title),btn('Tạo dự án mẫu',async()=>{
-   const p=await api('sample',{index:i});location.assign('/library.html?id='+p.id)
+   const p=await api('sample',{index:i});location.assign('./library.html?id='+p.id)
   })))
  }
 }
 async function init(){
+ portfolioMode=(await workspaceProfile()).portfolioMode
+ if(portfolioMode==='official')delete modules.samples
  const projects=(await api('list',{})).filter(x=>x.status==='ACTIVE')
  if(!projects.some(x=>x.id===id))id=projects[0]?.id
  for(const p of projects)$('#projects').add(new Option(p.title,p.id))
- $('#projects').value=id||'';$('#projects').onchange=e=>location.assign('/library.html?id='+e.target.value)
+ $('#projects').value=id||'';$('#projects').onchange=e=>location.assign('./library.html?id='+e.target.value)
  $('#reload').onclick=()=>location.reload()
- if(!id){samples();status('Chưa có dự án');return}
- $('#storyboard').href='/storyboard.html?id='+id
- $('#studio').href='/studio.html?id='+id
+ if(!id){if(portfolioMode==='official')main.append(note('Tạo dự án trong xưởng chỉnh sửa để thêm tài sản.'));else samples();status('Chưa có dự án');return}
+ $('#storyboard').href='./storyboard.html?id='+id
+ $('#studio').href='./studio.html?id='+id
  data=await api('library',{id,op:'get'})
  chooseVersion(params.get('rev'))
  scene=version?.script.scenes.find(s=>s.sceneId===params.get('scene'))||scene

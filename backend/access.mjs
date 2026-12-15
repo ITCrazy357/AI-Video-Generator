@@ -1,5 +1,5 @@
 import {probeLocal} from './local-access.mjs'
-import {groups,decision} from '../shared/ai-contract.mjs'
+import {groups,decision,apiKeyRequired} from '../shared/ai-contract.mjs'
 import {check,PublicError} from './errors.mjs'
 import {all} from './database.mjs'
 import {config} from './config.mjs'
@@ -23,6 +23,7 @@ export function inspect(client,group,capability){
  const model=cfg?.model||(mode==='mock'?mockModels[group]:'')
  const result=(s,msg)=>decision(group,mode,provider,model,s,msg)
  if(capability!==undefined&&!groups[group][2].includes(capability))return result('MODEL_UNAVAILABLE','Chức năng chưa được hỗ trợ.')
+ if(config.features.portfolioMode==='official')return result('MISSING_API_KEY',apiKeyRequired)
  if(mode==='local')return result(cfg.local?.state||'MODEL_UNAVAILABLE',cfg.local?.reason||'Chọn model và kiểm tra dịch vụ Local AI.')
  if(mode==='mock')return mockModels[group]&&!(group==='image'&&capability==='imageToImage')?result('MOCK'):result('PROVIDER_NOT_IMPLEMENTED')
  if(!cfg||!provider)return result('NOT_CONFIGURED')
@@ -52,13 +53,14 @@ async function overview(client){
   return {...inspect(client,group),implemented:available(group),shared:!!cfg?.shared,hasKey:!!(cfg?.shared?user.shared.get(cfg.provider):cfg?.key),credits:info?.credits??null,limit:info?.limit??null}
  })
  const usage=await all("SELECT provider,model,count(*) requests,sum(cost) cost,count(*)-count(cost) unknown FROM usage_logs WHERE json_extract(meta,'$.copiedFrom') IS NULL GROUP BY provider,model")
- return {entries,usage,enabled,portfolio:config.features.portfolioGuest,shared:[...user.shared.keys()]}
+ return {entries,usage,enabled,portfolio:config.features.portfolioGuest,portfolioMode:config.features.portfolioMode,shared:[...user.shared.keys()]}
 }
 export async function manage(b,key,client){
  const {op,group}=b
  if(op==='check')return inspect(client,group,b.capability)
  check(client,'Tải lại trang để khởi tạo phiên.')
  if(op==='list')return await overview(client)
+ check(!config.features.portfolioGuest,'Kết nối mô hình chưa được mở trên Portfolio.',403)
  check(Object.hasOwn(groups,group)&&['disconnect','save','test'].includes(op))
  const user=scope(client),old=user.configs.get(group)
  check(!user.busy.size,'Đang kiểm tra kết nối.',409)

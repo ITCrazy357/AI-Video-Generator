@@ -1,6 +1,8 @@
 import {createHash} from 'node:crypto'
 import {read} from './repository.mjs'
 import {check} from './errors.mjs'
+import {config} from './config.mjs'
+import {guard} from './access.mjs'
 import {getBoard} from './board-store.mjs'
 import {collectSources,getVersion,sequenceRow,timelineQuality} from './timeline-store.mjs'
 import {available,getSource} from './timeline-media.mjs'
@@ -67,6 +69,7 @@ async function manifest(b,snapshot,verify=false){
 }
 export async function audio(b,client){
  const project=await read(b.id)
+ if(b.op==='voice'&&b.mode==='mock'&&config.features.portfolioMode==='official')guard(client,'audio','speech')
  if(b.op==='capabilities')return {rate,voices:await localVoices(),filters:await audioCapabilities(),network:false,offline:true}
  if(b.op==='cloud')return cloudVoice(client,b.operation)
  if(b.op==='waveform')return await waveform(b)

@@ -14,7 +14,7 @@ async function picture(id,r){
  if(!r||r==='layout')return
  const k=id+'/'+r
  if(!pictures.has(k)){
-  const img=new Image();img.src='/reference/'+k
+  const img=new Image();img.src='./reference/'+k
   pictures.set(k,img.decode().then(()=>img).catch(()=>null))
   if(pictures.size>6)pictures.delete(pictures.keys().next().value)
  }

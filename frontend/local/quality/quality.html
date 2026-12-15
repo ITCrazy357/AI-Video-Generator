@@ -2,9 +2,9 @@
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'">
 <title>Kiểm tra chất lượng • Khung Hình</title>
-<link rel="stylesheet" href="/frontend/local/storyboard/storyboard.css"><link rel="stylesheet" href="/frontend/local/production/video-production.css"><link rel="stylesheet" href="/frontend/local/quality/quality.css">
+<link rel="stylesheet" href="./frontend/local/storyboard/storyboard.css"><link rel="stylesheet" href="./frontend/local/production/video-production.css"><link rel="stylesheet" href="./frontend/local/quality/quality.css">
 </head><body>
-<header><a class="brand" href="/">◩ Khung Hình</a><strong>Kiểm tra chất lượng</strong><select id="project" aria-label="Dự án"></select><a id="production">Sản xuất video</a><a id="timeline" href="/timeline.html">Timeline</a><button id="apiCenter">Quản lý API</button></header>
+<header><a class="brand" href="./">◩ Khung Hình</a><strong>Kiểm tra chất lượng</strong><select id="project" aria-label="Dự án"></select><a id="production">Sản xuất video</a><a id="timeline" href="./timeline.html">Timeline</a><button id="apiCenter">Quản lý API</button></header>
 <div id="qualityApp">
 <section id="qualityBar">
  <div class="row"><label>Storyboard<select id="board"></select></label><label>Đợt phân tích<select id="runs"></select></label><label>Batch sản xuất<select id="batch"></select></label></div>
@@ -39,4 +39,4 @@
 </main>
 <details class="q-panel" id="qualityQueue" open><summary>Hàng đợi, mốc cảnh báo và lịch sử</summary><div id="jobs"></div></details>
 </div><article id="printReport" hidden></article><dialog id="popup"></dialog><div id="toast" role="status" hidden></div>
-<script type="module" src="/frontend/local/quality/quality.js"></script></body></html>
+<script type="module" src="./frontend/local/quality/quality.js"></script></body></html>

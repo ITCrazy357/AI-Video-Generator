@@ -1,4 +1,4 @@
-import {allow,notify} from '../../common/ai-ui.js'
+import {allow,notify,workspaceProfile} from '../../common/ai-ui.js'
 import {groups,kinds,find,MockImageProvider} from '../../../shared/creative.mjs'
 import {defaults,states,approved,uid,limits,edit,touch,editable,key,pin,inherit,fieldsOf,timing,timeline,duration,breakdown,shot,plan,summary,estimate,assert} from '../../../shared/planning.mjs'
 import {audit,differences,types,prompt,savePrompt,manifest,input,signature,frameSignature} from '../../../shared/production.mjs'
@@ -50,7 +50,7 @@ function show(t,...children){
 }
 modal.onclose=()=>{pause();$('#toast').hidden=true}
 async function api(b,route='board'){
- const res=await fetch('/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:json({id,...b})})
+ const res=await fetch('./'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:json({id,...b})})
  const j=await res.json()
  if(!res.ok){if(j.access)notify(j.access,'Storyboard');throw Error(j.error)}
  return j
@@ -106,7 +106,7 @@ async function travel(from,to){
  try{recalc();stage();await flush()}catch(e){from.push(json(d));to.pop();d=prior;dirty=false;recalc();throw e}finally{render()}
 }
 function boardSelect(){
- $('#productionLink').href='/video-production.html?id='+encodeURIComponent(id||'')+(d?'&board='+d.id+'&version='+d.version:'')
+ $('#productionLink').href='./video-production.html?id='+encodeURIComponent(id||'')+(d?'&board='+d.id+'&version='+d.version:'')
  const select=$('#boards');select.replaceChildren(new Option('Chọn storyboard',''))
  const seen=new Set()
  for(const r of data.boards)if(!seen.has(r.board)){
@@ -131,7 +131,7 @@ function initBoard(){
 async function createBoard(){
  await flush()
  data=await api({op:'list'})
- if(!data.scripts.length){show('Tạo storyboard',p('Cần bản kịch bản đã duyệt. Duyệt trong Xưởng hoặc tạo một dự án mẫu từ Thư viện tài sản.'),btn('Mở Xưởng',()=>location.assign($('#writer').href)));return}
+ if(!data.scripts.length){show('Tạo storyboard',p('Tự soạn và duyệt kịch bản trong Xưởng biên kịch trước khi lập storyboard.'),btn('Mở Xưởng',()=>location.assign($('#writer').href)));return}
  const opts={...defaults},form=div('pairs')
  const pick=select(data.scripts.map(x=>[x.rev,'#'+x.rev+' · '+x.script.title]),data.scripts.find(x=>x.rev===+params.get('rev'))?.rev||data.scripts[0].rev,()=>{})
  const mode=select([['local','Tự động cục bộ'],['manual','Thủ công'],['director','AI Director']],'local',()=>{})
@@ -153,7 +153,7 @@ async function createBoard(){
    d=next;initBoard();stage();await flush();modal.close()
   }finally{start.disabled=false}
  },'gold')
- show('Tạo storyboard',label('Kịch bản đã duyệt',pick),div('pairs',label('Tên bảng',name),label('Chế độ',mode)),form,p('Phân chia theo frame. Không thay đổi kịch bản. AI Director chỉ có đề xuất MOCK khi bạn bật kiểm thử.'),start)
+ show('Tạo storyboard',label('Kịch bản đã duyệt',pick),div('pairs',label('Tên bảng',name),label('Chế độ',mode)),form,start)
 }
 function selectShot(s){
  if(!s)return
@@ -551,7 +551,7 @@ function exportPanel(){
  const buttons=row(btn('Storyboard JSON',run(x=>download('Storyboard.json',json({project:id,...x})))),btn('Production Manifest',run(x=>download('Production-Manifest.json',JSON.stringify(manifest(x,data,src(),data.latest),null,2))),'gold'),
  btn('Shot List CSV',run(x=>download('Shot-List.csv',csv(x)))),btn('Storyboard PDF',run((x,f)=>sheets(x,id,true,f))),btn('Storyboard PNG',run((x,f)=>sheets(x,id,false,f))),
  btn('Animatic MP4',run(async(x,f)=>{
-  const r=await movie(x,id,api,f),link=el('a','','Tải Animatic MP4');link.href='/'+r.path;link.download='Animatic.mp4'
+  const r=await movie(x,id,api,f),link=el('a','','Tải Animatic MP4');link.href='./'+r.path;link.download='Animatic.mp4'
   info.replaceChildren(p('Đã kiểm tra '+r.width+' × '+r.height+' · '+r.fps+' FPS · '+r.frames+' frame · '+r.seconds+' s'),link)
  })))
  show('Xuất bản tiền kỳ',p('Tạo tệp cục bộ. PDF và PNG chia 6 shot mỗi trang. MP4 là bản phác thảo không âm thanh, có nhãn xem trước.'),buttons,info)
@@ -619,13 +619,14 @@ function timelineUI(){
 function drawers(){$('#side').hidden=$('#inspector').hidden=mobile.matches}
 mobile.onchange=drawers;drawers()
 async function boot(){
+ const official=(await workspaceProfile()).portfolioMode==='official'
  const projects=(await api({},'list')).filter(p=>p.status==='ACTIVE')
  if(!projects.some(p=>p.id===id))id=projects[0]?.id
  for(const p of projects)$('#projects').add(new Option(p.title,p.id))
- $('#projects').value=id||'';$('#projects').onchange=act(async()=>{await flush();location.assign('/storyboard.html?id='+$('#projects').value)})
- $('#writer').href=id?'/studio.html?id='+id:'/'
- $('#productionLink').href='/video-production.html'+(id?'?id='+id:'')
- $('#library').href='/library.html'+(id?'?id='+id:'')
+ $('#projects').value=id||'';$('#projects').onchange=act(async()=>{await flush();location.assign('./storyboard.html?id='+$('#projects').value)})
+ $('#writer').href=id?'./studio.html?id='+id:'./'
+ $('#productionLink').href='./video-production.html'+(id?'?id='+id:'')
+ $('#library').href='./library.html'+(id?'?id='+id:'')
  $('#new').onclick=act(createBoard)
  $('#undo').onclick=act(()=>travel(undo,redo));$('#redo').onclick=act(()=>travel(redo,undo))
  $('#preview').onclick=act(preview);$('#approve').onclick=act(approval);$('#export').onclick=act(exportPanel)
@@ -640,6 +641,6 @@ async function boot(){
  for(const k of ['preview','approve','export','undo','redo'])$('#'+k).disabled=true
  $('#new').disabled=!id;$('#sync').textContent='Chưa có storyboard'
  $('#content').append(div('panel',tag('01  /  TIỀN KỲ'),el('h1','','Từ kịch bản đến cú máy'),p('Bắt đầu với bản đã duyệt. Lập shot thủ công hoặc chia theo nhịp và thời lượng, không cần kết nối AI.'),
- row(id?btn('Tạo storyboard',createBoard,'gold'):null,btn('Dự án mẫu',()=>location.assign('/library.html#samples')))))
+ row(id?btn('Tạo storyboard',createBoard,'gold'):null,official?null:btn('Dự án mẫu',()=>location.assign('./library.html#samples')))))
 }
 boot().catch(fail)

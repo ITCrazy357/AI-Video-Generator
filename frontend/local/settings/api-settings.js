@@ -15,7 +15,7 @@ function back(){
   window.opener.postMessage('kh-access-refresh',location.origin)
   window.opener.focus();window.close()
  }else if(history.length>1)history.back()
- else location.assign('/')
+ else location.assign('./')
 }
 $('#back').onclick=back
 function summary(card,name,model,badge,hash){
@@ -34,8 +34,9 @@ function render(message=''){
  const card=node('article','');card.append(node('h2',tabs[tab]));panel.replaceChildren(card)
  $('#back').textContent='Quay lại'
  if(state.portfolio){
-  card.append(node('p','Bản Portfolio dùng dữ liệu mô phỏng. Kết nối mô hình và API key được tắt.'))
-  for(const x of state.entries.filter(x=>tab==='overview'||x.group===tab))summary(card,tabs[x.group],x.mode==='mock'?'Mô phỏng':'Tắt',x.state,x.group)
+  const demo=state.portfolioMode==='demo'
+  card.append(node('p',demo?'Bản Demo dùng dữ liệu mô phỏng.':'Các chức năng AI cần API key và model. Bản công khai hiện chưa mở kết nối và chưa nhận API key.'))
+  for(const x of state.entries.filter(x=>tab==='overview'||x.group===tab))summary(card,tabs[x.group],x.mode==='mock'?'Mock':'Chưa chọn model',x.reason,x.group)
   return
  }
  if(tab==='overview'){

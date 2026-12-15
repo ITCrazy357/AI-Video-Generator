@@ -1,4 +1,4 @@
-import {notify} from '../../common/ai-ui.js'
+import {allow,notify,workspaceProfile} from '../../common/ai-ui.js'
 import {tc,download} from '../../common/board-media.js'
 
 const $=id=>document.getElementById(id)
@@ -8,7 +8,7 @@ const modeNames={LOCAL_RENDER:'Local FFmpeg',MOCK_GENERATION:'Mock • thử ngh
  REFERENCE_TO_VIDEO:'Cloud • ảnh tham chiếu',VIDEO_TO_VIDEO:'Cloud • video',VIDEO_EXTENSION:'Cloud • nối dài'}
 const names={PENDING:'Chờ',WAITING_DEPENDENCY:'Chờ shot nguồn',VALIDATING:'Kiểm tra',RUNNING:'Render',DOWNLOADING:'Nhận tệp',
  VERIFYING:'Giải mã',PROCESSING:'Chuẩn hóa',COMPLETED:'Hoàn thành',FAILED:'Lỗi',CANCEL_REQUESTED:'Đang hủy',CANCELLED:'Đã hủy',UNKNOWN:'Cần đối soát'}
-let project=query.get('id'),overview,manifest,plan,state,current,batch,board,version,selectedTake,source
+let project=query.get('id'),overview,manifest,plan,state,current,batch,board,version,selectedTake,source,official=false
 let refreshInProgress=false,refreshAgain=false,connected=false,queuePage=0,pendingToken=null
 const chosen=new Set()
 const node=(name,cls,...children)=>{
@@ -41,7 +41,7 @@ const input=(type,value)=>{
 }
 const link=(title,path,save,cls='')=>{
  if(!path)return null
- const a=node('a',cls,title);a.href='/'+path;if(save)a.download=typeof save==='string'?save:''
+ const a=node('a',cls,title);a.href='./'+path;if(save)a.download=typeof save==='string'?save:''
  return a
 }
 function modal(title,...content){
@@ -50,7 +50,7 @@ function modal(title,...content){
  if(!$('popup').open)$('popup').showModal()
 }
 async function api(op,opts={},route='production'){
- const res=await fetch('/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,id:project,...opts})})
+ const res=await fetch('./'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,id:project,...opts})})
  const data=await res.json()
  if(!res.ok){
   if(data.access)notify(data.access,'Tạo video')
@@ -116,7 +116,7 @@ function shotList(){
    const title=button('',()=>openShot(s.id),s.id===current?'active':'')
    title.textContent=''
    const thumb=t?node('img',''):null
-   if(thumb){thumb.src='/'+t.doc.thumbnail;thumb.alt='';thumb.loading='lazy'}
+   if(thumb){thumb.src='./'+t.doc.thumbnail;thumb.alt='';thumb.loading='lazy'}
    title.append(...[thumb,div('shot-text',s.number+' · '+s.title,small(t?.outdated?'OUTDATED':names[j?.status]||(t?'Có take':'Chưa có video')))].filter(Boolean))
    details.append(div('shot-entry',check,title))
   }
@@ -126,8 +126,8 @@ function shotList(){
 }
 function playbackPath(path){
  const v=$('player')
- if(v.getAttribute('src')!==(path?'/'+path:null)){
-  if(path)v.src='/'+path
+ if(v.getAttribute('src')!==(path?'./'+path:null)){
+  if(path)v.src='./'+path
   else{v.removeAttribute('src');v.load()}
  }
  $('empty').hidden=!!path
@@ -157,7 +157,7 @@ function takes(force){
  $('compare').disabled=options.length<2
  $('mediaActions').replaceChildren(...(target?[takeActions(target)]:[]))
  const d=target?.doc
- $('player').poster=d?.first?'/'+d.first:''
+ $('player').poster=d?.first?'./'+d.first:''
  playbackPath(d?.trimmed)
  $('meta').replaceChildren(...(d?[node('h2','','Thông số take'),p(d.processed.width+' × '+d.processed.height+' · '+d.processed.fps+' FPS · '+d.processed.frames+' frame · '+d.processed.codec+' · '+d.processed.pixel),
   p('Nguồn '+d.input.seconds+' s · '+d.input.bytes+' byte · '+d.input.codec+' · '+(d.input.audio||'Không âm thanh')),small('SHA-256 '+d.input.sha),...d.warnings.map(p)]:[]))
@@ -165,7 +165,7 @@ function takes(force){
  for(const [key,title] of [['first','Khung đầu'],['last','Khung cuối']]){
   const ref=d?.[key]||(shot()?.[key]&&shot()[key]!=='layout'?'reference/'+project+'/'+shot()[key]:null)
   if(!ref)continue
-  const img=node('img','');img.src='/'+ref;img.alt=title
+  const img=node('img','');img.src='./'+ref;img.alt=title
   $('frames').append(div('panel',img,link(title,ref,true)))
  }
 }
@@ -184,8 +184,8 @@ function prompt(){
 }
 function openShot(id){
  current=id;selectedTake=null
- $('qualityLink').href='/quality.html?id='+project+'&board='+board+'&version='+version+'&shot='+id
- $('timelineLink').href='/timeline.html?id='+project+'&board='+board+'&version='+version
+ $('qualityLink').href='./quality.html?id='+project+'&board='+board+'&version='+version+'&shot='+id
+ $('timelineLink').href='./timeline.html?id='+project+'&board='+board+'&version='+version
  $('shotTitle').textContent=shot().number+' · '+shot().title
  query.set('shot',id);history.replaceState(null,'','?'+query)
  shotList();takes(true);prompt();settings()
@@ -197,7 +197,7 @@ function settings(values){
  const base={mode:'LOCAL_RENDER',height:360,fit:'pad',effect:'static',transition:'cut',speed:1,hold:false,scenario:'success',delay:0}
  const cur=values||(scope==='project'?{...base,...prefs.project}:scope==='scene'?{...base,...prefs.project,...prefs.scenes[s?.scene]}:inherited)
  const form=$('settings')
- const mode=select(Object.entries(modeNames),cur.mode,v=>settings({...settingsValue(false),mode:v}))
+ const mode=select(Object.entries(modeNames).filter(([id])=>!official||id!=='MOCK_GENERATION'),cur.mode,v=>settings({...settingsValue(false),mode:v}))
  mode.id='method'
  const num=(key,value,min,max,step=1)=>{
   const n=input('number',value);n.dataset.key=key;n.min=min;n.max=max;n.step=step;return n
@@ -280,7 +280,7 @@ async function imports(){
   for(const [i,f] of [...list].entries()){
    result.append(p('Đang kiểm tra '+(i+1)+' · '+f.name))
    try{
-    const res=await fetch('/production-upload/'+project,{method:'POST',headers:{'Content-Type':'application/octet-stream','X-File-Name':encodeURIComponent(f.name)},body:f})
+    const res=await fetch('./production-upload/'+project,{method:'POST',headers:{'Content-Type':'application/octet-stream','X-File-Name':encodeURIComponent(f.name)},body:f})
     const data=await res.json()
     if(!res.ok)throw Error(data.error)
     valid.push(data);result.append(small(data.name+' · '+data.meta.frames+' frame · '+data.meta.width+' × '+data.meta.height+' · '+data.meta.seconds+' s'))
@@ -303,9 +303,9 @@ function comparison(){
  for(let i=0;i<2;i++){
   const video=node('video','');video.controls=true;video.playsInline=true
   const choices=versions.map((x,index)=>[x.doc.trimmed,'Take '+(versions.length-index)])
-  const picker=select(choices,choices[i][0],v=>video.src='/'+v)
-  video.poster='/'+versions[i].doc.first
-  video.src='/'+picker.value
+  const picker=select(choices,choices[i][0],v=>video.src='./'+v)
+  video.poster='./'+versions[i].doc.first
+  video.src='./'+picker.value
   videos.push(video);panels.push(div('panel',picker,video))
  }
  const sync=button('Phát cùng lúc',async()=>{
@@ -332,12 +332,13 @@ function planDialog(data){
   node('pre','',data.items.map(s=>'Shot '+s.number+' · '+(modeNames[s.setting?.mode]||'Cần sửa')+ ' · '+s.frames+' frame'+(s.setting?.ignoredHints.length?' · chỉ dẫn AI chưa dùng: '+s.setting.ignoredHints.join(', '):'')).join('\n')))
 }
 async function boot(){
+ official=(await workspaceProfile()).portfolioMode==='official'
  const projects=(await api('list',{},'list')).filter(p=>p.status==='ACTIVE')
  project=projects.some(p=>p.id===project)?project:projects[0]?.id
  $('projects').replaceChildren(...projects.map(p=>new Option(p.title,p.id)));$('projects').value=project||''
  $('projects').onchange=()=>location.assign('?id='+$('projects').value)
- $('qualityLink').href='/quality.html?id='+encodeURIComponent(project||'')
- $('boardLink').href='/storyboard.html?id='+encodeURIComponent(project||'')
+ $('qualityLink').href='./quality.html?id='+encodeURIComponent(project||'')
+ $('boardLink').href='./storyboard.html?id='+encodeURIComponent(project||'')
  if(!project){$('status').textContent='Tạo dự án và duyệt storyboard để bắt đầu.';return}
  overview=await refreshOverview()
  const requested=overview.boards.find(b=>b.board===query.get('board')&&b.version===+query.get('version'))
@@ -360,6 +361,7 @@ async function boot(){
  $('saveSettings').onclick=handle(saveConfig)
  $('limits').onclick=()=>{const prefs=structuredClone(overview.preferences),boxes={}
   for(const [k,t] of Object.entries({local:'Song song Local',mock:'Song song Mock',total:'Giới hạn đồng thời',attempts:'Lượt tối đa',shotBudget:'Ngân sách shot',batchBudget:'Ngân sách batch',projectBudget:'Ngân sách dự án'})){
+   if(official&&k==='mock')continue
    const n=input('number',prefs.limits[k]);n.min=0;n.step=k.endsWith('Budget')?'0.01':'1';boxes[k]=label(t,n)
   }
   modal('Giới hạn tài nguyên và chi phí',div('pairs',...Object.values(boxes)),button('Lưu giới hạn',async()=>{
@@ -369,6 +371,7 @@ async function boot(){
  }
  $('plan').onclick=handle(async()=>{await saveConfig();planDialog(await api('plan',scopeParams()))})
  $('start').onclick=handle(async()=>{
+  if(official&&overview.capabilities.cloudModes.includes($('method').value)&&!await allow('video','generate','Tạo video'))return
   $('start').disabled=true
   try{await saveConfig();await submit(scopeParams())}finally{$('start').disabled=false}
  })
@@ -398,7 +401,7 @@ async function boot(){
  }
  if(matchMedia('(max-width:640px)').matches)document.querySelector('.inspector').open=false
  for(const id of ['plan','start','import','package','rough','report'])$(id).disabled=false
- source=new EventSource('/production-events/'+project)
+ source=new EventSource('./production-events/'+project)
  source.onopen=()=>{connected=true;refresh().catch(err)}
  source.onerror=()=>{connected=false}
  source.addEventListener('update',()=>refresh().catch(err))

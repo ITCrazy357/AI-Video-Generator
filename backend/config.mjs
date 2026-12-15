@@ -29,8 +29,9 @@ export function configuration(env){
  const mode=choice(env,'NODE_ENV',['development','test','production'],'development'),production=mode==='production'
  const appMode=choice(env,'APP_MODE',['local','demo','portfolio'],'local')
  const portfolioGuest=env.KH_PORTFOLIO_GUEST==='1'
+ const portfolioMode=portfolioGuest?choice(env,'KH_PORTFOLIO_MODE',['official','demo'],'official'):null
  if(portfolioGuest&&(appMode!=='local'||mode!=='test'||!env.KH_GUEST_GATEWAY||!env.KH_HOME))invalid('KH_PORTFOLIO_GUEST')
- const features=Object.freeze({demoWorkspace:appMode==='demo',portfolioWorkspace:appMode==='portfolio',portfolioGuest,
+ const features=Object.freeze({demoWorkspace:appMode==='demo',portfolioWorkspace:appMode==='portfolio',portfolioGuest,portfolioMode,
   localWorkspace:appMode==='local'&&!production,readinessOnly:appMode==='local'&&production})
  if(production&&env.NODE_TLS_REJECT_UNAUTHORIZED==='0')invalid('NODE_TLS_REJECT_UNAUTHORIZED')
  const host=choice(env,'HOST',production?['0.0.0.0','127.0.0.1','::1']:['127.0.0.1','::1'],production?'0.0.0.0':'127.0.0.1')
@@ -75,6 +76,7 @@ export function configuration(env){
   for(const key of ['B2_BUCKET','B2_REGION','B2_KEY_ID','B2_APPLICATION_KEY'])if(!env[key]?.trim())invalid(key)
  }
  const live=choice(env,'KH_TEXT_LIVE',['0','1'],'0')==='1'
+ if(portfolioGuest&&live)invalid('KH_TEXT_LIVE')
  const workers=choice(env,'MEDIA_WORKERS_ENABLED',['0','1'],production?'0':'1')==='1'
  if(production&&(live||workers))invalid(live?'KH_TEXT_LIVE':'MEDIA_WORKERS_ENABLED')
  const ffmpeg=env.FFMPEG_PATH||(process.platform==='win32'&&fs.existsSync(path.join(root,'ffmpeg.exe'))?path.join(root,'ffmpeg.exe'):'ffmpeg')
@@ -84,7 +86,7 @@ export function configuration(env){
   live,workers,autoBrowser:!production&&mode!=='test'&&env.KHUNG_HINH_NO_BROWSER!=='1',
   mediaWorkers:integer(env,'MAX_MEDIA_WORKERS',production?1:6,1,6),dbPool:integer(env,'DATABASE_POOL_SIZE',production?2:4,1,12),
   autoMigrate:choice(env,'DATABASE_AUTO_MIGRATE',['0','1'],production?'0':'1')==='1',
-  aiMode:choice(env,'KH_AI_MODE',['mock','cloud'],'cloud'),
+  aiMode:portfolioGuest?(portfolioMode==='demo'?'mock':'cloud'):choice(env,'KH_AI_MODE',['mock','cloud'],'cloud'),
   videoDebug:!production&&env.KH_VIDEO_DEBUG==='1',qcDebug:!production&&env.KH_QC_DEBUG==='1',
   localCatalogPort:integer(env,'KH_LOCAL_CATALOG_PORT',0,0,65535),
   jsonLimit:integer(env,'MAX_JSON_BYTES',production?1048576:16000000,4096,16000000)})

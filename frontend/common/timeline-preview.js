@@ -100,7 +100,7 @@ export class TimelinePreview {
  playOutput(path){
   this.pause()
   const v=this.ui.rendered
-  v.src='/'+path;v.hidden=false;this.ui.editPreview.hidden=false
+  v.src='./'+path;v.hidden=false;this.ui.editPreview.hidden=false
   v.play().catch(()=>{})
  }
  layersAt(frame){
@@ -127,7 +127,7 @@ export class TimelinePreview {
   media.className='layer';media.hidden=true
   if(media instanceof HTMLMediaElement){media.preload='auto';media.playsInline=true;media.muted=true}
   else media.alt=c.label||asset.label
-  media.src='/'+asset.path
+  media.src='./'+asset.path
   this.ui.layers.append(media)
   n={media,path:asset.path,active:false}
   this.nodes.set(c.id,n)

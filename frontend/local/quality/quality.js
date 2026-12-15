@@ -1,4 +1,4 @@
-import {notify} from '../../common/ai-ui.js'
+import {notify,workspaceProfile} from '../../common/ai-ui.js'
 import {download,tc} from '../../common/board-media.js'
 import {comparison} from './quality-compare.js'
 
@@ -39,7 +39,7 @@ const field=(kind,value)=>{
  return e
 }
 const pathLink=(title,path,file)=>{
- const e=make('a','',title);e.href='/'+path
+ const e=make('a','',title);e.href='./'+path
  if(file)e.download=file
  return e
 }
@@ -49,7 +49,7 @@ function modal(title,...content){
  if(!$('popup').open)$('popup').showModal()
 }
 async function api(op,x={},route='quality'){
- const response=await fetch('/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:project,op,...x})})
+ const response=await fetch('./'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:project,op,...x})})
  const result=await response.json()
  if(!response.ok){if(result.access)notify(result.access,'Phân tích Vision Cloud');throw Object.assign(Error(result.error),{access:result.access,status:response.status})}
  return result
@@ -98,7 +98,7 @@ function sidebar(){
   if(q&&!a.label.toLowerCase().includes(q))continue
   if((severity||type||source)&&(!item||!(item.findings||[]).some(x=>(!severity||x.severity===severity)&&(!type||x.type===type)&&(!source||x.source===source))))continue
   const thumb=(takeFor(a.id)?.doc.thumbnail||item?.target.thumbnail),img=thumb&&make('img','')
-  if(img){img.src='/'+thumb;img.loading='lazy';img.alt=''}
+  if(img){img.src='./'+thumb;img.loading='lazy';img.alt=''}
   const label=a.scene==='external'?'Video ngoài storyboard':manifest?.scenes.find(x=>x.sceneId===a.scene)?.title||a.scene
   const existing=groups.get(label)||[]
   const input=field('checkbox',selected.has(a.id));input.ariaLabel='Chọn '+a.label
@@ -131,8 +131,8 @@ function seek(time){
 const clock=()=>{$('timecode').textContent=tc(Math.floor($('player').currentTime*(Math.round(view?.report?.meta?.fps||manifest?.output.fps||24))),Math.round(view?.report?.meta?.fps||manifest?.output.fps||24))}
 function renderPreview(source){
  const v=$('player')
- if(v.getAttribute('src')!==(source?'/'+source:null)){
-  if(source)v.src='/'+source
+ if(v.getAttribute('src')!==(source?'./'+source:null)){
+  if(source)v.src='./'+source
   else{v.removeAttribute('src');v.load()}
  }
  $('noVideo').hidden=!!source
@@ -175,7 +175,7 @@ async function showDetail(fixed){
  inspector()
 }
 function evidenceResult(result){
- const img=make('img','');img.src='/'+result.file;img.alt='Khung hình '+result.index
+ const img=make('img','');img.src='./'+result.file;img.alt='Khung hình '+result.index
  $('framePanel').replaceChildren(img,p('Frame '+result.index+' · '+result.time.toFixed(3)+' s'+(result.timeEstimated?' · thời gian ước lượng':'')),pathLink('Tải ảnh',result.file,'Frame-'+result.index+'.jpg'))
  seek(result.time)
 }
@@ -340,7 +340,7 @@ function htmlReport(data){
    a.append(p(f.severity+' · '+f.type+' · '+x.status+(f.from?' · '+f.from.time+' s':'')),
     small(f.action+' Kỳ vọng '+text(f.expected)+' · Quan sát '+text(f.actual)+(x.notes?' · '+x.notes:'')))
    const ev=JSON.parse(x.evidence)
-   if(ev?.file){const img=make('img','');img.src=location.origin+'/'+ev.file;img.alt='Bằng chứng '+f.type;a.append(img)}
+   if(ev?.file){const img=make('img','');img.src='./'+ev.file;img.alt='Bằng chứng '+f.type;a.append(img)}
   }
   body.append(a)
  }
@@ -364,6 +364,7 @@ async function exports(){
   button('Frame Evidence ZIP',async()=>{const r=await api('zip',{run});modal('Bằng chứng đã giữ',p(r.evidence+' ảnh'),pathLink('Tải ZIP',r.file,'Quality-Evidence.zip'))}),manifest))
 }
 async function boot(){
+ const official=(await workspaceProfile()).portfolioMode==='official'
  const projects=(await api('list',{},'list')).filter(p=>p.status==='ACTIVE')
  if(!projects.some(x=>x.id===project))project=projects[0]?.id
  $('project').replaceChildren(...projects.map(x=>new Option(x.title,x.id)));$('project').value=project||''
@@ -374,8 +375,8 @@ async function boot(){
  board=chosen?.board;version=chosen?.version
  const recent=overview.runs.find(x=>x.id===params.get('run'))||overview.runs.find(x=>x.board===board&&x.version===version)
  run=recent?.id
- $('production').href='/video-production.html?id='+project+(board?'&board='+board+'&version='+version:'')
- $('timeline').href='/timeline.html?id='+project+(board?'&board='+board+'&version='+version:'')
+ $('production').href='./video-production.html?id='+project+(board?'&board='+board+'&version='+version:'')
+ $('timeline').href='./timeline.html?id='+project+(board?'&board='+board+'&version='+version:'')
  if(board){
   manifest=(await api('plan',options(),'production')).manifest
   takes=(await api('state',options(),'production')).takes
@@ -420,11 +421,11 @@ async function boot(){
   if(view?.target.kind==='IMPORT'){await enqueue({scope:'import',importId:view.target.importId,force:true});return}
   await enqueue(flow('take',true))
  })
- $('vision').onclick=()=>modal('Vision AI',p('Mô phỏng chỉ hiển thị kịch bản định trước và không tính điểm chất lượng.'),
+ $('vision').onclick=official?act(()=>api('vision',{mode:'cloud'})):()=>modal('Vision AI',p('Mô phỏng chỉ hiển thị kịch bản định trước và không tính điểm chất lượng.'),
   row(button('Kiểm tra quyền Vision Cloud',()=>api('vision',{mode:'cloud'})),
    button('Xem Mock Vision',async()=>modal('Kết quả MOCK',pre(await api('vision',{mode:'mock',scenario:'continuity'}))))))
  if(matchMedia('(max-width:660px)').matches)$('inspector').open=false
- stream=new EventSource('/production-events/'+project)
+ stream=new EventSource('./production-events/'+project)
  stream.onopen=()=>{online=true;refresh().catch(cannot)}
  stream.onerror=()=>{online=false;stats()}
  stream.addEventListener('update',()=>refresh().catch(cannot))

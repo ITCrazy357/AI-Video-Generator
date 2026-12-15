@@ -18,16 +18,19 @@ const routes=new Set(['list','get','create','save','rename','duplicate','archive
  'snapshots','snapshot','backup','recover','access'])
 const uploaded=/^(audio|timeline|production)-upload\/[a-f0-9-]{36}$/
 const reads=/^(?:[a-z-]+\.(?:js|mjs|css)|(?:frontend|shared|demo|reference|storage|output)\/[a-zA-Z0-9_./-]+)$/
-const navigation=new Set(['save','approve','archive','lock','reconcile','decide','apply','discard','restore','get','generate','cancel','mock'])
+const navigation=new Set(['save','manual','approve','archive','lock','reconcile','decide','apply','discard','restore','get','generate','cancel'])
 const readRoutes=new Set(['list','get','history','script','snapshots','access','poll'])
 const readOps={
  studio:['get'],library:['get'],board:['get','list'],timeline:['get','list','renders'],
  production:['overview','state','log','plan','assembly','mapping'],quality:['overview','state','detail','manifest'],
  audio:['capabilities','inspect','manifest','verify-manifest','suggest']
 }
-const validCookie=/(?:^|; *)khPortfolio=([a-f0-9]{64})(?:;|$)/
+const workspaces={
+ official:{base:'/',session:'/portfolio/session',cookie:'khPortfolio',pattern:/(?:^|; *)khPortfolio=([a-f0-9]{64})(?:;|$)/},
+ demo:{base:'/demo-workspace/',session:'/demo-workspace/session',cookie:'khPortfolioDemo',pattern:/(?:^|; *)khPortfolioDemo=([a-f0-9]{64})(?:;|$)/}
+}
 const entry=fs.readFileSync(path.join(root,'frontend/portfolio-entry.html'),'utf8')
-const busyMessage='Các phiên chỉnh sửa đang bận. Bạn có thể dùng bản xem nhanh ngay hoặc mở lại xưởng sau.'
+const busyMessage='Các phiên chỉnh sửa đang bận. Bạn có thể xem video mẫu và thử Demo rút gọn trong lúc chờ.'
 const minute=60000
 const sessionTtl=15*minute
 const maxBytes=96*1024*1024
@@ -58,20 +61,20 @@ function sweep(){
 const janitor=setInterval(sweep,minute)
 janitor.unref()
 
-function startGuest(token){
+function startGuest(token,mode){
  sweep()
  check(!stopping&&guests.size<config.maxGuests,busyMessage,503)
  const dir=path.join(guestHome,token)
  fs.mkdirSync(dir)
- const guest={token,dir,touched:Date.now(),window:Date.now(),requests:0,writes:0,streams:0,key:randomBytes(32).toString('hex'),client:randomUUID()}
+ const guest={token,dir,mode,touched:Date.now(),window:Date.now(),requests:0,writes:0,streams:0,key:randomBytes(32).toString('hex'),client:randomUUID()}
  guests.set(token,guest)
  try{
-  fs.cpSync(path.join(root,'demo'),path.join(dir,'demo'),{recursive:true})
+  if(mode==='demo')fs.cpSync(path.join(root,'demo'),path.join(dir,'demo'),{recursive:true})
   const tools=Object.fromEntries(['PATH','SystemRoot','WINDIR','TEMP','TMP','TMPDIR','FFMPEG_PATH','FFPROBE_PATH']
    .filter(name=>process.env[name]).map(name=>[name,process.env[name]]))
   const env={...tools,APP_MODE:'local',NODE_ENV:'test',HOST:'127.0.0.1',PORT:'0',PUBLIC_ORIGIN:config.origin,
-   KH_PORTFOLIO_GUEST:'1',KH_GUEST_GATEWAY:guest.key,KH_HOME:dir,DATABASE_DRIVER:'sqlite',DATABASE_URL:'',STORAGE_PROVIDER:'local',
-   KH_LOCAL_CATALOG_PORT:'0',KH_TEXT_LIVE:'0',KH_AI_MODE:'mock',KHUNG_HINH_NO_BROWSER:'1',MEDIA_WORKERS_ENABLED:'1',
+   KH_PORTFOLIO_GUEST:'1',KH_PORTFOLIO_MODE:mode,KH_GUEST_GATEWAY:guest.key,KH_HOME:dir,DATABASE_DRIVER:'sqlite',DATABASE_URL:'',STORAGE_PROVIDER:'local',
+   KH_LOCAL_CATALOG_PORT:'0',KH_TEXT_LIVE:'0',KHUNG_HINH_NO_BROWSER:'1',MEDIA_WORKERS_ENABLED:'1',
    MAX_MEDIA_WORKERS:'1',MAX_JSON_BYTES:String(writeBodyLimit)}
   guest.child=fork(app,[],{env,execArgv:['--max-old-space-size=64'],windowsHide:true,
    detached:process.platform!=='win32',stdio:['ignore','ignore','inherit','ipc']})
@@ -97,26 +100,27 @@ function startGuest(token){
 }
 
 function showEntry(req,res,message='',status=200){
- const html=entry.replace('<!-- portfolio-status -->',message?'<p role="status">'+message+'</p>':'')
+ const html=entry.replace('<!-- portfolio-status -->',message?'<p role="status">'+message+' <a href="/preview">Xem bản Demo rút gọn</a></p>':'')
  res.writeHead(status,{'Content-Type':'text/html;charset=utf-8','Content-Length':Buffer.byteLength(html),'Referrer-Policy':'same-origin',
   'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"})
  res.end(req.method==='HEAD'?undefined:html)
 }
-async function openWorkspace(req,res,guest){
+async function openWorkspace(req,res,guest,mode){
  check(req.headers.origin===config.origin&&!req.headers['x-key']&&!req.headers.authorization,'Yêu cầu Portfolio không hợp lệ.',403)
  check(!req.headers['transfer-encoding']&&Number(req.headers['content-length']||0)===0,'Yêu cầu mở phiên không hợp lệ.')
- if(!guest||guest.failed){
+ const {base,cookie}=workspaces[mode]
+ if(!guest){
   let next
   try{
-   next=startGuest(randomBytes(32).toString('hex'))
+   next=startGuest(randomBytes(32).toString('hex'),mode)
    await next.port
   }catch{
    return showEntry(req,res,busyMessage,503)
   }
   if(res.destroyed){discard(next);return}
-  res.setHeader('Set-Cookie','khPortfolio='+next.token+'; Path=/; HttpOnly; SameSite=Strict'+(config.origin.startsWith('https:')?'; Secure':''))
+  res.setHeader('Set-Cookie',cookie+'='+next.token+'; Path='+base+'; HttpOnly; SameSite=Strict'+(config.origin.startsWith('https:')?'; Secure':''))
  }
- res.writeHead(303,{Location:'/'})
+ res.writeHead(303,{Location:base})
  res.end()
 }
 
@@ -154,12 +158,11 @@ async function bodyFor(req,name,binary){
  const buffer=Buffer.concat(chunks,size)
  const body=JSON.parse(buffer)
  check(body&&typeof body==='object'&&!Array.isArray(body),'Dữ liệu không hợp lệ.')
- if(name==='access')check(['list','check'].includes(body.op),'Portfolio chỉ dùng chế độ mô phỏng. Kết nối mô hình đã tắt.',403)
+ if(name==='access')check(['list','check'].includes(body.op),'Kết nối mô hình chưa được mở trên Portfolio.',403)
  if(name==='studio')check(navigation.has(body.op),'Portfolio không hỗ trợ kết nối mô hình.',403)
- if(name==='audio')check(body.op!=='cloud','Portfolio không kết nối AI âm thanh.',403)
  return {buffer,op:body.op}
 }
-function proxy(req,res,guest,port,body,binary){
+function proxy(req,res,guest,port,upstreamPath,body,binary){
  const headers={host:config.address,'x-kh-guest-gateway':guest.key,cookie:'kh31='+guest.client}
  for(const key of ['origin','content-type','x-file-name','range']){
   if(req.headers[key])headers[key]=req.headers[key]
@@ -167,8 +170,9 @@ function proxy(req,res,guest,port,body,binary){
  if(body)headers['content-length']=body.length
  else if(binary)headers['content-length']=req.headers['content-length']
  return new Promise((resolve,reject)=>{
-  const inner=request({host:'127.0.0.1',port,path:req.url,method:req.method,headers},upstream=>{
+  const inner=request({host:'127.0.0.1',port,path:upstreamPath,method:req.method,headers},upstream=>{
    const out={...upstream.headers}
+   if(out.location?.startsWith('/')&&guest.mode==='demo')out.location=workspaces.demo.base+out.location.slice(1)
    delete out['set-cookie'];delete out.connection;delete out['transfer-encoding'];delete out['keep-alive']
    res.writeHead(upstream.statusCode,out)
    upstream.on('error',()=>res.destroy())
@@ -188,22 +192,30 @@ export async function handleRequest(req,res){
   res.setHeader('X-Frame-Options','DENY')
   res.setHeader('Cache-Control','no-store')
   res.setHeader('Referrer-Policy','no-referrer')
-  const name=req.url?.slice(1).split('?')[0]??''
+  const pathname=req.url.split('?')[0]
   const read=req.method==='GET'||req.method==='HEAD'
-  if(read&&name==='ready')return send({ok:true,appMode:'portfolio'})
+  if(read&&pathname==='/ready')return send({ok:true,appMode:'portfolio'})
   check(req.headers.host===config.address,'Host không hợp lệ.',400)
-  const token=req.headers.cookie?.match(validCookie)?.[1]
-  const guest=guests.get(token)
-  if(req.method==='POST'&&name==='portfolio/session')return await openWorkspace(req,res,guest)
-  if(isPreviewAsset('/'+name))return await preview(req,res)
+  if(read&&pathname==='/portfolio'){
+   sweep()
+   return showEntry(req,res,guests.size>=config.maxGuests?busyMessage:'')
+  }
+  if(isPreviewAsset(pathname))return await preview(req,res)
+  if(read&&pathname==='/demo-workspace'){res.writeHead(308,{Location:workspaces.demo.base});return res.end()}
+  const mode=pathname.startsWith(workspaces.demo.base)?'demo':'official'
+  const workspace=workspaces[mode],token=req.headers.cookie?.match(workspace.pattern)?.[1]
+  const candidate=guests.get(token),guest=candidate?.mode===mode&&!candidate.failed?candidate:null
+  if(req.method==='POST'&&pathname===workspace.session)return await openWorkspace(req,res,guest,mode)
+  const name=pathname.slice(workspace.base.length)
+  const upstreamPath='/'+req.url.slice(workspace.base.length)
   const binary=uploaded.test(name)
   if(read){
    if(name!=='health'&&!pages.has(name)&&!reads.test(name)&&!/^production-events\/[a-f0-9-]{36}$/.test(name))return send({error:'Không tìm thấy.'},404)
   }else{
-   if(req.method!=='POST'||!binary&&!routes.has(name))return send({error:'Không tìm thấy.'},404)
+   if(req.method!=='POST'||!binary&&!routes.has(name)||mode==='official'&&name==='sample')return send({error:'Không tìm thấy.'},404)
    check(req.headers.origin===config.origin&&!req.headers['x-key']&&!req.headers.authorization,'Yêu cầu Portfolio không hợp lệ.',403)
   }
-  if(!guest||guest.failed){
+  if(!guest){
    if(read&&name==='health')return send({ok:true,appMode:'portfolio',liveText:'disabled'})
    if(read&&pages.has(name)){
     sweep()
@@ -227,7 +239,7 @@ export async function handleRequest(req,res){
     const size=binary?Number(req.headers['content-length']):payload.buffer.length
     check(readWorkspaceSize(guest.dir)+size<=maxBytes,'Kho tệp tạm đã đầy. Hãy tải dữ liệu dự án trước khi đóng phiên.',413)
    }
-   await proxy(req,res,guest,await guest.port,payload?.buffer,binary)
+   await proxy(req,res,guest,await guest.port,upstreamPath,payload?.buffer,binary)
   }finally{
    if(stream)guest.streams--
    if(!read)guest.writes--

@@ -12,7 +12,7 @@ export function comparison(popup,leftSources,rightSources){
  function set(which,src){
   if(!src)return
   const prior=which==='a'?a:b;prior?.pause?.();prior?.remove()
-  const node=element(src.video?'video':'img');node.src='/'+src.path
+  const node=element(src.video?'video':'img');node.src='./'+src.path
   if(src.video){node.preload='auto';node.muted=true;node.playsInline=true;box.append(node)}
   if(which==='a')a=node;else b=node
  }

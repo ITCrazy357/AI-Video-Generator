@@ -17,6 +17,7 @@ import {handleError,readJSON,sendJSON,session} from './request.mjs'
 function health(client){
  return {hasFF,provider,schema:schemaVersion,videoMode:inspect(client,'video').mode,textProvider:inspect(client,'text').mode,
   appMode:config.features.portfolioGuest?'portfolio':config.appMode,
+  portfolioMode:config.features.portfolioMode,
   liveText:config.live?'manual':'disabled',imageEnabled:false,videoAIEnabled:false}
 }
 export async function handleRequest(req,res){

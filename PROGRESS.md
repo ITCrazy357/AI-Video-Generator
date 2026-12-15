@@ -1,3 +1,9 @@
+# Phase 09.4.2 · Xưởng chỉnh sửa và Demo cùng giao diện
+
+- Trang /portfolio mở xưởng chỉnh sửa hoặc Demo đầy đủ. Hai lựa chọn dùng chung màn hình và quy trình Local, lưu SQLite và media theo cookie riêng. Trang /preview tiếp tục phục vụ Demo rút gọn khi kín phiên.
+- Xưởng chỉnh sửa khởi tạo dự án trống. Bảy nhóm AI kiểm tra qua Phase 04.1 và báo cần API key trước khi chạy. Xưởng công khai giữ Live tắt và từ chối lưu khóa. Bản Demo chạy Mock trên dữ liệu mẫu.
+- Thêm tạo kịch bản thủ công từ Xưởng biên kịch. Kiểm thử Chrome đã đi từ dự án trống đến bản nháp, tự duyệt và lập storyboard cục bộ. Nút tạo ý tưởng, viết kịch bản và AI Director hiển thị đúng yêu cầu API. Một trình duyệt mở được hai phiên riêng. Kiểm thử HTTP xác nhận Mock, FFmpeg nhập MP4, Range và phân tách media. [Hướng dẫn Render](docs/RENDER_DEPLOYMENT.md)
+
 # Phase 09.4 · Portfolio dùng giao diện Local
 
 - Sửa lỗi trang chủ trả JSON 503 khi đã kín ba phiên. Trang chào chỉ cấp workspace khi người xem chọn Mở xưởng chỉnh sửa. Khi đầy, bản Demo tại `/preview` vẫn cho xem mẫu và dựng thử mà không chiếm phiên chỉnh sửa.

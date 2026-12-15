@@ -10,9 +10,9 @@ try{
  assert.equal(page.headers.get('x-content-type-options'),'nosniff')
  for(const route of ['/','/index.html','/studio.html','/library.html','/api-settings.html','/storyboard.html','/video-production.html','/quality.html','/timeline.html']){
   const html=await (await fetch(url+route)).text()
-  const assets=[...html.matchAll(/(?:src|href)="(\/frontend\/[^"]+\.(?:js|css))"/g)]
+  const assets=[...html.matchAll(/(?:src|href)="(\.?\/frontend\/[^"]+\.(?:js|css))"/g)]
   assert.ok(assets.length,route)
-  for(const [,asset] of assets)assert.equal((await fetch(url+asset,{method:'HEAD'})).status,200,asset)
+  for(const [,asset] of assets)assert.equal((await fetch(new URL(asset,url+route),{method:'HEAD'})).status,200,asset)
  }
  const oldModule=await fetch(url+'/timeline.js',{redirect:'manual'})
  assert.equal(oldModule.status,307)

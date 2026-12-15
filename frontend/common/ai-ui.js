@@ -1,15 +1,19 @@
 import {groups,providers} from '../../shared/ai-contract.mjs'
+let profile
+export function workspaceProfile(){
+ return profile??=fetch('./health').then(res=>res.json())
+}
 const style=document.createElement('link')
-style.rel='stylesheet';style.href='/ai.css';document.head.append(style)
+style.rel='stylesheet';style.href='./ai.css';document.head.append(style)
 export async function access(body,key){
- const res=await fetch('/access',{method:'POST',headers:{'Content-Type':'application/json',...(key?{'X-Key':key}:{})},body:JSON.stringify(body)})
+ const res=await fetch('./access',{method:'POST',headers:{'Content-Type':'application/json',...(key?{'X-Key':key}:{})},body:JSON.stringify(body)})
  const result=await res.json()
  if(!res.ok)throw Object.assign(Error(result.error),{access:result.access})
  return result
 }
 export function settings(group='overview'){
  // Keep the original document, unsaved inputs, scene selection and scroll position alive.
- const child=window.open('/api-settings.html#'+group,'_blank')
+ const child=window.open('./api-settings.html#'+group,'_blank')
  if(!child)throw Error('Cho phép mở thẻ Quản lý API để giữ nguyên bản nháp.')
 }
 const entry=document.querySelector('#apiCenter')

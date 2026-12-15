@@ -12,6 +12,7 @@
   .actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:24px}form{margin:0}
   button,a{display:inline-block;padding:11px 16px;border-radius:9px;font:600 15px 'Segoe UI',Arial,sans-serif}
   button{background:#ffca82;color:#211810;border:1px solid #ffca82;cursor:pointer}
+  form+form button{color:#ffda9d;background:#232427;border-color:#414145}
   a{color:#ffda9d;background:#232427;border:1px solid #414145;text-decoration:none}
   a:focus-visible,button:focus-visible{outline:2px solid #ffca82;outline-offset:3px}
   [role=status]{color:#ffda9d}
@@ -21,11 +22,11 @@
  <header>Khung Hình</header>
  <main><article>
   <h1>Xưởng video Khung Hình</h1>
-  <p>Mở xưởng để thử biên kịch, storyboard và Timeline trong phiên riêng. Bạn có thể xem mẫu và dựng thử ngay trong bản xem nhanh.</p>
+  <p>Xưởng chỉnh sửa bắt đầu với dự án trống. Bản Demo dùng cùng giao diện, có dự án mẫu và AI mô phỏng.</p>
   <!-- portfolio-status -->
   <div class="actions">
    <form method="post" action="/portfolio/session"><button type="submit">Mở xưởng chỉnh sửa</button></form>
-   <a href="/preview">Xem nhanh bản Demo</a>
+   <form method="post" action="/demo-workspace/session"><button type="submit">Mở bản Demo</button></form>
   </div>
  </article></main>
 </body>

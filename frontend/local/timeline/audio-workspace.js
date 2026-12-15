@@ -126,7 +126,7 @@ export class AudioWorkspace {
   const takeEdit=this.takeEditor(c)
   return node('section','',node('h3',c.speaker),f,
    row(split,merge,this.button('Xóa câu',()=>this.deleteCue(c))),
-   row(field('Tốc độ đọc Windows',speed),local,this.button('Tạo tín hiệu MOCK',voiceAction('mock')),skip),takeEdit)
+   row(field('Tốc độ đọc Windows',speed),local,this.official?null:this.button('Tạo tín hiệu MOCK',voiceAction('mock')),skip),takeEdit)
  }
  splitCue(c){
   const offset=this.hooks.state().frame-c.frame
@@ -166,7 +166,7 @@ export class AudioWorkspace {
   })
  }
  async upload(blob,name,recorded=false,stream=0){
-  const response=await fetch('/audio-upload/'+this.hooks.state().project,{method:'POST',body:blob,
+  const response=await fetch('./audio-upload/'+this.hooks.state().project,{method:'POST',body:blob,
    headers:{'Content-Type':'application/octet-stream','X-File-Name':encodeURIComponent(name),'X-Voice-Recorded':recorded?'1':'0','X-Audio-Stream':String(stream)}})
   const data=await response.json()
   if(!response.ok)throw Error(data.error)
@@ -197,7 +197,7 @@ export class AudioWorkspace {
  }
  takeDetails(c,u){
   const player=Object.assign(document.createElement('audio'),{controls:true,preload:'none'})
-  const audition=t=>()=>{const a=this.hooks.media.get(t.media);if(!a)throw Error('Take thiếu media.');this.hooks.pause();player.src='/'+a.path;return player.play()}
+  const audition=t=>()=>{const a=this.hooks.media.get(t.media);if(!a)throw Error('Take thiếu media.');this.hooks.pause();player.src='./'+a.path;return player.play()}
   const compare=select([['','Chọn take B'],...c.takes.filter(t=>t.id!==u.id).map(t=>[t.id,t.label])],'')
   const approval=select([['draft','Nháp'],['reviewed','Đã xem'],['approved','Duyệt take'],['rejected','Từ chối']],u.approval)
   const trim=number(u.in,0,u.in+u.frames-1),duration=number(u.frames,1,u.in+u.frames)

@@ -61,7 +61,15 @@ async function view(p){
 async function local(b){
  const p=await current(b),s=p.studio||initial(p)
  const {op}=b
- if(op==='save'){
+ if(op==='manual'){
+  check(!s.script,'Dự án đã có kịch bản.',409)
+  const blank=schema=>Object.fromEntries(Object.keys(schema.properties).map(k=>[k,'']))
+  const duration=s.brief.duration||p.secs||4
+  s.script=screenplay({...blank(schemas.Screenplay),title:s.brief.title,characters:[],locations:[],factChecks:[],totalDuration:duration,
+   scenes:[{...blank(schemas.ScriptScene),sceneId:uid(),sceneNumber:1,title:'Cảnh 1',characters:[],dialogue:[],narration:{text:''},soundEffects:[],startTime:0,endTime:duration,duration}]},s.brief,false)
+  edited(s)
+  return await record(p,s,'Tự soạn kịch bản')
+ }else if(op==='save'){
   if(b.config)s.config=config(b.config)
   if(b.mode){check(['STANDARD','QUICK','PROFESSIONAL'].includes(b.mode));s.mode=b.mode}
   if(b.brief&&!equal(s.brief,b.brief)){

@@ -9,6 +9,7 @@ Khung Hình phục vụ hai mục đích. Local Mode là công cụ sản xuất
 | 09.2 | Local Production Mode và Portfolio Demo Mode. |
 | 09.3 | Đã triển khai [Portfolio Demo](https://khung-hinh-portfolio.onrender.com/) trên Render Free từ GitHub. |
 | 09.4 | Đã kiểm tra bản Demo trực tuyến. Bổ sung bài kiểm tra sau deploy, tối ưu tải Dashboard và điều hướng Storyboard. Xem [kết quả và giới hạn](PROGRESS.md). |
+| 09.4.2 | Dùng chung giao diện xưởng cho chỉnh sửa và Demo, tách dữ liệu và quyền AI, bổ sung tạo kịch bản thủ công. |
 | 10 | Advanced Rendering và Final Video Export. |
 | 11 | End-to-End Automated Video Production Pipeline. |
 | 12 | Professional UI/UX Redesign. |

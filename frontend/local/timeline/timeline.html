@@ -2,9 +2,9 @@
 <html lang="vi"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:">
-<title>Timeline Editor • Khung Hình</title><link rel="stylesheet" href="/frontend/local/timeline/timeline.css"><link rel="stylesheet" href="/frontend/local/timeline/audio-workspace.css">
+<title>Timeline Editor • Khung Hình</title><link rel="stylesheet" href="./frontend/local/timeline/timeline.css"><link rel="stylesheet" href="./frontend/local/timeline/audio-workspace.css">
 </head><body>
-<header class="top"><a class="brand" href="/">◩ Khung Hình</a><strong>Timeline Editor</strong><span class="pill">LOCAL MODE</span><select id="project" aria-label="Dự án"></select><nav><a id="production">Sản xuất</a><a id="quality">Kiểm tra chất lượng</a></nav></header>
+<header class="top"><a class="brand" href="./">◩ Khung Hình</a><strong>Timeline Editor</strong><span class="pill">LOCAL MODE</span><select id="project" aria-label="Dự án"></select><nav><a id="production">Sản xuất</a><a id="quality">Kiểm tra chất lượng</a></nav></header>
 <div class="toolbar">
  <select id="sequences" aria-label="Bản dựng"></select><button id="new">＋ Bản dựng</button><button id="history">Phiên bản</button>
  <button id="undo">Hoàn tác</button><button id="redo">Làm lại</button><button id="save">Lưu</button><output id="sync" role="status"></output>
@@ -35,5 +35,5 @@
 </section>
 <details class="panel jobs" open><summary>Hàng đợi xuất</summary><div id="jobs"></div></details>
 <dialog id="dialog"></dialog><div id="toast" role="status" hidden></div>
-<script type="module" src="/frontend/local/timeline/timeline.js"></script>
+<script type="module" src="./frontend/local/timeline/timeline.js"></script>
 </body></html>

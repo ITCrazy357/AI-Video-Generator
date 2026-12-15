@@ -79,6 +79,6 @@ Giữ Node HTTP và frontend tĩnh. Facade database có SQLite cho local và Pos
 
 Khung Hình có hai mục tiêu là sản xuất video cá nhân và trình diễn portfolio Backend Developer. Local Mode giữ editor và pipeline cục bộ. Demo Mode dùng nguồn mẫu công khai, mock văn bản, storyboard/Timeline dùng module chung, bản nháp và queue mô phỏng riêng trong trình duyệt. Một source, lựa chọn mode do cấu hình máy chủ quyết định. Render dự kiến chỉ chạy Demo. Neon và B2 là tùy chọn lưu trữ trong tương lai, nằm ngoài dependency của Demo hiện tại.
 
-Portfolio hiện có thêm cấu hình `APP_MODE=portfolio` dùng lại giao diện Local qua workspace tạm theo từng phiên. Các workspace dùng SQLite và media mẫu riêng, backend chặn kết nối AI thật, khóa API và sao lưu SQLite. Bản Demo rút gọn tiếp tục dùng `APP_MODE=demo`.
+Portfolio chạy `APP_MODE=portfolio` và dùng lại giao diện Local. Xưởng chỉnh sửa ở `/` bắt đầu với dự án trống và yêu cầu API key cho tác vụ AI. Bản Demo đầy đủ ở `/demo-workspace/` có mẫu và Mock. Mỗi lựa chọn có cookie, SQLite và media tạm riêng. Backend công khai chặn nhập khóa, kết nối Live và sao lưu SQLite. Demo rút gọn ở `/preview` vẫn dùng được khi hết phiên. Có thể chạy riêng bản rút gọn với `APP_MODE=demo`.
 
 Kế hoạch tài khoản, đăng nhập, quản lý gói, thanh toán và SaaS đã dừng. Các migration Phase 09.1 được giữ để tương thích. Trường ownership nullable chưa được dùng. [Local Mode](docs/LOCAL_MODE.md) · [Demo Mode](docs/DEMO_MODE.md) · [Portfolio Render](docs/RENDER_DEPLOYMENT.md).

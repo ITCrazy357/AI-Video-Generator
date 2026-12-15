@@ -1,4 +1,4 @@
-import {allow,notify} from '../../common/ai-ui.js'
+import {allow,notify,workspaceProfile} from '../../common/ai-ui.js'
 const $=id=>document.getElementById(id),el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e}
 const note=t=>$('notice').textContent=t
 const empty=()=>({title:'Dự án mới',idea:'',style:'',ratio:'9:16',count:3,secs:4,audio:false,guide:'',shots:[]})
@@ -8,13 +8,13 @@ const demo={...empty(),sample:true,title:'Thung lũng thức giấc',idea:'Theo 
 {beat:'Khinh khí cầu bay qua mặt trời rồi thu nhỏ dần.',prompt:'Pull back to a wide view. The balloon drifts across the sun and away, above the misty violet hills.',line:'Thung lũng đã thức giấc.'}
 ].map((s,i)=>({...s,file:'demo/'+(i+1)+'.mp4'}))}
 
-let projects=[],p,busy=false,stop=false,mock=true,dirty=false,timer,saving,failed=false
+let projects=[],p,busy=false,stop=false,mock=true,dirty=false,timer,saving,failed=false,portfolioMode
 const ref=()=>({id:p.id,rev:p.rev})
-function session(k,v){try{if(v===undefined)return sessionStorage.getItem(k);sessionStorage.setItem(k,v)}catch{}}
+function session(k,v){try{const key=portfolioMode?'kh-'+portfolioMode+'-'+k:k;if(v===undefined)return sessionStorage.getItem(key);sessionStorage.setItem(key,v)}catch{}}
 async function api(path,b={}){
  const headers={'Content-Type':'application/json'}
 
- const res=await fetch('/'+path,{method:'POST',headers,body:JSON.stringify(b)})
+ const res=await fetch('./'+path,{method:'POST',headers,body:JSON.stringify(b)})
  const j=await res.json()
  if(!res.ok){if(j.access)notify(j.access,'Tạo video');throw Error(j.error)}
  return j
@@ -92,7 +92,7 @@ async function openProject(doc){
  p=doc
  $('filter').value=p.status;$('search').value=''
  session('current',p.id)
- try{localStorage.setItem('khung-current',p.id)}catch{}
+ if(!portfolioMode)try{localStorage.setItem('khung-current',p.id)}catch{}
  dirty=failed=false
  $('retryBar').hidden=true
  $('warning').textContent=p.missing.length?'Thiếu media • '+p.missing.join(', '):''
@@ -141,8 +141,8 @@ for(const [k,op] of Object.entries({rename:'rename',duplicate:'duplicate',archiv
 }
 function spec(){return {ratio:p.ratio,secs:p.secs,count:p.count,audio:p.audio}}
 
-function video(file){const v=el('video');v.src='/'+file;v.controls=true;v.playsInline=true;v.preload='metadata';return v}
-function link(file,label){const a=el('a',label,'link');a.href='/'+file;a.download=file.split('/').pop();return a}
+function video(file){const v=el('video');v.src='./'+file;v.controls=true;v.playsInline=true;v.preload='metadata';return v}
+function link(file,label){const a=el('a',label,'link');a.href='./'+file;a.download=file.split('/').pop();return a}
 function download(data,name){const a=el('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/plain;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 function field(s,name,label,rows){let l=el('label',label),t=el('textarea');t.rows=rows;t.value=s[name]||'';t.oninput=()=>{s[name]=t.value;save()};l.append(t);return l}
 function showTime(){ $('length').textContent='Dự kiến '+p.count*p.secs+' giây  ·  '+p.ratio+'  ·  720p' }
@@ -190,7 +190,7 @@ for(const k of ['count','ratio','secs','audio'])$(k).onchange=()=>run(async()=>{
 async function writer(step){
  if(!await allow('text',step,step==='ideas'?'Gợi ý 3 ý tưởng':'Viết kịch bản'))return
  await flush()
- location.assign('/studio.html?id='+p.id+(step==='ideas'?'#ideas':'#script'))
+ location.assign('./studio.html?id='+p.id+(step==='ideas'?'#ideas':'#script'))
 }
 $('suggest').onclick=()=>run(()=>writer('ideas'),true)
 async function plan(j){
@@ -310,20 +310,22 @@ for(const k of ['verify','recover'])$(k).onclick=()=>run(async()=>{
 })
 async function boot(){
  lock(true)
- const h=await fetch('/health').then(r=>r.json())
- if(h.appMode==='portfolio'){
-  document.querySelector('header .pill').textContent='PORTFOLIO'
-  $('warning').textContent='Portfolio • Dữ liệu tạm thời, riêng theo trình duyệt. Tải JSON để giữ bản nháp. Tác vụ AI dùng mô phỏng.'
+ const h=await workspaceProfile()
+ portfolioMode=h.portfolioMode
+ if(portfolioMode){
+  document.querySelector('header .pill').textContent=portfolioMode==='demo'?'DEMO · MOCK':'XƯỞNG CHỈNH SỬA'
+  $('warning').textContent='Dữ liệu tạm thời, riêng theo phiên. Tải JSON để giữ bản nháp.'
+  $('workspaceEntry').hidden=false
   $('database').hidden=true
  }
  mock=h.videoMode==='mock'
  $('ff').textContent=h.hasFF?'✓ FFmpeg đã sẵn sàng':'Cài FFmpeg để ghép MP4.'
- $('provider').textContent=mock?'MOCK • Dựng thử bằng clip mẫu 4 giây.':'Tác vụ AI dùng cấu hình trong Quản lý API. Nội dung tự soạn được lưu cục bộ.'
- if(mock)$('all').textContent='Mô phỏng cảnh còn thiếu'
+ $('provider').textContent=mock?'MOCK • Dựng thử bằng clip mẫu 4 giây.':'Tác vụ AI cần API key và model phù hợp.'
+ $('all').textContent=mock?'Mô phỏng cảnh còn thiếu':'Dựng các cảnh còn thiếu'
  let preferred=session('current'),warning=''
- try{
+ if(!portfolioMode)try{
   preferred ||= localStorage.getItem('khung-current')
-  const raw=h.appMode==='portfolio'?null:localStorage.getItem('khung-1')
+  const raw=localStorage.getItem('khung-1')
   if(raw){
    const r=await api('migrate',{raw})
    if(!preferred)preferred=r.ids[r.index]||r.ids[0]
@@ -333,7 +335,7 @@ async function boot(){
  const rows=await api('list')
  const row=rows.find(x=>x.id===preferred)||rows.find(x=>x.status==='ACTIVE')||rows[0]
  if(row)await openProject(await api('get',{id:row.id}))
- else await add(demo)
+ else await add(portfolioMode==='official'?empty():demo)
  if(warning)$('warning').textContent+=warning
  lock(false)
 }
@@ -342,7 +344,7 @@ boot().catch(e=>{$('warning').textContent='Không mở được dự án. '+e.me
 
 window.addEventListener('message',async e=>{
  if(e.origin!==location.origin||e.data!=='kh-access-refresh')return
- const h=await fetch('/health').then(r=>r.json())
+ const h=await fetch('./health').then(r=>r.json())
  mock=h.videoMode==='mock'
  $('provider').textContent=mock?'MOCK • Clip mẫu cục bộ.':'Cấu hình API • '+h.videoMode.toUpperCase()
  $('all').textContent=mock?'Mô phỏng cảnh còn thiếu':'Dựng các cảnh còn thiếu'
@@ -350,9 +352,9 @@ window.addEventListener('message',async e=>{
   if(!p.shots[i]?.job)b.textContent=mock?'Mô phỏng cảnh này':'Dựng cảnh này'
  })
 })
-$('production').onclick=()=>run(()=>location.assign('/video-production.html?id='+p.id))
-$('timeline').onclick=()=>run(()=>location.assign('/timeline.html?id='+p.id))
-$('storyboard').onclick=()=>run(()=>location.assign('/storyboard.html?id='+p.id))
-$('library').onclick=()=>run(()=>location.assign('/library.html?id='+p.id))
-$('writer').onclick=()=>run(()=>location.assign('/studio.html?id='+p.id))
+$('production').onclick=()=>run(()=>location.assign('./video-production.html?id='+p.id))
+$('timeline').onclick=()=>run(()=>location.assign('./timeline.html?id='+p.id))
+$('storyboard').onclick=()=>run(()=>location.assign('./storyboard.html?id='+p.id))
+$('library').onclick=()=>run(()=>location.assign('./library.html?id='+p.id))
+$('writer').onclick=()=>run(()=>location.assign('./studio.html?id='+p.id))
 

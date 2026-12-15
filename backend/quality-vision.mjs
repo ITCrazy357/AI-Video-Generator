@@ -1,6 +1,6 @@
-import {guard} from './access.mjs'
-import {inspect} from './access.mjs'
+import {guard,inspect} from './access.mjs'
 import {check} from './errors.mjs'
+import {config} from './config.mjs'
 
 export class MockVisionProvider{
  getCapabilities(){return {mode:'mock',implemented:true,image:true,comparison:true,frames:true,video:false,review:true,continuity:true}}
@@ -21,6 +21,7 @@ export class MockVisionProvider{
 }
 export function vision(client,mode,scenario='neutral'){
  if(mode==='mock'){
+  if(config.features.portfolioMode==='official')guard(client,'vision','inspect')
   const mock=new MockVisionProvider()
   mock.validateConfiguration(scenario);return mock.reviewShot(scenario)
  }

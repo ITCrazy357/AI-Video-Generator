@@ -2,6 +2,7 @@ import {clip,dissolve,end,exportSRT,lengthOf,locate,move,ordered,parseSRT,remove
 import {AudioWorkspace} from './audio-workspace.js'
 import {floorFrame,fpsLabel,rateChoices,roles} from '../../../shared/audio-model.mjs'
 import {TimelinePreview} from '../../common/timeline-preview.js'
+import {workspaceProfile} from '../../common/ai-ui.js'
 
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search)
 const ui=Object.fromEntries(['monitor','layers','caption','placeholder','rendered','play','clock','total','editPreview'].map(id=>[id,$(id)]))
@@ -37,7 +38,7 @@ function select(options,value,fn){
  return x
 }
 const link=(text,path,download)=>{
- const a=node('a','',text);a.href='/'+path
+ const a=node('a','',text);a.href='./'+path
  if(download)a.download=download
  return a
 }
@@ -58,7 +59,7 @@ function download(name,body,mime){
  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 async function api(op,body={},route='timeline'){
- const res=await fetch('/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:project,op,...body})})
+ const res=await fetch('./'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:project,op,...body})})
  const result=await res.json()
  if(!res.ok)throw Object.assign(Error(result.error),{status:res.status,access:result.access})
  return result
@@ -120,8 +121,8 @@ function route(id){
 function navigation(row){
  const query=new URLSearchParams({id:project})
  if(row?.board){query.set('board',row.board);query.set('version',row.board_version)}
- $('production').href='/video-production.html?'+query
- $('quality').href='/quality.html?'+query
+ $('production').href='./video-production.html?'+query
+ $('quality').href='./quality.html?'+query
 }
 function setLibrary(entries){
  for(const asset of entries)media.set(asset.id,asset)
@@ -173,7 +174,7 @@ function drawMedia(){
  $('media').replaceChildren(...(list.length?list.slice(0,250).map(asset=>{
   let thumb
   if(asset.thumb||asset.kind==='image'){
-   thumb=node('img','');thumb.src='/'+(asset.thumb||asset.path);thumb.loading='lazy';thumb.alt=''
+   thumb=node('img','');thumb.src='./'+(asset.thumb||asset.path);thumb.loading='lazy';thumb.alt=''
   }else thumb=node('span','icon',asset.kind==='audio'?'Âm':'MP4')
   const entry=div('asset',thumb,div('',node('strong','',asset.label),small(modes[asset.kind]+(asset.seconds?' · '+asset.seconds+' s':''))),
    button('＋',()=>addMedia(asset,selectedTrack)))
@@ -401,7 +402,7 @@ async function uploads(files){
  for(const f of files){
   $('sync').textContent='Đang nhập '+f.name+'…'
   try{
-   const response=await fetch('/timeline-upload/'+project,{method:'POST',headers:{'Content-Type':'application/octet-stream','X-File-Name':encodeURIComponent(f.name)},body:f})
+   const response=await fetch('./timeline-upload/'+project,{method:'POST',headers:{'Content-Type':'application/octet-stream','X-File-Name':encodeURIComponent(f.name)},body:f})
    const value=await response.json()
    if(!response.ok)throw Error(value.error)
    if(!value.kind){value.kind='video';value.label=value.name;value.path=value.file;Object.assign(value,value.meta)}
@@ -551,6 +552,9 @@ async function exportDialog(){
    },'accent')))
 }
 async function boot(){
+ const {portfolioMode}=await workspaceProfile()
+ audio.official=portfolioMode==='official'
+ if(portfolioMode)document.querySelector('header .pill').textContent=audio.official?'XƯỞNG CHỈNH SỬA':'DEMO · MOCK'
  const projects=(await api('list',{},'list')).filter(x=>x.status==='ACTIVE')
  if(!projects.some(x=>x.id===project))project=projects[0]?.id
  $('project').replaceChildren(...projects.map(x=>new Option(x.title,x.id)))
@@ -582,7 +586,7 @@ async function boot(){
  $('dropMedia').ondragover=e=>{if(e.dataTransfer.types.includes('Files')){e.preventDefault();$('dropMedia').classList.add('drag')}}
  $('dropMedia').ondragleave=()=>$('dropMedia').classList.remove('drag')
  $('dropMedia').ondrop=safely(e=>{e.preventDefault();$('dropMedia').classList.remove('drag');return uploads(e.dataTransfer.files)})
- events=new EventSource('/production-events/'+project)
+ events=new EventSource('./production-events/'+project)
  events.addEventListener('update',()=>refreshJobs().catch(()=>{}))
  setInterval(()=>refreshJobs().catch(()=>{}),4500)
  window.addEventListener('beforeunload',event=>{if(dirty||pending){event.preventDefault();event.returnValue=true}})

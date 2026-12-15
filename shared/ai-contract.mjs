@@ -1,4 +1,5 @@
 export const tokenNotice='Đã hết Token API, vui lòng nạp thêm hoặc đổi API khác để tiếp tục sử dụng'
+export const apiKeyRequired='Cần cung cấp API key để sử dụng chức năng AI này.'
 export const groups={
  text:['TEXT_AI','AI văn bản',['ideas','direction','outline','screenplay','dialogue','continuity','review','revision','director','enhance']],
  image:['IMAGE_AI','AI hình ảnh',['textToImage','imageToImage']],
@@ -24,7 +25,7 @@ export const reasons={
 export function decision(group,mode,provider,model,state,detail){
  const reason=detail||reasons[state]
  const exhausted=mode==='cloud'&&['NOT_CONFIGURED','MISSING_API_KEY','INSUFFICIENT_CREDITS','QUOTA_EXCEEDED'].includes(state)
- return {group,mode,provider,model,state,reason,message:exhausted?tokenNotice:reason,allowed:['READY','LOCAL_READY','MOCK'].includes(state)}
+ return {group,mode,provider,model,state,reason,message:state==='MISSING_API_KEY'&&detail?detail:exhausted?tokenNotice:reason,allowed:['READY','LOCAL_READY','MOCK'].includes(state)}
 }
 export function classify(status,code){
  if(['insufficient_quota','quota_exceeded','billing_hard_limit_reached'].includes(code))return 'QUOTA_EXCEEDED'
