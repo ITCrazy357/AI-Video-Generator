@@ -3,37 +3,39 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:">
 <title>Timeline Editor • Khung Hình</title><link rel="stylesheet" href="./frontend/local/timeline/timeline.css"><link rel="stylesheet" href="./frontend/local/timeline/audio-workspace.css">
-</head><body>
-<header class="top"><a class="brand" href="./">◩ Khung Hình</a><strong>Timeline Editor</strong><span class="pill">LOCAL MODE</span><select id="project" aria-label="Dự án"></select><nav><a id="production">Sản xuất</a><a id="quality">Kiểm tra chất lượng</a></nav></header>
+<link rel="stylesheet" href="./frontend/common/design.css"><link rel="stylesheet" href="./frontend/common/shell.css"></head><body class="kh-ui " data-kh-page="timeline">
+<header class="kh-topbar top"><a class="brand" href="./">◩ Khung Hình</a><strong>Timeline Editor</strong><span class="pill">LOCAL MODE</span><select id="project" aria-label="Dự án"></select><nav><a id="production">Sản xuất</a><a id="quality">Kiểm tra chất lượng</a></nav><button id="export" class="accent">Xuất MP4</button></header>
 <div class="toolbar">
  <select id="sequences" aria-label="Bản dựng"></select><button id="new">＋ Bản dựng</button><button id="history">Phiên bản</button>
  <button id="undo">Hoàn tác</button><button id="redo">Làm lại</button><button id="save">Lưu</button><output id="sync" role="status"></output>
- <div class="spacer"></div><button id="settings">Thiết lập</button><button id="audioToggle" aria-expanded="false" aria-controls="audioWorkspace">Âm thanh &amp; Phụ đề</button><button id="srt">Phụ đề</button><button id="export" class="accent">Xuất MP4</button>
+ <div class="spacer"></div><button id="mediaToggle" aria-expanded="true" aria-controls="timelineMedia">Thư viện</button><button id="inspectorToggle" aria-expanded="true" aria-controls="inspectPanel">Thuộc tính</button><button id="settings">Thiết lập</button><button id="audioToggle" aria-expanded="false" aria-controls="audioWorkspace">Âm thanh &amp; Phụ đề</button><button id="srt">Phụ đề</button>
 </div>
 <main id="workspace">
- <section class="panel media-bin">
+ <section class="panel media-bin" id="timelineMedia">
   <div class="panel-heading"><h2>Media</h2><button id="import">＋ Nhập tệp</button></div>
   <div id="dropMedia"><input id="files" type="file" multiple accept=".mp4,.mov,.webm,.mkv,.avi,.wav,.mp3,.m4a,.aac,.flac,.ogg,.png,.jpg,.jpeg,.webp" hidden>
    <input id="search" type="search" placeholder="Tìm theo tên media" aria-label="Tìm media"><div id="media"></div>
   </div>
  </section>
+ <div id="mediaDivider" class="timeline-divider" role="separator" tabindex="0" aria-label="Độ rộng thư viện" aria-orientation="vertical" aria-controls="timelineMedia"></div>
  <section class="panel viewer">
-  <div class="panel-heading"><div><h1 id="title">Timeline Editor</h1><p id="settingsInfo"></p></div><button id="full">Toàn màn hình</button></div>
+  <div class="panel-heading"><div><h1 id="title">Timeline Editor</h1><p id="settingsInfo"></p></div><div class="row"><button id="timelineFocus" aria-pressed="false">Tập trung</button><button id="full">Toàn màn hình</button></div></div>
   <div id="monitor"><div id="layers"></div><p id="placeholder" hidden>Thiếu video</p><div id="caption"></div><video id="rendered" controls playsinline preload="metadata" hidden></video></div>
   <div class="transport"><button id="home" aria-label="Đầu bản dựng">|◀</button><button id="prev" aria-label="Lùi một frame">‹</button>
    <button id="play">Phát</button><button id="next" aria-label="Tiến một frame">›</button><button id="end" aria-label="Cuối bản dựng">▶|</button>
    <output id="clock">00:00:00:00</output><span id="total"></span><div class="spacer"></div><button id="editPreview" hidden>Về Timeline</button></div>
  </section>
+ <div id="inspectorDivider" class="timeline-divider" role="separator" tabindex="0" aria-label="Độ rộng thuộc tính" aria-orientation="vertical" aria-controls="inspectPanel"></div>
  <details class="panel inspector" id="inspectPanel" open><summary>Thuộc tính clip</summary><div id="inspector"></div></details>
 </main>
 <section id="audioWorkspace" class="panel audio-workspace" aria-label="Âm thanh và phụ đề" hidden></section>
 <section class="panel edit-area">
  <div class="toolrow"><h2>Timeline</h2><button id="addTrack">＋ Track</button><button id="split">Tách tại playhead</button><button id="delete">Xóa clip</button><button id="ripple">Xóa dồn</button>
   <button id="mark">Đánh dấu</button><label class="toggle"><input type="checkbox" id="snap" checked> Bắt điểm</label>
-  <div class="spacer"></div><label class="toggle">Zoom <input id="zoom" type="range" min="20" max="600" value="95" aria-label="Zoom timeline"></label></div>
+  <div class="spacer"></div><button id="fitTimeline">Vừa chiều rộng</button><label class="toggle">Zoom <input id="zoom" type="range" min="20" max="600" value="95" aria-label="Zoom timeline"></label></div>
  <div id="timelineScroll"><div id="timelineContent"></div></div>
 </section>
-<details class="panel jobs" open><summary>Hàng đợi xuất</summary><div id="jobs"></div></details>
+<details class="panel jobs" id="exportHistory" open><summary>Lịch sử và hàng đợi xuất</summary><div id="jobs"></div></details>
 <dialog id="dialog"></dialog><div id="toast" role="status" hidden></div>
 <script type="module" src="./frontend/local/demo-tour.js"></script><script type="module" src="./frontend/local/timeline/timeline.js"></script>
-</body></html>
+<script type="module" src="./frontend/common/shell.js"></script></body></html>

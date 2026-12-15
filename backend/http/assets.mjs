@@ -8,7 +8,7 @@ import {qualityFile} from '../quality.mjs'
 import {pipelineFile} from '../pipeline/delivery.mjs'
 
 const features={
- home:['index.html','ui.js'],
+ home:['index.html','ui.js','dashboard.css'],
  studio:['studio.html','studio.js','studio.css'],
  library:['library.html','library.js','library.css'],
  settings:['api-settings.html','api-settings.js','ai.css'],
@@ -23,7 +23,7 @@ const pageFiles=new Map(featureFiles.filter(file=>file.endsWith('.html')).map(fi
 export const pages=new Set(pageFiles.keys())
 const publicFiles=new Set([
  ...featureFiles.filter(file=>!file.endsWith('.html')),
- ...['ai-ui.js','board-media.js','timeline-preview.js','demo-tour.js','demo-tour.css'].map(file=>'frontend/common/'+file),
+ ...['ai-ui.js','board-media.js','timeline-preview.js','demo-tour.js','demo-tour.css','design.css','shell.css','shell.js'].map(file=>'frontend/common/'+file),
  'frontend/local/demo-tour.js',
  ...['ai-contract.mjs','creative.mjs','planning.mjs','camera.mjs','production.mjs','timeline-model.mjs','audio-model.mjs','subtitle-model.mjs','export-profile.mjs','pipeline.mjs'].map(file=>'shared/'+file)
 ])

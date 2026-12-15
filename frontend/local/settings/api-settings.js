@@ -26,11 +26,14 @@ function summary(card,name,model,badge,hash){
 function render(message=''){
  tab=Object.hasOwn(tabs,location.hash.slice(1))?location.hash.slice(1):'overview'
  $('[role=alert]').textContent=''
- $('nav').replaceChildren()
+ $('#settingsNav').replaceChildren()
  for(const [key,title] of Object.entries(tabs)){
-  const a=node('a',title,key===tab?'active':'');a.href='#'+key;$('nav').append(a)
+  const a=node('a',title,key===tab?'active':'')
+  a.href='#'+key
+  if(key===tab)a.setAttribute('aria-current','page')
+  $('#settingsNav').append(a)
  }
- $('nav').scrollLeft=$('nav .active').offsetLeft-$('nav').offsetLeft
+ $('#settingsNav').scrollLeft=$('#settingsNav .active').offsetLeft-$('#settingsNav').offsetLeft
  const card=node('article','');card.append(node('h2',tabs[tab]));panel.replaceChildren(card)
  $('#back').textContent='Quay lại'
  if(state.portfolio){

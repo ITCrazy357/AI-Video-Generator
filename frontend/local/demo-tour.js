@@ -27,7 +27,7 @@ if(location.pathname.startsWith(base)){
  entry.type='button';entry.textContent='Hướng dẫn tạo video'
  document.querySelector('header')?.append(entry)
  const url=new URL(location.href),pending=url.searchParams.get('tour')
- const project=()=>document.querySelector('select#projects,select#project')?.value||url.searchParams.get('id')
+ const project=()=>document.body.dataset.khProject||document.querySelector('select#projects,select#project')?.value||url.searchParams.get('id')
  const tour=createDemoTour({steps,trigger:entry,prepare(step,index){
   const id=project()
   if(!id)return false

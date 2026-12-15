@@ -195,6 +195,7 @@ try{
  await a.reload()
  await a.waitForFunction(()=>document.querySelector('.scene details textarea')?.value==='Prompt lần hai')
  ok('Prompt autosave and reload')
+ await a.click('.library .project-menu summary')
  await a.click('#archive')
  await a.waitForFunction(()=>document.querySelector('#filter').value==='ARCHIVED')
  await a.click('#undo')

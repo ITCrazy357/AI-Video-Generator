@@ -1,0 +1,121 @@
+.kh-ui {
+  --kh-sidebar: 228px;
+  --base: var(--kh-bg);
+  --page: var(--kh-bg);
+  --panel: var(--kh-surface);
+  --panel2: var(--kh-raised);
+  --surface: var(--kh-surface);
+  --line: var(--kh-border);
+  --edge: var(--kh-border);
+  --text: var(--kh-text);
+  --ink: var(--kh-text);
+  --muted: var(--kh-secondary);
+  --gold: var(--kh-accent);
+  padding-inline-start: var(--kh-sidebar);
+  min-block-size: 100vh;
+}
+.kh-ui[data-kh-compact] { --kh-sidebar: 66px; }
+.kh-ui[data-timeline-focus] { --kh-sidebar: 0px; }
+.kh-ui[data-timeline-focus] > .kh-rail { display: none; }
+.kh-ui > .kh-topbar, .kh-ui .kh-topbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--kh-2) var(--kh-3);
+  min-block-size: 60px;
+  max-inline-size: none;
+  margin: 0;
+  padding: var(--kh-2) clamp(12px, 2.3vw, 32px);
+  border-bottom: var(--kh-border-width) solid var(--kh-border);
+  background: var(--kh-bg);
+}
+.kh-ui .kh-topbar .kh-crumb {
+  flex: 1 1 auto;
+  color: var(--kh-text);
+  font-size: var(--kh-small);
+  font-weight: 700;
+}
+.kh-topbar .kh-mode { white-space: nowrap; }
+[data-kh-page=home] .kh-topbar :is(b,.pill,#storyboard,#production,#pipeline,#timeline,#library,#apiCenter),
+[data-kh-page=studio] .kh-topbar :is(#back,#apiCenter,.line),
+[data-kh-page=library] .kh-topbar #apiCenter,
+[data-kh-page=storyboard] .kh-topbar :is(.brand,#writer,#library,#productionLink,#apiCenter,strong),
+[data-kh-page=production] .kh-topbar :is(.brand,#boardLink,#qualityLink,#timelineLink,#apiCenter,strong),
+[data-kh-page=quality] .kh-topbar :is(.brand,#production,#timeline,#apiCenter,strong),
+[data-kh-page=timeline] .kh-topbar :is(.brand,nav,.pill,strong),
+[data-kh-page=pipeline] .kh-topbar :is(a[href="./"],#apiCenter,#badge),
+[data-kh-page=settings] .kh-topbar :is(a,b) { display: none; }
+.kh-ui .kh-topbar select { margin: 0; inline-size: min(260px, 100%); min-inline-size: 0; }
+.kh-ui .kh-rail {
+  position: fixed;
+  z-index: var(--kh-z-rail);
+  inset: 0 auto 0 0;
+  inline-size: var(--kh-sidebar);
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  padding: var(--kh-3);
+  background: var(--kh-rail);
+  border: 0;
+  border-inline-end: var(--kh-border-width) solid var(--kh-border);
+  overflow-y: auto;
+}
+.kh-brand { display: flex; align-items: center; gap: var(--kh-3); color: var(--kh-text); font: 700 1.1rem var(--kh-font); letter-spacing: -.035em; text-decoration: none; white-space: nowrap; }
+.kh-brand svg { inline-size: 33px; block-size: 33px; flex: none; color: var(--kh-accent); }
+.kh-ui .kh-rail > .kh-brand, .kh-drawer > .kh-brand { display: flex; padding: var(--kh-1) var(--kh-1) var(--kh-3); color: var(--kh-text); }
+.kh-ui .kh-nav { margin: 0; display: grid; gap: var(--kh-3); }
+.kh-nav section { min-inline-size: 0; }
+.kh-ui .kh-nav h2 { margin: 0 0 var(--kh-1); padding: var(--kh-1) var(--kh-2); color: var(--kh-muted); font: 650 .72rem var(--kh-font); letter-spacing: .035em; text-transform: uppercase; }
+.kh-ui .kh-nav a {
+  display: flex;
+  align-items: center;
+  gap: var(--kh-2);
+  color: var(--kh-secondary);
+  padding: var(--kh-2);
+  min-block-size: 37px;
+  border-radius: var(--kh-radius);
+  text-decoration: none;
+  font: 600 var(--kh-caption)/1.3 var(--kh-font);
+}
+.kh-ui .kh-nav a:hover { color: var(--kh-text); background: var(--kh-raised); }
+.kh-ui .kh-nav a[aria-current=page] { color: var(--kh-accent); background: var(--kh-accent-soft); }
+.kh-rail-foot { margin-block-start: auto; padding-block-start: var(--kh-3); display: flex; gap: var(--kh-2); }
+.kh-rail-foot button { flex: 1; }
+.kh-collapse svg { inline-size: 18px; block-size: 18px; flex: none; }
+.kh-ui[data-kh-compact] .kh-rail :is(.kh-link-text,.kh-brand span,.kh-nav h2,.kh-collapse span) { display: none; }
+[data-kh-compact] .kh-rail .kh-nav a { justify-content: center; }
+.kh-ui .kh-toggle { display: none; }
+.kh-ui .kh-drawer { margin: 0; inline-size: min(310px, 87vw); max-inline-size: none; block-size: 100dvh; max-block-size: none; border-radius: 0 var(--kh-radius-lg) var(--kh-radius-lg) 0; }
+.kh-drawer-heading { justify-content: space-between; margin-block-end: var(--kh-4); }
+.kh-palette h2 { margin: 0; }
+.kh-palette input { width: 100%; padding: var(--kh-3); color: var(--kh-text); background: var(--kh-field); border: 1px solid var(--kh-border); border-radius: var(--kh-radius); }
+.kh-palette .kh-nav { margin-top: var(--kh-3); }
+.kh-skip { position: fixed; z-index: 100; top: var(--kh-2); left: var(--kh-2); transform: translateY(-160%); }
+.kh-skip:focus { transform: none; }
+.kh-ui [data-kh-main] { scroll-margin-block-start: var(--kh-3); }
+.kh-ui[data-kh-page=library] { display: grid; grid-template-columns: minmax(156px, 194px) minmax(0, 1fr); }
+.kh-ui[data-kh-page=library] > aside:not(.kh-rail) { background: var(--kh-bg); min-block-size: 0; }
+.kh-ui[data-kh-page=library] > aside:not(.kh-rail) > a { display: none; }
+.kh-ui[data-kh-page=settings] main { width: min(1180px, calc(100% - 32px)); }
+.kh-ui[data-kh-page=studio] main { width: min(1450px, 100%); }
+.kh-ui .kh-rail .kh-nav { border: 0; }
+@media (max-width: 1160px) {
+  .kh-ui { --kh-sidebar: 66px; }
+  .kh-ui .kh-rail :is(.kh-link-text,.kh-brand span,.kh-nav h2,.kh-collapse span) { display: none; }
+  .kh-ui .kh-rail .kh-nav a { justify-content: center; }
+  .kh-collapse { visibility: hidden; }
+}
+@media (max-width: 780px) {
+  .kh-ui, .kh-ui[data-kh-compact] { --kh-sidebar: 0px; }
+  .kh-ui .kh-rail { display: none; }
+  .kh-ui .kh-toggle { display: inline-flex; }
+  .kh-ui .kh-topbar select { flex: 1 1 100%; }
+  .kh-ui .kh-topbar .kh-mode { margin-inline-start: auto; }
+  .kh-ui[data-kh-page=library] { display: grid; grid-template-columns: minmax(0,1fr); align-content: start; }
+  .kh-ui[data-kh-page=library] > .workspace { display: contents; }
+  .kh-ui[data-kh-page=library] .kh-topbar { grid-row: 1; }
+  .kh-ui[data-kh-page=library] > aside:not(.kh-rail) { grid-row: 2; padding: 0 var(--kh-3); }
+  .kh-ui[data-kh-page=library] > aside:not(.kh-rail) nav { margin: var(--kh-1) 0; }
+  .kh-ui[data-kh-page=library] main { grid-row: 3; width: 100%; }
+}

@@ -9,18 +9,19 @@ import {MockTextProvider} from '../text/mock.mjs'
 
 const mime={
  '.html':'text/html;charset=utf-8','.css':'text/css;charset=utf-8','.js':'text/javascript;charset=utf-8',
- '.mjs':'text/javascript;charset=utf-8','.json':'application/json;charset=utf-8','.mp4':'video/mp4','.m4a':'audio/mp4','.jpg':'image/jpeg'
+ '.mjs':'text/javascript;charset=utf-8','.json':'application/json;charset=utf-8','.mp4':'video/mp4','.m4a':'audio/mp4','.jpg':'image/jpeg','.webp':'image/webp'
 }
 const publicFiles=[
  'frontend/demo/portfolio.css','frontend/demo/portfolio.js','frontend/common/timeline-preview.js',
- 'frontend/common/demo-tour.js','frontend/common/demo-tour.css',
+ 'frontend/common/demo-tour.js','frontend/common/demo-tour.css','frontend/common/design.css','frontend/demo/entry.css',
  ...['creative.mjs','planning.mjs','timeline-model.mjs','audio-model.mjs','subtitle-model.mjs'].map(file=>'shared/'+file)
 ]
 const aliases=new Map(publicFiles.map(file=>['/'+posix.basename(file),'/'+file]))
 const allowed=[
  ['/','frontend/demo/portfolio.html'],
  ...publicFiles.map(file=>['/'+file,file]),
- ...['samples.r1.json','train.r1.mp4','product.r1.mp4','water.r1.mp4','score.r1.m4a','train.r1.jpg'].map(file=>['/portfolio-media/'+file,'frontend/demo/media/'+file])
+ ...['samples.r1.json','train.r1.mp4','product.r1.mp4','water.r1.mp4','score.r1.m4a','train.r1.jpg','timeline-workspace.r1.webp']
+  .map(file=>['/portfolio-media/'+file,'frontend/demo/media/'+file])
 ]
 const maxPublicBytes=8*1024*1024
 let publicBytes=0

@@ -6,67 +6,58 @@
  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; object-src 'none'">
  <title>Xưởng sản xuất tự động · Khung Hình</title>
  <link rel="stylesheet" href="./frontend/local/pipeline/pipeline.css">
-</head>
-<body>
- <header class="mast"><a href="./">◩ Khung Hình</a><a href="#setup">Yêu cầu sản xuất</a><a href="#monitor">Tiến độ</a><button id="apiCenter">Quản lý API</button><span id="badge"></span></header>
+<link rel="stylesheet" href="./frontend/common/design.css"><link rel="stylesheet" href="./frontend/common/shell.css"></head>
+<body class="kh-ui" data-kh-page="pipeline">
+ <header class="kh-topbar mast"><a href="./">◩ Khung Hình</a><a href="#setup">Yêu cầu sản xuất</a><a href="#monitor">Tiến độ</a><button id="apiCenter">Quản lý API</button><span id="badge"></span></header>
  <main>
   <div class="hero"><h1>Xưởng sản xuất tự động</h1><p>Từ yêu cầu sản xuất đến video, phụ đề và gói bàn giao.</p></div>
   <div class="workspace">
    <section class="panel" id="setup">
-    <h2>Yêu cầu sản xuất</h2>
+    <div class="row spread"><h2>Thiết lập sản xuất</h2><button id="quickSetup" type="button">Thiết lập nhanh</button></div>
+    <ol id="wizardSteps" aria-label="Các bước thiết lập">
+     <li><button type="button" aria-current="step">1. Ý tưởng</button></li>
+     <li><button type="button">2. Nội dung</button></li>
+     <li><button type="button">3. Hình ảnh</button></li>
+     <li><button type="button">4. Âm thanh</button></li>
+     <li><button type="button">5. Cấu hình sản xuất</button></li>
+     <li><button type="button">6. Xác nhận</button></li>
+    </ol>
     <form id="brief">
-     <label>Dự án<select id="project"><option value="">Dự án mới</option></select></label>
-     <label>Mẫu cấu hình<select id="template"></select></label>
-     <label>Yêu cầu bằng văn bản<textarea id="prompt" rows="3" placeholder="Ví dụ video giáo dục 30 giây, tỷ lệ 9:16, lời thoại tiếng Việt"></textarea></label>
-     <button id="parse" type="button">Phân tích theo quy tắc</button>
-     <p id="parsed" role="status"></p>
-     <div class="grid">
-      <label>Tên dự án<input id="title" maxlength="160" required></label>
-      <label>Chủ đề<input id="topic" maxlength="200"></label>
-      <label>Thể loại<input id="genre" maxlength="120"></label>
-      <label>Đối tượng xem<input id="audience" maxlength="160"></label>
-      <label>Thời lượng (giây)<input id="duration" type="number" min="1" max="7200" value="12" required></label>
-      <label>Độ dài shot (giây)<input id="shotSeconds" type="number" min="1" max="30" value="4" required></label>
-      <label>Tỷ lệ<select id="ratio"><option>16:9</option><option>9:16</option><option>1:1</option></select></label>
-      <label>FPS<select id="fps"><option>24</option><option>25</option><option>30</option><option>50</option><option>60</option></select></label>
-      <label>Phong cách hình ảnh<input id="style" maxlength="200"></label>
-      <label>Chế độ<select id="mode"><option value="FULL_AUTO">Tự động</option><option value="SEMI_AUTO">Bán tự động</option><option value="MANUAL">Thủ công</option></select></label>
-      <label>Nguồn xử lý<select id="provider"><option value="mock">Mock · mô phỏng</option><option value="local">Local · dùng nguồn có sẵn</option><option value="cloud">Cloud · kiểm tra quyền</option></select></label>
-      <label>Lời đọc<select id="voice"><option value="none">Giữ âm thanh nguồn</option><option value="mock">Mock · tín hiệu thử</option><option value="local">Giọng Windows</option></select></label>
-      <label class="localOnly">Tên giọng Windows<input id="voiceName" maxlength="100"></label>
-      <label class="localOnly">Cấu hình MP4<select id="profile"><option value="">Theo Timeline</option><option value="youtube">YouTube</option><option value="tiktok">TikTok</option><option value="reels">Reels</option><option value="square">Bài đăng vuông</option></select></label>
-     </div>
-     <label>Ý tưởng<textarea id="idea" rows="3" maxlength="2000"></textarea></label>
-     <div class="row">
-      <label class="inline"><input id="subtitles" type="checkbox" checked> Phụ đề</label>
-      <label class="inline"><input id="draft" type="checkbox"> Cho phép xuất bản nháp khi QC chờ duyệt</label>
-     </div>
-     <details><summary>Dữ liệu đã có</summary>
-      <label>Công đoạn muốn bắt đầu<select id="startAt"></select></label>
-      <label>Kịch bản TXT hoặc JSON<input id="scriptFile" type="file" accept=".txt,.json"></label>
-      <label>Revision kịch bản<input id="scriptRev" type="number" min="1" step="1"></label>
-      <label>Storyboard đã duyệt<select id="board"><option value="">Lập storyboard mới</option></select></label>
-      <label>Timeline<select id="sequence"><option value="">Lập bản dựng mới</option></select></label>
-      <label>Rough cut đã nhập<select id="rough"><option value="">Dùng bản dựng từ shot</option></select></label>
-      <label>Rough cut đã xuất trong dự án<select id="roughExport"><option value="">Chọn khi có bản dựng thô</option></select></label>
-      <label>Clip nhập theo thứ tự shot<select id="videos" multiple></select></label>
-      <label>Hồ sơ nhân vật<select id="characters" multiple></select></label>
-      <label>Hồ sơ bối cảnh<select id="environments" multiple></select></label>
-      <label>Hình tham chiếu<select id="references" multiple></select></label>
-      <label>Nhạc nền đã nhập<select id="music"><option value="">Giữ âm thanh nguồn</option></select></label>
-      <label>Phụ đề SRT hoặc VTT<input id="subtitleFile" type="file" accept=".srt,.vtt"></label>
-      <label>Shot List, Prompt List, ánh xạ clip và track âm thanh JSON<textarea id="intakeJSON" rows="5" spellcheck="false"></textarea></label>
-      <p>Nhập media từ Timeline hoặc Sản xuất video. Chọn dự án để đọc thư viện.</p>
-     </details>
-     <details><summary>Điểm duyệt và cấu hình bổ sung</summary>
-      <div id="approvals" class="row"></div>
-      <label>Production Brief JSON<textarea id="advanced" rows="5" spellcheck="false"></textarea></label>
-      <div class="row"><button id="loadJson" type="button">Áp dụng JSON</button><button id="exportJson" type="button">Tải cấu hình JSON</button><button id="saveTemplate" class="localOnly" type="button">Lưu mẫu cá nhân</button><button id="updateTemplate" class="localOnly" type="button" disabled>Cập nhật mẫu cá nhân</button></div>
-     </details>
-     <div class="row actions"><button id="preflight" type="button">Kiểm tra đầu vào</button><button id="estimate" type="button">Ước tính</button><button type="submit" class="gold">Lưu lần sản xuất</button></div>
-     <output id="estimation" role="status"></output>
-     <ul id="intakePlan" aria-label="Kế hoạch nhập liệu"></ul>
-    </form>
+<section class="wizard-step" data-step="0" aria-labelledby="stepTitle0"><h3 id="stepTitle0" tabindex="-1">Ý tưởng</h3><label>Ý tưởng<textarea id="idea" rows="3" maxlength="2000"></textarea></label>
+<label>Mẫu cấu hình<select id="template"></select></label>
+<label>Kịch bản TXT hoặc JSON<input id="scriptFile" type="file" accept=".txt,.json"></label><button type="button" id="suggestBrief">Gợi ý bằng AI</button><details><summary>Điền từ yêu cầu bằng văn bản</summary><label>Yêu cầu bằng văn bản<textarea id="prompt" rows="3" placeholder="Ví dụ video giáo dục 30 giây, tỷ lệ 9:16, lời thoại tiếng Việt"></textarea></label><button id="parse" type="button">Phân tích theo quy tắc</button><p id="parsed" role="status"></p></details></section>
+<section class="wizard-step" hidden data-step="1" aria-labelledby="stepTitle1"><h3 id="stepTitle1" tabindex="-1">Nội dung</h3><div class="grid"><label>Dự án<select id="project"><option value="">Dự án mới</option></select></label>
+<label>Tên dự án<input id="title" maxlength="160" required></label>
+<label>Chủ đề<input id="topic" maxlength="200"></label>
+<label>Thể loại<input id="genre" maxlength="120"></label>
+<label>Đối tượng xem<input id="audience" maxlength="160"></label>
+<label>Thời lượng (giây)<input id="duration" type="number" min="1" max="7200" value="12" required></label>
+<label>Độ dài shot (giây)<input id="shotSeconds" type="number" min="1" max="30" value="4" required></label><label>Ngôn ngữ<input id="language" value="Tiếng Việt" maxlength="80"></label></div></section>
+<section class="wizard-step" hidden data-step="2" aria-labelledby="stepTitle2"><h3 id="stepTitle2" tabindex="-1">Hình ảnh</h3><div class="grid"><label>Phong cách hình ảnh<input id="style" maxlength="200"></label>
+<label>Tỷ lệ<select id="ratio"><option>16:9</option><option>9:16</option><option>1:1</option></select></label>
+<label>Hồ sơ nhân vật<select id="characters" multiple></select></label>
+<label>Hồ sơ bối cảnh<select id="environments" multiple></select></label>
+<label>Hình tham chiếu<select id="references" multiple></select></label><label>Máy quay<input id="camera" maxlength="200" placeholder="Ví dụ: máy quay tĩnh, góc rộng"></label></div></section>
+<section class="wizard-step" hidden data-step="3" aria-labelledby="stepTitle3"><h3 id="stepTitle3" tabindex="-1">Âm thanh</h3><div class="grid"><label>Lời đọc<select id="voice"><option value="none">Giữ âm thanh nguồn</option><option value="mock">Mock · tín hiệu thử</option><option value="local">Giọng Windows</option></select></label>
+<label class="localOnly">Tên giọng Windows<input id="voiceName" maxlength="100"></label>
+<label>Nhạc nền đã nhập<select id="music"><option value="">Giữ âm thanh nguồn</option></select></label>
+<label>Phụ đề SRT hoặc VTT<input id="subtitleFile" type="file" accept=".srt,.vtt"></label>
+<label class="inline"><input id="subtitles" type="checkbox" checked> Phụ đề</label><label>Hội thoại<select id="dialogue"><option value="auto">Tự động</option><option value="yes">Có hội thoại</option><option value="no">Không hội thoại</option></select></label></div></section>
+<section class="wizard-step" hidden data-step="4" aria-labelledby="stepTitle4"><h3 id="stepTitle4" tabindex="-1">Cấu hình sản xuất</h3><div class="grid"><label>Chế độ<select id="mode"><option value="FULL_AUTO">Tự động</option><option value="SEMI_AUTO">Bán tự động</option><option value="MANUAL">Thủ công</option></select></label>
+<label>Nguồn xử lý<select id="provider"><option value="mock">Mock · mô phỏng</option><option value="local">Local · dùng nguồn có sẵn</option><option value="cloud">Cloud · kiểm tra quyền</option></select></label>
+<label>FPS<select id="fps"><option>24</option><option>25</option><option>30</option><option>50</option><option>60</option></select></label>
+<label class="localOnly">Cấu hình MP4<select id="profile"><option value="">Theo Timeline</option><option value="youtube">YouTube</option><option value="tiktok">TikTok</option><option value="reels">Reels</option><option value="square">Bài đăng vuông</option></select></label>
+<label>Công đoạn muốn bắt đầu<select id="startAt"></select></label>
+<label class="inline"><input id="draft" type="checkbox"> Cho phép xuất bản nháp khi QC chờ duyệt</label></div><details><summary>Nguồn có sẵn và thiết lập nâng cao</summary><label>Revision kịch bản<input id="scriptRev" type="number" min="1" step="1"></label>
+<label>Storyboard đã duyệt<select id="board"><option value="">Lập storyboard mới</option></select></label>
+<label>Timeline<select id="sequence"><option value="">Lập bản dựng mới</option></select></label>
+<label>Rough cut đã nhập<select id="rough"><option value="">Dùng bản dựng từ shot</option></select></label>
+<label>Rough cut đã xuất trong dự án<select id="roughExport"><option value="">Chọn khi có bản dựng thô</option></select></label>
+<label>Clip nhập theo thứ tự shot<select id="videos" multiple></select></label>
+<label>Shot List, Prompt List, ánh xạ clip và track âm thanh JSON<textarea id="intakeJSON" rows="5" spellcheck="false"></textarea></label><p>Nhập media từ Timeline hoặc Sản xuất video. Chọn dự án để đọc thư viện.</p><div id="approvals" class="row"></div><label>Production Brief JSON<textarea id="advanced" rows="5" spellcheck="false"></textarea></label><div class="row"><button id="loadJson" type="button">Áp dụng JSON</button><button id="exportJson" type="button">Tải cấu hình JSON</button><button id="saveTemplate" class="localOnly" type="button">Lưu mẫu cá nhân</button><button id="updateTemplate" class="localOnly" type="button" disabled>Cập nhật mẫu cá nhân</button></div></details></section>
+<section class="wizard-step" hidden data-step="5" aria-labelledby="stepTitle5"><h3 id="stepTitle5" tabindex="-1">Xác nhận</h3><dl id="briefSummary"></dl><p id="briefWarnings" class="kh-muted"></p></section>     <div id="wizardReview" hidden class="row actions"><button id="preflight" type="button">Kiểm tra đầu vào</button><button id="estimate" type="button">Ước tính</button><button type="submit" class="gold" id="saveRun">Lưu lần sản xuất</button><button type="submit" class="gold" id="startProduction">Bắt đầu sản xuất</button></div>
+     <output id="estimation" hidden role="status"></output>
+     <ul id="intakePlan" hidden aria-label="Kế hoạch nhập liệu"></ul><div class="row spread wizard-nav"><button id="wizardPrevious" type="button" disabled>Quay lại</button><button id="wizardNext" type="button" class="gold">Tiếp theo</button></div></form>
    </section>
    <section id="monitor" class="monitor">
     <section class="panel">
@@ -79,10 +70,10 @@
      <div id="delivery" class="row"></div>
      <video id="preview" controls preload="metadata" hidden aria-label="Bản xuất MP4"></video>
     </section>
-    <section class="panel"><h2>Công đoạn</h2><div id="stages" class="stages"></div></section>
-    <section class="panel"><h2 id="inspectorTitle">Chi tiết công đoạn</h2><div id="inspector"></div></section>
-    <section class="panel"><h2>Shot và take</h2><div id="shots"></div></section>
-    <section class="panel"><h2>Nhật ký</h2><ol id="events"></ol></section>
+    <section class="panel" hidden><h2>Công đoạn</h2><div id="stages" class="stages"></div></section>
+    <section class="panel" hidden><h2 id="inspectorTitle">Chi tiết công đoạn</h2><div id="inspector"></div></section>
+    <section class="panel" hidden><h2>Shot và take</h2><div id="shots"></div></section>
+    <details class="panel"><summary>Nhật ký kỹ thuật</summary><ol id="events"></ol></details>
     <details class="panel localOnly" id="resources"><summary>Tài nguyên đang dùng</summary><p id="resourceStats"></p></details>
    </section>
   </div>
@@ -94,5 +85,5 @@
   <div class="row"><button class="gold" id="packageCustom" type="button">Tạo và tải ZIP</button><form method="dialog"><button>Đóng</button></form></div>
  </dialog>
  <script type="module" src="./frontend/local/pipeline/pipeline.js"></script>
-</body>
+<script type="module" src="./frontend/common/shell.js"></script></body>
 </html>

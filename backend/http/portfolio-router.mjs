@@ -111,7 +111,7 @@ function startGuest(token,mode){
 function showEntry(req,res,message='',status=200){
  const html=entry.replace('<!-- portfolio-status -->',message?'<p role="status">'+message+'</p>':'')
  res.writeHead(status,{'Content-Type':'text/html;charset=utf-8','Content-Length':Buffer.byteLength(html),'Referrer-Policy':'same-origin',
-  'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"})
+  'Content-Security-Policy':"default-src 'none'; style-src 'self'; img-src 'self'; media-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"})
  res.end(req.method==='HEAD'?undefined:html)
 }
 async function openWorkspace(req,res,guest,mode){

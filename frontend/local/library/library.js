@@ -75,8 +75,9 @@ function thumb(a,r=a.refs[0]){
  if(!r)return div('thumb empty',a.name.slice(0,2).toUpperCase(),el('small','','Chưa có ảnh'))
  if(!find(data.images,r.id)?.ok)return div('thumb warn','Ảnh thiếu hoặc hỏng')
  const img=el('img','');img.src=url(r);img.alt=r.name;img.loading='lazy'
- const box=div('thumb',img);box.onclick=()=>{
+ const box=el('button','thumb',img);box.type='button';box.setAttribute('aria-label','Xem ảnh '+r.name);box.onclick=()=>{
   const preview=el('dialog',''),large=el('img','');large.src=img.src;large.alt=r.name
+  preview.setAttribute('aria-label','Ảnh tham chiếu '+r.name)
   preview.append(row(btn('Đóng',()=>preview.close()),r.name),large);document.body.append(preview);preview.onclose=()=>preview.remove();preview.showModal()
  };return box
 }
@@ -84,14 +85,14 @@ function card(a){
  return div('card',thumb(a),tag(kinds[a.type]+' · v'+a.version),el('h3','',a.name),note(a.links.length+' cảnh · '+a.refs.length+' ảnh'+(a.archived?' · Lưu trữ':'')),row(btn('Mở hồ sơ',()=>inspect(a)),btn('Prompt',()=>prompts(a))))
 }
 function render(){
- main.replaceChildren();$('nav').replaceChildren()
+ main.replaceChildren();$('#assetNav').replaceChildren()
  Object.entries(modules).forEach(([k,t],i)=>{
   const b=btn(t,()=>go(k),page===k?'on':'')
   b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="'+paths[i]+'"/></svg>')
-  $('nav').append(b)
+  $('#assetNav').append(b)
  })
- const active=$('nav .on');if(active)$('nav').scrollLeft=Math.max(0,active.offsetLeft-22)
- main.append(div('bar',el('h1','',modules[page]),tag('LOCAL  /  04')))
+ const active=$('#assetNav .on');if(active)$('#assetNav').scrollLeft=Math.max(0,active.offsetLeft-22)
+ main.append(div('bar',el('h1','',modules[page])))
  if(kinds[page])gallery()
  else ({home,images:references,mapping,audit:checks,prompts:()=>prompts(),samples})[page]()
 }
@@ -103,7 +104,8 @@ function home(){
   const count=data.items.filter(x=>!x.archived&&x.type===k).length
   grid.append(div('card',div('count',count),btn(t+' →',()=>go(k))))
  }
- main.append(grid)
+ const timeline=el('a','kh-btn','Video và âm thanh trong Timeline');timeline.href='./timeline.html?id='+id
+ main.append(grid,row(timeline))
  const section=panel(heading('Phân tích kịch bản'),note('Trích xuất nhân vật và địa điểm từ dữ liệu của bản duyệt.'))
  const textCapability={op:'check',group:'text',capability:'direction'}
  const extract=mock=>{results=analyze(version,mock?undefined:null);render()}
@@ -352,7 +354,7 @@ function checks(){
 }
 function prompts(subject){
  page='prompts';main.replaceChildren(el('h1','','Prompt hình ảnh'))
- if(subject){location.hash='prompts';$('nav .on')?.classList.remove('on');$('nav').children[9].classList.add('on')}
+ if(subject){location.hash='prompts';$('#assetNav .on')?.classList.remove('on');$('#assetNav').children[9].classList.add('on')}
  const a=subject||data.items.find(x=>!x.archived)
  if(!a){main.append(panel('Tạo hoặc chọn hồ sơ để bắt đầu.'));return}
  const target=select(data.items.map(x=>[x.id,x.name]),a.id,v=>prompts(find(data.items,v)))

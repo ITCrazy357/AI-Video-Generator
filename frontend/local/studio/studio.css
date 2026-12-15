@@ -12,3 +12,20 @@
 
 .connectionStatus~p{overflow-wrap:anywhere}
 article .row+.row{margin-top:12px}
+
+.kh-ui[data-kh-page=studio] main { padding-inline: clamp(12px,2.5vw,34px); }
+.kh-ui[data-kh-page=studio] .top h1 { font-size: var(--kh-h1); }
+.kh-ui[data-kh-page=studio] #nav { gap: var(--kh-2); }
+.kh-ui[data-kh-page=studio] article { background: var(--kh-surface); border-color: var(--kh-border); border-radius: var(--kh-radius); }
+.kh-ui[data-kh-page=studio] article:focus { outline: var(--kh-focus); outline-offset: 2px; }
+#scriptOutline { position: sticky; top: 14px; align-self: start; max-height: 75dvh; overflow: auto; border-inline-end: 1px solid var(--kh-border); padding-inline-end: var(--kh-2); }
+#scriptOutline h2 { font-size: var(--kh-caption); color: var(--kh-muted); }
+#scriptOutline ol { list-style: none; margin: 0; padding: 0; }
+#scriptOutline button { text-align: start; overflow-wrap: anywhere; }
+[data-script-focus] #scriptInspector, [data-script-focus] #scriptOutline { display: none; }
+[data-script-focus] main .workspace { grid-template-columns: minmax(0,1fr); max-width: 890px; margin-inline: auto; }
+@media (min-width:1290px) { .workspace:has(#scriptOutline:not([hidden])) { grid-template-columns: minmax(120px,.55fr) minmax(0,2.7fr) minmax(175px,.9fr); } }
+@media (max-width:1289px) {
+ #scriptOutline { grid-column: 1/-1; position: static; max-height: 190px; border: 0; }
+ #scriptOutline ol { display: flex; flex-wrap: wrap; gap: var(--kh-1); }
+}

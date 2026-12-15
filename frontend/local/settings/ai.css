@@ -26,8 +26,8 @@
 .apiPage h2{font-size:21px;margin:0 0 12px}
 .apiPage small,.apiPage p,.apiPage label{color:var(--muted);font-size:14px}
 .apiPage .layout{display:grid;grid-template-columns:236px 1fr;gap:24px}
-.apiPage nav a{display:block;padding:12px 14px;border-radius:8px;color:#c6c7cc;font-size:14px}
-.apiPage nav a.active{background:#3e3020;color:var(--gold)}
+.apiPage #settingsNav a{display:block;padding:12px 14px;border-radius:8px;color:#c6c7cc;font-size:14px}
+.apiPage #settingsNav a.active{background:var(--kh-accent-soft);color:var(--gold)}
 .apiPage article{background:#1a1b1f;border:1px solid var(--edge);border-radius:14px;padding:24px;margin-bottom:16px}
 .apiPage .pairs{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:16px 0}
 .apiPage select,.apiPage input{background:#131417;font-weight:400;width:100%;margin-top:6px}
@@ -46,8 +46,8 @@
 .apiPage [role=alert]{color:#ffb4a4}
 @media(max-width:760px){
  .apiPage .layout,.apiPage .pairs{grid-template-columns:1fr}
- .apiPage nav{display:flex;overflow:auto}
- .apiPage nav a{flex:none}
+ .apiPage #settingsNav{display:flex;overflow:auto}
+ .apiPage #settingsNav a{flex:none}
  .apiPage main{margin-top:16px}
  .apiPage article{padding:16px}
  .apiPage h1{margin-bottom:10px;font-size:25px}

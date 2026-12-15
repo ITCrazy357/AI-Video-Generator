@@ -178,7 +178,7 @@ try{
    await page.locator('nav button').nth(i).click()
    if(k==='home'){
     const colors=await page.evaluate(()=>[document.body,...document.querySelectorAll('.hero button')].map(e=>[getComputedStyle(e).backgroundColor,getComputedStyle(e).color]))
-    assert.deepEqual(colors,[['rgb(16, 17, 19)','rgb(245, 242, 237)'],['rgb(255, 202, 130)','rgb(35, 24, 13)'],['rgb(37, 38, 43)','rgb(245, 242, 237)']])
+    assert.deepEqual(colors,[['rgb(17, 19, 24)','rgb(245, 242, 236)'],['rgb(255, 202, 130)','rgb(35, 24, 13)'],['rgb(37, 38, 43)','rgb(245, 242, 236)']])
     await button(page,'Phân tích').click()
    }
    if(k==='prompts'){await button(page,'Tạo hình ảnh').click();await page.locator('main canvas').waitFor()}

@@ -20,3 +20,36 @@ pre{overflow:auto;max-height:380px;background:#131417;border-radius:8px;padding:
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:13px;width:min(430px,calc(100% - 28px))}
 dialog::backdrop{background:#000a}
 @media(max-width:850px){.workspace{grid-template-columns:minmax(0,1fr)}}@media(max-width:440px){.panel{padding:12px}.mast{gap:10px}.grid{gap:6px}.stages{grid-template-columns:1fr}}
+
+.kh-ui[data-kh-page=pipeline] main { padding: var(--kh-6) clamp(14px, 2.5vw, 36px); }
+.kh-ui .hero { padding: 0 0 var(--kh-5); }
+.kh-ui .hero h1 { font-size: var(--kh-h1); }
+.kh-ui[data-kh-page=pipeline] .workspace { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); }
+.kh-ui[data-kh-page=pipeline] .panel { background: var(--kh-surface); border-color: var(--kh-border); border-radius: var(--kh-radius); }
+.kh-ui[data-kh-page=pipeline] :is(input,textarea,select) { background: var(--kh-field); border-color: var(--kh-border); }
+.kh-ui[data-kh-page=pipeline] button:not(.gold,.kh-btn) { background: var(--kh-raised); border-color: var(--kh-border); }
+.kh-ui[data-kh-page=pipeline] button:hover:not(:disabled) { border-color: var(--kh-accent); }
+#wizardSteps { list-style: none; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: var(--kh-2); padding: 0; margin: var(--kh-3) 0 var(--kh-5); }
+#wizardSteps button { inline-size: 100%; height: 100%; text-align: start; font-size: var(--kh-caption); }
+.kh-ui #wizardSteps button[aria-current=step] { background: var(--kh-accent-soft); color: var(--kh-accent); border-color: var(--kh-accent); }
+.wizard-step { padding: var(--kh-3) 0; min-inline-size: 0; }
+.wizard-step h3 { font-size: var(--kh-h2); margin: 0 0 var(--kh-2); }
+.wizard-step #idea { min-block-size: 114px; }
+.wizard-nav { padding-block-start: var(--kh-3); border-block-start: 1px solid var(--kh-border); }
+#briefSummary { display: grid; grid-template-columns: minmax(92px,.85fr) minmax(0,1.4fr); gap: var(--kh-2); font-size: var(--kh-small); }
+#briefSummary dt { color: var(--kh-secondary); }
+#briefSummary dd { margin: 0; overflow-wrap: anywhere; }
+.kh-ui #stages { display: grid; grid-template-columns: minmax(0,1fr); gap: 0; }
+.stage-group summary { color: var(--kh-text); font-weight: 620; padding: var(--kh-2) 0; }
+.stage-group summary small { float: inline-end; }
+.stage-buttons { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--kh-2); }
+.kh-ui[data-kh-page=pipeline] .stage[data-state=COMPLETED] { border-inline-start: 4px solid var(--kh-positive); }
+.kh-ui[data-kh-page=pipeline] .stage:is([data-state=RUNNING],[data-state=READY]) { border-inline-start: 4px solid var(--kh-info); }
+.kh-ui[data-kh-page=pipeline] .stage[data-state=WAITING_APPROVAL] { border-inline-start: 4px solid var(--kh-warning); }
+.kh-ui[data-kh-page=pipeline] .stage:is([data-state=FAILED],[data-state=UNKNOWN],[data-state=BLOCKED]) { border-inline-start: 4px solid var(--kh-negative); }
+@media(max-width:1040px){
+ .kh-ui[data-kh-page=pipeline] .workspace { grid-template-columns:minmax(0,1fr); }
+}
+@media(max-width:430px){
+ #wizardSteps { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}

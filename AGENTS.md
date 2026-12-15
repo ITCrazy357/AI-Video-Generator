@@ -9,6 +9,7 @@
 - Giữ máy chủ trên loopback, kiểm tra nguồn yêu cầu và giới hạn đường dẫn media. Dùng đối số tách biệt khi gọi FFmpeg.
 - Kiểm tra cú pháp và chạy lại luồng liên quan sau khi sửa. Xem cách chạy trong PROGRESS.md. Ghi rõ dữ liệu đầu vào, kết quả, lỗi còn lại và giới hạn kiểm chứng. Không dùng demo để kết luận về chất lượng AI.
 - Cập nhật PROGRESS.md sau mỗi đợt làm việc, cập nhật bối cảnh và lộ trình nếu thay đổi. Không đưa binary công cụ, dữ liệu riêng hay phim thử vào Git.
+- Sau khi hoàn tất công việc và kiểm thử đạt, mặc định commit thay đổi thuộc phạm vi công việc và push lên GitHub. Dùng `origin/main` khi làm trên `main`, hoặc đẩy nhánh làm việc lên nhánh cùng tên. Trước khi push, rà soát khóa, dữ liệu riêng và tệp kiểm thử. Chỉ push theo fast-forward và xác minh nhánh đích sau khi push. Ưu tiên chỉ dẫn của người dùng nếu một lượt làm việc cần giữ thay đổi ở local.
 
 ## Phase 02
 - Đọc docs/ARCHITECTURE.md, docs/DATABASE.md, docs/API.md và docs/BACKUP_RECOVERY.md khi thay đổi lưu trữ hoặc API.
@@ -93,3 +94,9 @@ Hoàn thiện hệ thống trước khi chọn model thật. Từ Phase 04 đế
 - Kiểm tra nguồn đầu vào phải cùng dự án. Ghim revision trước khi lấy việc và giữ dữ liệu gốc khi lập Timeline. Dùng kiểm tra preflight và luồng hiện có cho các tệp nhập.
 - Chỉ dùng thời gian xử lý đã đo để dự đoán ETA. Giữ lease hợp lệ khi công bố media, không tính thời gian chờ duyệt làm dữ liệu huấn luyện ETA.
 - Chạy các bộ phase1111, kiểm tải trên kho tạm và phân biệt số đo metadata, media cục bộ, Docker giới hạn và Render hiện hành. Giữ Live tắt.
+
+## Phase 12
+
+- Đọc [Design System](docs/DESIGN_SYSTEM.md), [kiến trúc giao diện](docs/UI_ARCHITECTURE.md), [luồng sử dụng](docs/USER_FLOWS.md) và [nghiệm thu](docs/PHASE12_TESTING.md). Dùng HTML, CSS và module JavaScript hiện hành.
+- Giữ route, revision, dữ liệu nhập và trạng thái duyệt. Điều hướng mới của Portfolio cần giữ tiền tố phiên. Mọi thao tác AI tiếp tục đi qua Phase 04.1. Giữ Live tắt.
+- Chụp và xem ảnh thật trên dự án thử. Giữ bằng chứng dưới output/phase12, chạy hồi quy cùng bài thử Phase 12 và ghi rõ giới hạn. Giữ media mẫu công khai trong allowlist theo tên tệp.

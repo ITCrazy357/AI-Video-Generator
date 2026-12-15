@@ -4,28 +4,53 @@
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width,initial-scale=1">
  <title>Khung Hình · Portfolio</title>
- <style>
-  *{box-sizing:border-box}body{margin:0;color:#f4f3ef;background:#101113;font:16px/1.5 'Segoe UI',Arial,sans-serif}
-  header,main{max-width:840px;margin:auto;padding:24px}header{font-size:20px;font-weight:700}
-  main{padding-top:clamp(35px,12vh,120px)}article{border:1px solid #34353a;border-radius:14px;padding:clamp(20px,5vw,42px);background:#1a1b1f}
-  h1{font-size:clamp(27px,5vw,42px);line-height:1.15;margin:0 0 12px}p{color:#c6c7cb}
-  .actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:24px}form{margin:0}
-  button{display:inline-block;padding:11px 16px;border-radius:9px;font:600 15px 'Segoe UI',Arial,sans-serif;background:#ffca82;color:#211810;border:1px solid #ffca82;cursor:pointer}
-  form+form button{color:#ffda9d;background:#232427;border-color:#414145}
-  button:focus-visible{outline:2px solid #ffca82;outline-offset:3px}
-  [role=status]{color:#ffda9d}
- </style>
+ <meta name="description" content="Khung Hình là xưởng sản xuất video từ ý tưởng và kịch bản đến Timeline và xuất MP4.">
+ <link rel="stylesheet" href="/frontend/common/design.css">
+ <link rel="stylesheet" href="/frontend/demo/entry.css">
 </head>
-<body>
- <header>Khung Hình</header>
- <main><article>
-  <h1>Xưởng video Khung Hình</h1>
-  <p>Xưởng chỉnh sửa bắt đầu với dự án trống. Bản Demo dùng cùng giao diện, có dự án mẫu và AI mô phỏng.</p>
-  <!-- portfolio-status -->
-  <div class="actions">
-   <form method="post" action="/portfolio/session"><button type="submit">Mở xưởng chỉnh sửa</button></form>
-   <form method="post" action="/demo-workspace/session"><button type="submit">Mở bản Demo</button></form>
-  </div>
- </article></main>
+<body class="kh-public">
+ <header class="entry-header">
+  <a href="/portfolio" class="entry-brand"><svg viewBox="0 0 34 34" fill="none" aria-hidden="true"><rect x="1" y="4" width="32" height="26" rx="7" stroke="currentColor" stroke-width="2"/><path d="M13 10L24 17L13 24Z" fill="currentColor"/><path d="M6 8V26M28 8V26" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/></svg> Khung Hình</a>
+  <nav aria-label="Giới thiệu"><a href="#flow">Quy trình</a><a href="https://github.com/ITCrazy357/AI-Video-Generator">GitHub</a></nav>
+ </header>
+ <main>
+  <section class="entry-hero" aria-labelledby="entry-title">
+   <div>
+    <p class="entry-label">Xưởng video Khung Hình</p>
+    <h1 id="entry-title">Từ ý tưởng đến video hoàn chỉnh.</h1>
+    <p class="entry-lead">Viết kịch bản, lập storyboard, kiểm tra từng shot và dựng phim trên Timeline trong cùng một xưởng.</p>
+    <!-- portfolio-status -->
+    <div class="kh-row entry-actions">
+     <form method="post" action="/portfolio/session"><button class="kh-btn kh-primary" type="submit">Mở xưởng chỉnh sửa</button></form>
+     <form method="post" action="/demo-workspace/session"><button class="kh-btn" type="submit">Mở bản Demo</button></form>
+    </div>
+    <p class="entry-note">Xưởng chỉnh sửa mở bản nháp riêng. Demo có dự án mẫu và AI mô phỏng.</p>
+   </div>
+   <figure>
+    <video controls playsinline preload="none" poster="/portfolio-media/train.r1.jpg" aria-label="Video mẫu Chuyến tàu cuối">
+     <source src="/portfolio-media/train.r1.mp4" type="video/mp4">
+    </video>
+    <figcaption><strong>Chuyến tàu cuối</strong><span>Video mẫu</span></figcaption>
+   </figure>
+  </section>
+  <section class="entry-section" id="flow" aria-labelledby="flow-title">
+   <h2 id="flow-title">Quy trình sản xuất</h2>
+   <ol class="entry-flow">
+    <li><strong>Viết kịch bản</strong><p>Phát triển ý tưởng, chia cảnh và duyệt kịch bản.</p></li>
+    <li><strong>Lên storyboard</strong><p>Chuẩn bị nhân vật, bối cảnh và tham chiếu cho từng shot.</p></li>
+    <li><strong>Sản xuất và kiểm tra</strong><p>Quản lý take, xem khung hình và xử lý cảnh có lỗi.</p></li>
+    <li><strong>Dựng và xuất</strong><p>Cắt theo frame, trộn âm thanh, thêm phụ đề và xuất MP4.</p></li>
+   </ol>
+  </section>
+  <section class="entry-section entry-workspace" aria-labelledby="workspace-title">
+   <div><h2 id="workspace-title">Dựng phim trên Timeline</h2><p>Video xem trước, media, thuộc tính và các track nằm cùng một màn hình. Điều chỉnh từng clip theo frame và chọn thiết lập xuất khi bản dựng đã sẵn sàng.</p></div>
+   <img src="/portfolio-media/timeline-workspace.r1.webp" width="1120" height="630" loading="lazy" alt="Timeline Khung Hình đang mở một dự án mẫu có ba shot và track phụ đề">
+  </section>
+  <section class="entry-section entry-details" aria-label="Hướng dẫn và công nghệ">
+   <div><h2>Trải nghiệm nhanh</h2><p>Mở bản Demo rồi chọn Hướng dẫn tạo video để đi qua 9 bước với dữ liệu mẫu. Khi các phiên đầy, nút Demo sẽ mở bản rút gọn.</p></div>
+   <div><h2>Công nghệ</h2><p>Node.js, SQLite, PostgreSQL, FFmpeg và Docker. REST API phục vụ các trình chỉnh sửa, SSE cập nhật hàng đợi và tiến độ.</p><a href="https://github.com/ITCrazy357/AI-Video-Generator">Xem mã nguồn và tài liệu</a></div>
+  </section>
+ </main>
+</body>
 </body>
 </html>

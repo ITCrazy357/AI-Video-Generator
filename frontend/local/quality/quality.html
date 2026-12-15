@@ -3,8 +3,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'">
 <title>Kiểm tra chất lượng • Khung Hình</title>
 <link rel="stylesheet" href="./frontend/local/storyboard/storyboard.css"><link rel="stylesheet" href="./frontend/local/production/video-production.css"><link rel="stylesheet" href="./frontend/local/quality/quality.css">
-</head><body>
-<header><a class="brand" href="./">◩ Khung Hình</a><strong>Kiểm tra chất lượng</strong><select id="project" aria-label="Dự án"></select><a id="production">Sản xuất video</a><a id="timeline" href="./timeline.html">Timeline</a><button id="apiCenter">Quản lý API</button></header>
+<link rel="stylesheet" href="./frontend/common/design.css"><link rel="stylesheet" href="./frontend/common/shell.css"></head><body class="kh-ui " data-kh-page="quality">
+<header class="kh-topbar "><a class="brand" href="./">◩ Khung Hình</a><strong>Kiểm tra chất lượng</strong><select id="project" aria-label="Dự án"></select><a id="production">Sản xuất video</a><a id="timeline" href="./timeline.html">Timeline</a><button id="apiCenter">Quản lý API</button></header>
 <div id="qualityApp">
 <section id="qualityBar">
  <div class="row"><label>Storyboard<select id="board"></select></label><label>Đợt phân tích<select id="runs"></select></label><label>Batch sản xuất<select id="batch"></select></label></div>
@@ -23,7 +23,7 @@
   <div class="q-filters">
   <select id="severity" aria-label="Mức độ"><option value="">Mọi mức độ</option><option>INFO</option><option>WARNING</option><option>ERROR</option><option>CRITICAL</option></select>
   <select id="type" aria-label="Loại cảnh báo"><option value="">Mọi loại</option></select>
-  <select id="source" aria-label="Nguồn phân tích"><option value="">Mọi nguồn</option><option>TECHNICAL</option><option>LOCAL</option><option>METADATA</option></select>
+  <select id="source" aria-label="Nguồn phân tích"><option value="">Mọi nguồn</option><option value="TECHNICAL">Kỹ thuật</option><option value="LOCAL">Phân tích cục bộ</option><option value="METADATA">Metadata</option></select>
   </div><div id="shots"></div>
  </details>
  <section class="q-panel" id="monitor">
@@ -39,4 +39,4 @@
 </main>
 <details class="q-panel" id="qualityQueue" open><summary>Hàng đợi, mốc cảnh báo và lịch sử</summary><div id="jobs"></div></details>
 </div><article id="printReport" hidden></article><dialog id="popup"></dialog><div id="toast" role="status" hidden></div>
-<script type="module" src="./frontend/local/demo-tour.js"></script><script type="module" src="./frontend/local/quality/quality.js"></script></body></html>
+<script type="module" src="./frontend/local/demo-tour.js"></script><script type="module" src="./frontend/local/quality/quality.js"></script><script type="module" src="./frontend/common/shell.js"></script></body></html>

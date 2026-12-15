@@ -62,6 +62,12 @@ Chọn **Xưởng tự động** từ Local để tạo Production Brief và ch�
 
 Dùng **Kiểm tra đầu vào** để phối hợp kịch bản, hồ sơ, storyboard, shot, clip, rough cut, Timeline, audio và phụ đề cùng dự án. Phase 11.11 bổ sung ETA theo lịch sử và bảng tài nguyên Local. [ETA](docs/PIPELINE_ETA.md) · [Hiệu năng](docs/PERFORMANCE_OPTIMIZATION.md) · [Tài nguyên](docs/RESOURCE_MANAGEMENT.md)
 
+### Không gian làm việc Phase 12
+
+Từ Dashboard, nhập mô tả hoặc chọn **Nhập kịch bản**, đặt thể loại, thời lượng, tỷ lệ và chọn **Tạo video**. Trong Xưởng tự động, xem từng bước hoặc dùng **Thiết lập nhanh** để kiểm tra đầu vào. Màn hình tiến độ cho phép mở từng nhóm công đoạn, xử lý điểm chờ duyệt và tải MP4 hoặc ZIP. Chọn **Dự án** để tìm, đổi cách hiển thị hoặc quản lý bản nháp. Dùng **Ctrl+K** để tìm màn hình.
+
+Trong Timeline, có thể thu gọn Thư viện và Thuộc tính. Trên desktop, kéo thanh phân cách hoặc dùng phím mũi tên khi thanh có focus để đổi chiều rộng. Chọn **Xuất MP4** để xem preset, kiểm tra tỷ lệ và mở lịch sử xuất. [Luồng sử dụng](docs/USER_FLOWS.md) · [Bàn giao Phase 12](docs/PHASE12_HANDOFF.md)
+
 ### Xuất MP4 nâng cao
 
 Trong Local, mở **Timeline → Xuất MP4 → Cấu hình xuất**. Chọn preset hoặc tùy chỉnh độ phân giải, FPS, codec và chất lượng. Khi hàng đợi hoàn tất, tải MP4 và **Thông số JSON** để xem revision của bản dựng, encoder thực tế và mã SHA-256. Luồng CPU đã qua kiểm thử. Tăng tốc đòi hỏi encoder phù hợp với phần cứng và bản FFmpeg đang dùng. [Hướng dẫn xuất video](docs/TIMELINE_RENDER.md)

@@ -15,13 +15,65 @@ header select{width:230px}
 #preview video{max-height:220px;width:auto;max-width:100%}
 #jobList,#warning{overflow-wrap:anywhere;white-space:pre-line;color:#ffca82}
 @media(max-width:600px){.library .row>*{flex:auto;min-width:0}#saveState{width:100%}}
-</style>
-<header><b><svg width="34" height="34" viewBox="0 0 34 34" fill="none"><rect x="1" y="4" width="32" height="26" rx="7" stroke="currentColor" stroke-width="2"/><path d="M13 10L24 17L13 24Z" fill="currentColor"/><path d="M6 8V26M28 8V26" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/></svg> Khung Hình</b><span class="pill">LOCAL MODE</span><button id="storyboard">Storyboard</button><button id="production">Sản xuất video</button><button id="pipeline" hidden>Xưởng tự động</button><button id="timeline">Timeline</button><button id="library">Tài sản</button><button id="writer" class="primary">Xưởng biên kịch →</button><select id="projects" aria-label="Dự án"></select><button id="create">＋ Dự án mới</button><button id="apiCenter">Quản lý API</button></header>
-<div class="library">
+</style><link rel="stylesheet" href="./frontend/common/design.css"><link rel="stylesheet" href="./frontend/common/shell.css"><link rel="stylesheet" href="./frontend/local/home/dashboard.css"><body class="kh-ui" data-kh-page="home">
+<header class="kh-topbar "><b><svg width="34" height="34" viewBox="0 0 34 34" fill="none"><rect x="1" y="4" width="32" height="26" rx="7" stroke="currentColor" stroke-width="2"/><path d="M13 10L24 17L13 24Z" fill="currentColor"/><path d="M6 8V26M28 8V26" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/></svg> Khung Hình</b><span class="pill">LOCAL MODE</span><button id="storyboard">Storyboard</button><button id="production">Sản xuất video</button><button id="pipeline" hidden>Xưởng tự động</button><button id="timeline">Timeline</button><button id="library">Tài sản</button><select id="projects" aria-label="Dự án"></select><button id="apiCenter">Quản lý API</button></header>
+<section id="dashboard" data-shell-content aria-labelledby="dashTitle">
+ <div class="dash-intro">
+  <p class="dash-overline">Không gian sáng tạo</p>
+  <h1 id="dashTitle">Bạn muốn tạo video gì hôm nay?</h1>
+  <p class="dash-subtitle">Bắt đầu từ một ý tưởng, kịch bản có sẵn hoặc dự án đang thực hiện.</p>
+  <form id="newBrief" class="dash-composer">
+   <label for="newIdea">Ý tưởng hoặc kịch bản</label>
+   <textarea id="newIdea" rows="3" maxlength="2000" placeholder="Mô tả video bạn muốn tạo hoặc nhập kịch bản có sẵn..."></textarea>
+   <div class="dash-options">
+    <label>Thể loại<select id="newGenre"><option value="">Tự do</option><option>Kể chuyện</option><option>Hoạt hình</option><option>Quảng cáo</option><option>Giáo dục</option></select></label>
+    <label>Thời lượng<select id="newDuration"><option value="12">12 giây</option><option value="30">30 giây</option><option value="60">1 phút</option></select></label>
+    <label>Tỷ lệ<select id="newRatio"><option>16:9</option><option>9:16</option></select></label>
+    <label>Phong cách<input id="newStyle" placeholder="Ví dụ: hoạt hình 2D" maxlength="200"></label>
+    <label>Quy trình<select id="newMode"><option value="FULL_AUTO">Tự động</option><option value="SEMI_AUTO">Bán tự động</option><option value="MANUAL">Thủ công</option></select></label>
+   </div>
+   <div class="kh-row dash-actions">
+    <button class="kh-btn kh-primary" type="submit">Tạo video <span aria-hidden="true">→</span></button>
+    <button id="newSuggest" class="kh-btn" type="button">Gợi ý ý tưởng</button>
+    <button id="newImport" class="kh-btn" type="button">Nhập kịch bản</button>
+    <a class="kh-btn" href="#projectBrowser">Mở dự án</a>
+    <input id="newScriptFile" type="file" accept=".txt" hidden>
+   </div>
+   <p id="dashNotice" role="status"></p>
+  </form>
+ </div>
+ <section id="projectBrowser" aria-labelledby="projectBrowserTitle">
+  <div class="dash-heading"><h2 id="projectBrowserTitle">Tiếp tục công việc</h2><div class="kh-row"><button id="create">＋ Dự án mới</button><button class="kh-btn" type="button" id="projectGrid" aria-pressed="true">Lưới</button><button class="kh-btn" type="button" id="projectList" aria-pressed="false">Danh sách</button></div></div>
+  <div class="dash-filter">
+   <label>Tìm dự án<input type="search" id="search" placeholder="Tìm theo tên"></label>
+   <label>Trạng thái<select id="filter"><option value="ACTIVE">Đang làm</option><option value="ARCHIVED">Đã lưu trữ</option><option value="DELETED">Thùng rác</option></select></label>
+   <label>Sắp xếp<select id="projectSort"><option value="recent">Mới cập nhật</option><option value="title">Tên A–Z</option></select></label>
+  </div>
+  <div id="projectResults" class="dash-projects" aria-busy="true"><p class="kh-empty">Đang tải dự án…</p></div>
+ </section>
+ <section id="videoTemplates" aria-labelledby="videoTemplatesTitle">
+  <div class="dash-heading"><h2 id="videoTemplatesTitle">Bắt đầu từ mẫu</h2></div>
+  <div class="kh-row" id="templateChoices">
+   <button class="kh-btn" type="button" data-genre="" data-ratio="9:16" data-duration="30">TikTok</button>
+   <button class="kh-btn" type="button" data-genre="" data-ratio="9:16" data-duration="60">YouTube Shorts</button>
+   <button class="kh-btn" type="button" data-genre="Hoạt hình" data-ratio="16:9" data-duration="30">Phim hoạt hình</button>
+   <button class="kh-btn" type="button" data-genre="Quảng cáo" data-ratio="16:9" data-duration="30">Quảng cáo</button>
+   <button class="kh-btn" type="button" data-genre="Giáo dục" data-ratio="16:9" data-duration="60">Giáo dục</button>
+   <button class="kh-btn" type="button" data-genre="Kể chuyện" data-ratio="16:9" data-duration="30">Kể chuyện</button>
+   <button class="kh-btn" type="button" data-genre="" data-ratio="16:9" data-duration="12">Tùy chỉnh</button>
+  </div>
+ </section>
+ <div class="dash-activity">
+  <section aria-labelledby="activeRunTitle"><h2 id="activeRunTitle">Tác vụ sản xuất</h2><div id="dashRuns" class="kh-empty">Chọn dự án để xem tác vụ.</div></section>
+  <section aria-labelledby="finishedVideoTitle"><h2 id="finishedVideoTitle">Video đã hoàn thành</h2><div id="dashFinished" class="kh-empty">Video đã ghép của dự án đang mở sẽ xuất hiện ở đây.</div></section>
+ </div>
+</section>
+<section class="library" aria-label="Quản lý dự án đang mở">
 <div class="row">
-<input type="search" id="search" placeholder="Tìm dự án" aria-label="Tìm dự án">
-<select id="filter" aria-label="Trạng thái dự án"><option value="ACTIVE">Đang làm</option><option value="ARCHIVED">Đã lưu trữ</option><option value="DELETED">Thùng rác</option></select>
+<strong id="openProjectName">Dự án đang mở</strong><button id="writer" class="primary">Xưởng biên kịch →</button>
+<details class="project-menu"><summary>Thao tác dự án</summary><div class="kh-row">
 <button id="rename">Đổi tên</button><button id="duplicate">Nhân bản</button><button id="archive">Lưu trữ</button><button id="trash">Vào thùng rác</button><button id="undo" hidden>Phục hồi</button>
+</div></details>
 <small role="status" id="saveState">Đang mở…</small></div>
 <div id="warning" role="alert"></div>
 <div class="row" id="retryBar" hidden><button id="retry">Lưu lại</button><button id="fork">Giữ thành bản sao</button><button id="reload">Tải lại bản đã lưu</button></div>
@@ -32,8 +84,8 @@ header select{width:230px}
 <div class="row"><button id="snapshot">Chụp trạng thái</button><button id="bundle">Sao lưu cả video</button><button id="database">Sao lưu SQLite</button></div>
 <div class="row"><select id="copies" aria-label="Bản sao"></select><button id="verify">Kiểm tra</button><button id="recover">Phục hồi thành dự án mới</button></div>
 <small id="result"></small></details>
-</div>
-<main><aside><fieldset id="brief"><span class="tag">01 &nbsp; / &nbsp; Ý TƯỞNG</span><h2>Bạn muốn làm phim gì?</h2>
+</section>
+<main id="projectEditor" tabindex="-1"><aside><fieldset id="brief"><h2>Ý tưởng của dự án</h2>
 <label>Ý tưởng hoặc kịch bản<textarea id="idea" rows="5" placeholder="Nhập chủ đề, dán kịch bản hoặc để trống để AI gợi ý…"></textarea></label>
 <button id="suggest" class="wide">✧ &nbsp; Gợi ý 3 ý tưởng</button><div id="ideas"></div>
 <label>Phong cách hình ảnh<input id="style" placeholder="Ví dụ: phim tài liệu, hoạt hình, quảng cáo"></label>
@@ -47,12 +99,12 @@ header select{width:230px}
 <div class="row"><button id="backup">Lưu JSON</button><button id="restore">Mở JSON</button></div><input type="file" id="import" accept=".json" hidden style="display:none">
 <p>JSON chỉ chứa dữ liệu và đường dẫn. Dùng Sao lưu cả video để giữ media.</p></div>
 </aside>
-<section><span class="tag">02 &nbsp; / &nbsp; PHÂN CẢNH</span><div class="bar"><h1 id="title"></h1><span class="pill" id="progress"></span></div>
+<section><div class="bar"><h2 id="title"></h2><span class="pill" id="progress"></span></div>
 <div id="status"></div><div id="player"></div>
 <details id="look"><summary>Quy tắc hình ảnh chung cho mọi cảnh</summary><textarea rows="3" id="guide"></textarea></details>
 <div id="actions" class="row"><button id="all">Dựng các cảnh còn thiếu</button><button class="primary" id="join">Ghép MP4</button><button id="srt">Tải phụ đề SRT</button></div>
 <div id="cards"></div><div id="notice" role="status"></div><button hidden id="stop">Dừng chờ và ngừng gửi cảnh tiếp theo</button></section></main>
 <footer class="small">Khung Hình <a id="workspaceEntry" href="/portfolio" hidden>Chọn xưởng chỉnh sửa hoặc Demo</a></footer>
-<script type="module" src="./frontend/local/demo-tour.js"></script><script type="module" src="./frontend/local/home/ui.js"></script></html>
+<script type="module" src="./frontend/local/demo-tour.js"></script><script type="module" src="./frontend/local/home/ui.js"></script><script type="module" src="./frontend/common/shell.js"></script></html>
 
 

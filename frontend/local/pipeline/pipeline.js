@@ -1,6 +1,6 @@
 import {stageKeys,reviewStages} from '../../../shared/pipeline.mjs'
 import {presetOutput} from '../../../shared/export-profile.mjs'
-import {notify,workspaceProfile} from '../../common/ai-ui.js'
+import {allow,notify,workspaceProfile} from '../../common/ai-ui.js'
 
 const $=id=>document.getElementById(id)
 const query=new URLSearchParams(location.search)
@@ -13,8 +13,8 @@ const labels=Object.fromEntries(stageKeys.map((key,i)=>[key,[
 const states={CREATED:'Mới tạo',PENDING:'Đang chờ',READY:'Sẵn sàng',RUNNING:'Đang chạy',WAITING_APPROVAL:'Chờ duyệt',
  PAUSED:'Tạm dừng',BLOCKED:'Cần xử lý',RETRYING:'Thử lại',FAILED:'Lỗi',CANCELLED:'Đã hủy',COMPLETED:'Hoàn tất',
  SKIPPED:'Bỏ qua',OUTDATED:'Đã cũ',UNKNOWN:'Cần đối soát'}
-const fields={general:['title','topic','genre','audience','idea','duration'],content:['shotSeconds'],visual:['style'],
- audio:['voiceMode','voice','subtitles','musicAsset'],output:['ratio','fps'],limits:['allowDraft']}
+const fields={general:['title','topic','genre','audience','idea','duration','language'],content:['shotSeconds'],visual:['style','camera'],
+ audio:['voiceMode','voice','subtitles','musicAsset','dialogue'],output:['ratio','fps'],limits:['allowDraft']}
 const aliases={voiceMode:'voice',voice:'voiceName',musicAsset:'music',allowDraft:'draft'}
 const numeric=new Set(['duration','shotSeconds','fps'])
 const checkbox=new Set(['subtitles','allowDraft'])
@@ -24,6 +24,21 @@ const keysPending=new Set()
 let defaults={},data,runId,projectId,stream,refreshTimer,focusStage,actionBusy=false,loading=false,guest,templates=[]
 let createToken
 let eta
+const wizard = [...document.querySelectorAll('.wizard-step')]
+let currentStep = 0
+const groupNames = ['Ý tưởng và kịch bản','Nhân vật và bối cảnh','Storyboard và prompt','Tạo video','Kiểm tra chất lượng','Dựng phim','Âm thanh và phụ đề','Xuất và bàn giao']
+const groupEnds = [4,7,11,12,14,16,19,22]
+const stageGroups = groupNames.map((name,index) => {
+ const group = el('details',null,'stage-group')
+ const summary = el('summary',name)
+ const buttons = el('div',null,'stage-buttons')
+ const status = el('small')
+ summary.append(status)
+ group.append(summary,buttons)
+ $('stages').append(group)
+ return { group, buttons, status, keys: stageKeys.slice(groupEnds[index-1]??0,groupEnds[index]) }
+})
+let renderedRun
 const mediaKeys=['characters','environments','references']
 const artifactLabels={idea:'Ý tưởng',brief:'Production Brief',script:'Kịch bản',characters:'Hồ sơ nhân vật',environments:'Hồ sơ bối cảnh',
  storyboard:'Storyboard',shots:'Shot List',prompts:'Prompt List',references:'Ảnh tham chiếu',videos:'Video theo shot',rough:'Rough cut',
@@ -93,6 +108,53 @@ function buildBrief(){
  if(guest)brief.limits.timeoutSeconds=900
  return brief
 }
+function showSummary(){
+ const brief=buildBrief(),names={mock:'Mock · mô phỏng',local:'Local',cloud:'Cloud · cần quyền AI'}
+ const {duration,title}=brief.general,{ratio,fps,profile}=brief.output
+ const values=[['Dự án',title||'Chưa nhập tên'],['Thời lượng',duration+' giây'],['Khung hình',ratio+' · '+fps+' FPS'],
+  ['Độ phân giải',profile?String(profile.resolution):'Theo Timeline'],['Nguồn xử lý',names[$('provider').value]],
+  ['ETA','Đang ước tính'],['Chi phí API',$('provider').value==='cloud'?'Chưa có ước tính':'0']]
+ $('briefSummary').replaceChildren(...values.flatMap(([label,value])=>[el('dt',label),el('dd',value)]))
+ $('briefWarnings').textContent=!title?'Cần nhập tên dự án trước khi tiếp tục.':
+  'Chạy Kiểm tra đầu vào để xem dữ liệu có sẵn và phần cần xử lý.'
+}
+function showStep(index,focus=false){
+ currentStep=index
+ wizard.forEach((section,i)=>{
+  section.hidden=i!==index
+  const control=$('wizardSteps').children[i].firstElementChild
+  if(i===index)control.setAttribute('aria-current','step')
+  else control.removeAttribute('aria-current')
+ })
+ $('wizardPrevious').disabled=index===0
+ $('wizardNext').hidden=index===wizard.length-1
+ $('wizardReview').hidden=index!==wizard.length-1
+ for(const id of ['estimation','intakePlan'])$(id).hidden=index!==wizard.length-1
+ if(index===wizard.length-1)showSummary()
+ if(focus)wizard[index].querySelector('h3').focus({preventScroll:true})
+}
+for(const [i,control] of [...$('wizardSteps').querySelectorAll('button')].entries()){
+ control.onclick=()=>showStep(i,true)
+}
+$('wizardPrevious').onclick=()=>showStep(currentStep-1,true)
+$('wizardNext').onclick=()=>showStep(currentStep+1,true)
+$('quickSetup').onclick=()=>{
+ if(!$('title').value.trim()&&$('idea').value.trim())$('title').value=$('idea').value.trim().split(/[\n.!?]/,1)[0].slice(0,120)
+ if(!$('title').value.trim()){showStep(0,true);$('idea').focus();report('Nhập ý tưởng để dùng thiết lập nhanh.');return}
+ showStep(wizard.length-1,true)
+}
+$('suggestBrief').onclick=safe(async()=>{
+ if(!await allow('text','ideas','Gợi ý ý tưởng'))return
+ const project=$('project').value
+ if(!project){showStep(1,true);$('project').focus();return report('Chọn dự án để mở phần gợi ý trong Xưởng biên kịch.') }
+ const target='./studio.html?id='+encodeURIComponent(project)+'#ideas'
+ if(!window.open(target,'_blank'))report('Cho phép mở thẻ Xưởng biên kịch để giữ yêu cầu đang nhập.')
+})
+$('brief').addEventListener('invalid',event=>{
+ const section=event.target.closest('.wizard-step')
+ if(section?.hidden)showStep(Number(section.dataset.step))
+},true)
+showStep(0)
 async function configuration(){
  const selectedBoard=$('board').value.split(':')
  const file=$('scriptFile').files[0],input=$('intakeJSON').value.trim()?JSON.parse($('intakeJSON').value):{}
@@ -213,9 +275,32 @@ async function regenerate(stage,shots=[],configuration){
    await send('regenerate',{stage,shots,...(impact.storyboard?{version:impact.storyboard.version}:{}),...(configuration?{brief:configuration}:{})})
  }finally{keysPending.delete(key)}
 }
+async function loadRunBrief(run){
+ if($('project').value!==run.project)await loadProjects(run.project)
+ const spec=run.doc.configuration
+ apply(spec.brief)
+ $('mode').value=spec.mode
+ $('provider').value=spec.provider
+ $('startAt').value=spec.startAt
+ $('profile').value=''
+ $('intakeJSON').value=JSON.stringify(spec.input,null,2)
+ $('scriptFile').value=''
+ $('subtitleFile').value=''
+ $('scriptRev').value=spec.input.scriptRev??''
+ $('board').value=spec.input.board?spec.input.board+':'+spec.input.boardVersion:''
+ $('sequence').value=spec.input.sequence??''
+ $('rough').value=spec.input.rough??''
+ $('roughExport').value=spec.input.roughExport??''
+ for(const key of ['videos',...mediaKeys])for(const option of $(key).options)
+  option.selected=Boolean(spec.input[key]?.includes(option.value))
+ for(const item of $('approvals').querySelectorAll('input'))item.checked=spec.approvals.includes(item.value)
+ if(currentStep===wizard.length-1)showSummary()
+}
 function render(){
  const {run,stages,events,progress}=data??{stages:[],events:[],progress:0}
  $('runStatus').textContent=run?states[run.state]+' · '+Math.round(progress*100)+'% · v'+run.revision:'Chọn hoặc tạo một lần sản xuất.'
+ const runOption=[...$('runs').options].find(option=>option.value===run?.id)
+ if(runOption)runOption.textContent=new Date(run.updated).toLocaleString('vi')+' · '+states[run.state]
  const production=stages.find(s=>s.stage==='VIDEO_GENERATION')
  const jobs=production?.doc.checkpoint?.jobs??[],shots=production?.doc.output?.shots??[]
  const began=stages.find(s=>s.started)?.started
@@ -224,7 +309,7 @@ function render(){
  const activeSeconds=current?.started?Math.max(0,(Date.now()-Date.parse(current.started))/1000):0
  const stageEta=run?.state==='RUNNING'&&current?.progress>=.1&&current.progress<1&&activeSeconds>0?
   Math.ceil(activeSeconds*(1-current.progress)/current.progress):null
- $('runMetrics').textContent=run?[run.doc.configuration.brief.general.title,elapsed?elapsed+' s đã trôi qua':null,
+ $('runMetrics').textContent=run?[run.doc.configuration.brief.general.title,current?'Công đoạn hiện tại · '+display(current.stage):null,elapsed?elapsed+' s đã trôi qua':null,
   (shots.length||jobs.length)?(shots.length||jobs.filter(j=>j.state==='COMPLETED').length)+' shot hoàn tất':null,
   jobs.some(j=>j.state==='FAILED')?jobs.filter(j=>j.state==='FAILED').length+' shot lỗi':null,
   stageEta!=null?'Công đoạn hiện tại còn khoảng '+stageEta+' s':null,'Chi phí API 0'].filter(Boolean).join(' · '):''
@@ -232,8 +317,12 @@ function render(){
  $('progress').value=progress
  const inspectorOpen=new Set([...$('inspector').querySelectorAll('details[open]')].map(x=>x.querySelector('summary').textContent))
  const priorInspector=$('inspectorTitle').textContent
- for(const id of ['controls','stages','inspector','shots','events','delivery'])$(id).replaceChildren()
- if(!run)return
+ const stageFocus = document.activeElement?.closest('.stage')?.dataset.key
+ const panelScroll=['shots','events'].map(id=>[$(id),$(id).scrollTop])
+ for(const id of ['controls','inspector','shots','events','delivery'])$(id).replaceChildren()
+ for(const {group,buttons} of stageGroups){group.hidden=!run;buttons.replaceChildren()}
+ for(const id of ['stages','inspector','shots'])$(id).parentElement.hidden=!run
+ if(!run){renderedRun=null;return}
  const active=stages.find(s=>!['COMPLETED','SKIPPED'].includes(s.state))
  const selected=stages.find(s=>s.stage===focusStage)??active??stages.at(-1)
  const controls=$('controls'),args={stage:active?.stage}
@@ -253,40 +342,32 @@ function render(){
   controls.append(mode)
  }
  controls.append(button('Nạp Brief',async()=>{
-  if($('project').value!==run.project)await loadProjects(run.project)
-  const spec=run.doc.configuration
-  apply(spec.brief)
-  $('mode').value=spec.mode
-  $('provider').value=spec.provider
-  $('startAt').value=spec.startAt
-  $('profile').value=''
-  $('intakeJSON').value=JSON.stringify(spec.input,null,2)
-  $('scriptFile').value=''
-  $('subtitleFile').value=''
-  $('scriptRev').value=spec.input.scriptRev??''
-  $('board').value=spec.input.board?spec.input.board+':'+spec.input.boardVersion:''
-  $('sequence').value=spec.input.sequence??''
-  $('rough').value=spec.input.rough??''
-  $('roughExport').value=spec.input.roughExport??''
-  for(const key of ['videos',...mediaKeys])for(const option of $(key).options)
-   option.selected=Boolean(spec.input[key]?.includes(option.value))
-  for(const item of $('approvals').querySelectorAll('input'))item.checked=spec.approvals.includes(item.value)
+  await loadRunBrief(run)
   $('setup').scrollIntoView({block:'start'})
  }))
  controls.append(button('Nhân bản cấu hình',async()=>{
   const next=await api('duplicate',{run:run.id,token:crypto.randomUUID()});await loadRuns(next.id);await pickRun(next.id)
  }))
- for(const s of stages){
+ const stageMap=new Map(stages.map(stage=>[stage.stage,stage]))
+ for(const {group,buttons,status,keys} of stageGroups){
+  const items=keys.map(key=>stageMap.get(key)).filter(Boolean)
+  const finished=items.filter(x=>['COMPLETED','SKIPPED'].includes(x.state)).length
+  status.textContent=finished+' / '+items.length
+  if(renderedRun!==run.id)group.open=items.includes(selected)
+  for(const s of items){
   const b=button(display(s.stage),()=>{
-   focusStage=s.stage;render();document.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true})
+   focusStage=s.stage;render()
   })
-  b.classList.add('stage');b.dataset.state=s.state;b.setAttribute('aria-pressed',s===selected)
+  b.classList.add('stage');b.dataset.state=s.state;b.dataset.key=s.stage;b.setAttribute('aria-pressed',s===selected)
   const duration=el('small')
   duration.dataset.eta=s.stage;duration.dataset.base=states[s.state]+(s.durationMs!=null?' · '+(s.durationMs/1000).toFixed(1)+' s':'')
   duration.textContent=duration.dataset.base
   b.append(duration)
-  $('stages').append(b)
+  buttons.append(b)
+  if(s.stage===stageFocus)b.focus({preventScroll:true})
+  }
  }
+ renderedRun=run.id
  const inspector=$('inspector')
  $('inspectorTitle').textContent=display(selected.stage)
  const jump=nav(selected.stage)
@@ -360,6 +441,7 @@ function render(){
   $('delivery').append(link('Tải gói ZIP',delivery.file,'Khung-Hinh.zip'),el('small',delivery.entries.length+' tệp'))
   if(!guest)$('delivery').append(button('Chọn nội dung ZIP',()=>choosePackage(run.id)))
  }
+ for(const [panel,scrollTop] of panelScroll)panel.scrollTop=scrollTop
  renderEta()
 }
 const seconds=ms=>Math.max(0,Math.round(ms/1000))+' s'
@@ -445,8 +527,21 @@ async function boot(){
   x.type='checkbox';x.value=key;label.append(x,display(key));$('approvals').append(label)
  }
  await Promise.all([loadProjects(query.get('id')),loadTemplates()])
+ if(query.get('compose')==='1'&&query.get('id')){
+  const key='kh-phase12-compose:'+query.get('id')
+  const saved=sessionStorage.getItem(key)
+  if(saved!=null){
+   const brief=JSON.parse(saved)
+   for(const field of ['idea','title','genre','duration','ratio','style','mode'])$(field).value=brief[field]
+   modeDefaults()
+  }
+ }
  await loadRuns(query.get('run'))
- if(query.get('run'))await pickRun(query.get('run'))
+ if(query.get('run')){
+  await pickRun(query.get('run'))
+  await loadRunBrief(data.run)
+  showStep(5)
+ }
 }
 $('project').onchange=safe(async()=>{await Promise.all([sources(),loadRuns('')]);await pickRun('')})
 $('runs').onchange=safe(()=>pickRun($('runs').value))
@@ -498,6 +593,18 @@ $('brief').onsubmit=safe(async event=>{
   createToken??=crypto.randomUUID()
   const next=await api('create',{...await configuration(),token:createToken})
   await loadProjects(next.project);await loadRuns(next.id);await pickRun(next.id)
+  if(query.get('compose')==='1'){
+   sessionStorage.removeItem('kh-phase12-compose:'+next.project)
+   const locationWithRun=new URL(location.href)
+   locationWithRun.searchParams.delete('compose')
+   locationWithRun.searchParams.set('id',next.project)
+   locationWithRun.searchParams.set('run',next.id)
+   history.replaceState(history.state,'',locationWithRun)
+  }
+  if(submit.id==='startProduction'){
+   const active=data.stages.find(s=>!['COMPLETED','SKIPPED'].includes(s.state))
+   if(data.run.state==='CREATED')await send(data.run.mode==='MANUAL'?'run-stage':'start',{stage:active?.stage})
+  }
   $('monitor').scrollIntoView({block:'start'})
  }finally{submit.disabled=false}
 })

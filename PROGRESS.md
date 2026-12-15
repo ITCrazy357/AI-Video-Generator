@@ -1,3 +1,11 @@
+# Phase 12 · Xưởng video và giao diện Portfolio
+
+- Sao lưu mã nguồn ở mốc `0cb3759b302cb22be0092612129c6749272128b7` và tạo bản sao SQLite có integrity hợp lệ. Dùng app loopback và kho tạm cho mọi ca có ghi.
+- Đã triển khai hệ thống màu và điều hướng chung, Dashboard, quản lý dự án dạng lưới/danh sách, wizard sáu bước và monitor có tám nhóm công đoạn. Thêm mục lục cảnh, chỉnh panel Timeline, preset MP4 trực quan, mở cửa sổ API giữ bản nháp và cập nhật Portfolio.
+- Bằng chứng trước/sau, MP4, ZIP, JSON và log ở `output/phase12`. Chrome xuất mẫu 12 giây, giải mã đủ 288 frame. Hồi quy Phase 01–09 đạt 16/16. Portfolio giữ hai chế độ, giới hạn phiên, tour 9 bước và Demo rút gọn. Các container thử được build cục bộ.
+- Các lỗi phát hiện và đã xử lý gồm icon thu gọn quá khổ, CTA Portfolio thiếu tương phản, huy hiệu Live bị ẩn, xung đột selector danh mục thư viện, bố cục wizard nhảy lúc tải và video phân cảnh tải metadata ngoài vùng nhìn.
+- Các việc nghiệm thu còn mở được ghi trong [bàn giao](docs/PHASE12_HANDOFF.md). Dùng [hướng dẫn](docs/USER_FLOWS.md), [kiểm thử](docs/PHASE12_TESTING.md) và [benchmark](docs/UI_PERFORMANCE.md) khi lặp lại.
+
 # Phase 11.11 · Ổn định và tối ưu pipeline
 
 - Sao lưu 302 file source đang làm, SQLite và 110 tệp liên quan. SQLite kiểm tra toàn vẹn và khóa ngoại đạt, giữ 6 dự án. Bản sao xưởng mẫu mở lại đủ 22 công đoạn.

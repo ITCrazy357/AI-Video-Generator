@@ -47,4 +47,8 @@ summary{cursor:pointer}h1,h2,h3{line-height:1.25}
  #qualityGrid #inspector{grid-column:auto}
  #qualityGrid{gap:8px}
 }
+@media print {
+ body.kh-ui { padding-inline-start: 0; background: white; color: #171819; }
+ body > .kh-rail, body > .kh-skip { display: none !important; }
+}
 

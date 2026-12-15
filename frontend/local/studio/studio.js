@@ -1,6 +1,7 @@
 import {allow,notify,settings as apiSettings,access} from '../../common/ai-ui.js'
 const $=id=>document.getElementById(id)
-const id=new URLSearchParams(location.search).get('id')
+const locationParams=new URL(location.href)
+let id=locationParams.searchParams.get('id')
 const uid=()=>crypto.randomUUID()
 const node=(tag,txt='',cls='')=>{const e=document.createElement(tag);e.textContent=txt;e.className=cls;return e}
 const div=(cls,...items)=>{const e=node('div','',cls);e.append(...items);return e}
@@ -251,6 +252,13 @@ function script(){
   const locked=s.locked.includes(a.sceneId),tag=node('span',time(a),'sceneTag')
   tag.dataset.time=i
   const card=node('article','',locked?'locked':'')
+  card.tabIndex=-1
+  const outline=node('li','')
+  outline.append(button(String(i+1).padStart(2,'0')+' · '+a.title,()=>{
+   card.scrollIntoView({block:'start'})
+   card.focus({preventScroll:true})
+  }))
+  $('scriptScenes').append(outline)
   content.append(card)
   card.append(div('row space',tag,button(locked?'Mở khóa':'Khóa cảnh',()=>command('lock',{sceneId:a.sceneId}))))
   if(s.status==='APPROVED')card.append(button('Tài sản cảnh',()=>location.assign('./library.html?id='+id+'&rev='+v.rev+'&scene='+encodeURIComponent(a.sceneId)+'#mapping')))
@@ -375,15 +383,41 @@ function render(){
  $('state').textContent='Đã lưu'
  $('nav').replaceChildren(...Object.entries(tabs).map(([key,name])=>button(name,()=>page=key,key===page?'on':'')))
  content.replaceChildren();side()
+ $('scriptScenes').replaceChildren()
+ $('scriptOutline').hidden=page!=='script'||!s.script?.scenes.length
  const source=s.origins?.[page==='script'?'screenplay':page]
  if(['ideas','script','outline','review'].includes(page)&&(source||v.usage.length))content.append(node('p',source?'Nguồn lượt '+stage[page==='script'?'screenplay':page]+' gần nhất • '+source.provider+' / '+source.model:'Nội dung có thể gồm dữ liệu mô phỏng hoặc biên tập tay. Xem lịch sử trước khi dùng.','source'))
  ;({brief,ideas,outline,script,review,versions,settings})[page]()
+}
+$('scriptFocus').onclick=()=>{
+ const active=document.body.toggleAttribute('data-script-focus')
+ $('scriptFocus').setAttribute('aria-pressed',active)
+ $('scriptFocus').textContent=active?'Thoát chế độ tập trung':'Chế độ tập trung'
 }
 window.addEventListener('message',async e=>{
  if(e.origin===location.origin&&e.data==='kh-access-refresh'&&v){
   v.access=await access({op:'check',group:'text',capability:'ideas'});side()
  }
 })
-post({op:'get'}).then(data=>{accept(data);render()}).catch(fail)
+async function boot(){
+ if(!id){
+  const projects=await post({},'list')
+  const first=projects.find(project=>project.status==='ACTIVE')
+  if(!first){
+   $('flow').disabled=$('export').disabled=true
+   $('state').textContent='Chưa có dự án'
+   const home=node('a','Mở Dashboard','kh-btn')
+   home.href='./'
+   panel('Chưa có dự án đang làm','Tạo hoặc mở dự án để bắt đầu viết kịch bản.').append(home)
+   return
+  }
+  id=first.id
+  locationParams.searchParams.set('id',id)
+  history.replaceState(history.state,'',locationParams)
+ }
+ accept(await post({op:'get'}))
+ render()
+}
+boot().catch(fail)
 
 

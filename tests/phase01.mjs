@@ -12,7 +12,9 @@ try {
  page.on('pageerror',e=>errors.push(e.message))
  await page.route('**/*',route=>{
   const r=route.request()
-  if(new URL(r.url()).origin!==url || (r.method()!=='GET' && !['/create','/list','/get','/save','/join'].includes(new URL(r.url()).pathname))){
+  const pathname=new URL(r.url()).pathname
+  const statusRead=pathname==='/pipeline'&&r.method()==='POST'&&r.postDataJSON()?.op==='list'
+  if(new URL(r.url()).origin!==url || (r.method()!=='GET'&&!statusRead&&!['/create','/list','/get','/save','/join'].includes(pathname))){
    requests.push(r.url());return route.abort()
   }
   return route.continue()
@@ -20,7 +22,14 @@ try {
  await page.goto(url)
  await page.waitForSelector('#cards video')
  assert(await page.isHidden('#stop'))
- await page.waitForFunction(()=>[...document.querySelectorAll('video')].every(v=>v.duration===4))
+ for(const clip of await page.locator('#cards video').all()){
+  await clip.scrollIntoViewIfNeeded()
+  await clip.evaluate(v=>v.readyState>0?null:new Promise((resolve,reject)=>{
+   v.addEventListener('loadedmetadata',resolve,{once:true})
+   v.addEventListener('error',reject,{once:true})
+  }))
+  assert.equal(await clip.evaluate(v=>v.duration),4)
+ }
  const out=home+'/phase01'
  fs.mkdirSync(out,{recursive:true})
  const download=async id=>{
