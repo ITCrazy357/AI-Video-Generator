@@ -5,6 +5,7 @@ import {local,clip} from '../storage.mjs'
 import {productionFile} from '../video-media.mjs'
 import {timelineFile} from '../timeline-media.mjs'
 import {qualityFile} from '../quality.mjs'
+import {pipelineFile} from '../pipeline/delivery.mjs'
 
 const features={
  home:['index.html','ui.js'],
@@ -14,7 +15,8 @@ const features={
  storyboard:['storyboard.html','storyboard.js','storyboard.css','board-pdf.js'],
  production:['video-production.html','video-production.js','video-production.css'],
  quality:['quality.html','quality.js','quality.css','quality-compare.js'],
- timeline:['timeline.html','timeline.js','timeline.css','audio-workspace.js','audio-workspace.css','audio-waveform.js']
+ timeline:['timeline.html','timeline.js','timeline.css','audio-workspace.js','audio-workspace.css','audio-waveform.js'],
+ pipeline:['pipeline.html','pipeline.js','pipeline.css']
 }
 const featureFiles=Object.entries(features).flatMap(([feature,files])=>files.map(file=>'frontend/local/'+feature+'/'+file))
 const pageFiles=new Map(featureFiles.filter(file=>file.endsWith('.html')).map(file=>[posix.basename(file),file]))
@@ -23,7 +25,7 @@ const publicFiles=new Set([
  ...featureFiles.filter(file=>!file.endsWith('.html')),
  ...['ai-ui.js','board-media.js','timeline-preview.js','demo-tour.js','demo-tour.css'].map(file=>'frontend/common/'+file),
  'frontend/local/demo-tour.js',
- ...['ai-contract.mjs','creative.mjs','planning.mjs','camera.mjs','production.mjs','timeline-model.mjs','audio-model.mjs','subtitle-model.mjs','export-profile.mjs'].map(file=>'shared/'+file)
+ ...['ai-contract.mjs','creative.mjs','planning.mjs','camera.mjs','production.mjs','timeline-model.mjs','audio-model.mjs','subtitle-model.mjs','export-profile.mjs','pipeline.mjs'].map(file=>'shared/'+file)
 ])
 const aliases=new Map([...publicFiles].map(file=>[posix.basename(file),file]))
 const types={
@@ -31,7 +33,7 @@ const types={
  '.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp','.wav':'audio/wav','.mp3':'audio/mpeg','.m4a':'audio/mp4','.aac':'audio/aac','.flac':'audio/flac','.ogg':'audio/ogg','.zip':'application/zip','.webm':'video/webm','.mov':'video/quicktime','.mkv':'video/x-matroska','.avi':'video/x-msvideo','.mp4':'video/mp4'
 }
 export function assetPath(name){
- const media=clip.test(name)||productionFile.test(name)||qualityFile.test(name)||timelineFile.test(name)
+ const media=clip.test(name)||productionFile.test(name)||qualityFile.test(name)||timelineFile.test(name)||pipelineFile.test(name)
  if(media)return local(name)
  const file=pageFiles.get(name)||(publicFiles.has(name)?name:null)
  return file?resolve(root,file):null

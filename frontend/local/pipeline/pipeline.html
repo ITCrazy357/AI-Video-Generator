@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="vi">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; object-src 'none'">
+ <title>Xưởng sản xuất tự động · Khung Hình</title>
+ <link rel="stylesheet" href="./frontend/local/pipeline/pipeline.css">
+</head>
+<body>
+ <header class="mast"><a href="./">◩ Khung Hình</a><a href="#setup">Yêu cầu sản xuất</a><a href="#monitor">Tiến độ</a><button id="apiCenter">Quản lý API</button><span id="badge"></span></header>
+ <main>
+  <div class="hero"><h1>Xưởng sản xuất tự động</h1><p>Từ yêu cầu sản xuất đến video, phụ đề và gói bàn giao.</p></div>
+  <div class="workspace">
+   <section class="panel" id="setup">
+    <h2>Yêu cầu sản xuất</h2>
+    <form id="brief">
+     <label>Dự án<select id="project"><option value="">Dự án mới</option></select></label>
+     <label>Mẫu cấu hình<select id="template"></select></label>
+     <label>Yêu cầu bằng văn bản<textarea id="prompt" rows="3" placeholder="Ví dụ video giáo dục 30 giây, tỷ lệ 9:16, lời thoại tiếng Việt"></textarea></label>
+     <button id="parse" type="button">Phân tích theo quy tắc</button>
+     <p id="parsed" role="status"></p>
+     <div class="grid">
+      <label>Tên dự án<input id="title" maxlength="160" required></label>
+      <label>Chủ đề<input id="topic" maxlength="200"></label>
+      <label>Thể loại<input id="genre" maxlength="120"></label>
+      <label>Đối tượng xem<input id="audience" maxlength="160"></label>
+      <label>Thời lượng (giây)<input id="duration" type="number" min="1" max="7200" value="12" required></label>
+      <label>Độ dài shot (giây)<input id="shotSeconds" type="number" min="1" max="30" value="4" required></label>
+      <label>Tỷ lệ<select id="ratio"><option>16:9</option><option>9:16</option><option>1:1</option></select></label>
+      <label>FPS<select id="fps"><option>24</option><option>25</option><option>30</option><option>50</option><option>60</option></select></label>
+      <label>Phong cách hình ảnh<input id="style" maxlength="200"></label>
+      <label>Chế độ<select id="mode"><option value="FULL_AUTO">Tự động</option><option value="SEMI_AUTO">Bán tự động</option><option value="MANUAL">Thủ công</option></select></label>
+      <label>Nguồn xử lý<select id="provider"><option value="mock">Mock · mô phỏng</option><option value="local">Local · dùng nguồn có sẵn</option><option value="cloud">Cloud · kiểm tra quyền</option></select></label>
+      <label>Lời đọc<select id="voice"><option value="none">Giữ âm thanh nguồn</option><option value="mock">Mock · tín hiệu thử</option><option value="local">Giọng Windows</option></select></label>
+      <label class="localOnly">Tên giọng Windows<input id="voiceName" maxlength="100"></label>
+      <label class="localOnly">Cấu hình MP4<select id="profile"><option value="">Theo Timeline</option><option value="youtube">YouTube</option><option value="tiktok">TikTok</option><option value="reels">Reels</option><option value="square">Bài đăng vuông</option></select></label>
+     </div>
+     <label>Ý tưởng<textarea id="idea" rows="3" maxlength="2000"></textarea></label>
+     <div class="row">
+      <label class="inline"><input id="subtitles" type="checkbox" checked> Phụ đề</label>
+      <label class="inline"><input id="draft" type="checkbox"> Cho phép xuất bản nháp khi QC chờ duyệt</label>
+     </div>
+     <details><summary>Dữ liệu đã có</summary>
+      <label>Điểm bắt đầu<select id="startAt"><option value="BRIEF_VALIDATION">Yêu cầu sản xuất</option><option value="SCRIPT_REVIEW">Kịch bản có sẵn</option><option value="VIDEO_GENERATION">Storyboard đã duyệt</option><option value="FINAL_RENDER">Xuất từ Timeline</option></select></label>
+      <label>Kịch bản TXT hoặc JSON<input id="scriptFile" type="file" accept=".txt,.json"></label>
+      <label>Revision kịch bản<input id="scriptRev" type="number" min="1" step="1"></label>
+      <label>Storyboard đã duyệt<select id="board"><option value="">Lập storyboard mới</option></select></label>
+      <label>Timeline<select id="sequence"><option value="">Lập bản dựng mới</option></select></label>
+      <label>Clip nhập theo thứ tự shot<select id="videos" multiple></select></label>
+      <label>Nhạc nền đã nhập<select id="music"><option value="">Giữ âm thanh nguồn</option></select></label>
+      <p>Nhập media từ Timeline hoặc Sản xuất video. Chọn dự án để đọc thư viện.</p>
+     </details>
+     <details><summary>Điểm duyệt và cấu hình bổ sung</summary>
+      <div id="approvals" class="row"></div>
+      <label>Production Brief JSON<textarea id="advanced" rows="5" spellcheck="false"></textarea></label>
+      <div class="row"><button id="loadJson" type="button">Áp dụng JSON</button><button id="exportJson" type="button">Tải cấu hình JSON</button><button id="saveTemplate" class="localOnly" type="button">Lưu mẫu cá nhân</button><button id="updateTemplate" class="localOnly" type="button" disabled>Cập nhật mẫu cá nhân</button></div>
+     </details>
+     <div class="row actions"><button id="estimate" type="button">Ước tính</button><button type="submit" class="gold">Lưu lần sản xuất</button></div>
+     <output id="estimation" role="status"></output>
+    </form>
+   </section>
+   <section id="monitor" class="monitor">
+    <section class="panel">
+     <div class="row spread"><h2>Tiến độ sản xuất</h2><select id="runs" aria-label="Lịch sử sản xuất"></select></div>
+     <p id="runStatus" role="status">Chọn hoặc tạo một lần sản xuất.</p>
+     <p id="runMetrics"></p>
+     <progress id="progress" value="0" max="1" aria-label="Tiến độ tổng"></progress>
+     <div id="controls" class="row actions"></div>
+     <div id="delivery" class="row"></div>
+     <video id="preview" controls preload="metadata" hidden aria-label="Bản xuất MP4"></video>
+    </section>
+    <section class="panel"><h2>Công đoạn</h2><div id="stages" class="stages"></div></section>
+    <section class="panel"><h2 id="inspectorTitle">Chi tiết công đoạn</h2><div id="inspector"></div></section>
+    <section class="panel"><h2>Shot và take</h2><div id="shots"></div></section>
+    <section class="panel"><h2>Nhật ký</h2><ol id="events"></ol></section>
+   </section>
+  </div>
+  <p id="notice" role="alert" hidden></p>
+ </main>
+ <dialog id="packageDialog" aria-labelledby="packageTitle">
+  <h2 id="packageTitle">Nội dung gói bàn giao</h2>
+  <div id="packageParts"></div>
+  <div class="row"><button class="gold" id="packageCustom" type="button">Tạo và tải ZIP</button><form method="dialog"><button>Đóng</button></form></div>
+ </dialog>
+ <script type="module" src="./frontend/local/pipeline/pipeline.js"></script>
+</body>
+</html>

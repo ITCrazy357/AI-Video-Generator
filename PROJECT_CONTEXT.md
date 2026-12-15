@@ -86,3 +86,7 @@ Kế hoạch tài khoản, đăng nhập, quản lý gói, thanh toán và SaaS 
 ## Phase 10 · Xuất video nâng cao
 
 Từ Timeline, người dùng Local chọn định dạng riêng cho mỗi lần xuất. Profile được lưu trong JSON của job cùng revision, có trong khóa chống trùng và được xác thực lại khi worker chạy. Giữ schema 7, cách đọc job cũ và giới hạn của khách Portfolio. Xem [cấu hình và kiểm chứng](docs/TIMELINE_RENDER.md).
+
+## Phase 11 · Xưởng sản xuất tự động
+
+Xưởng dùng Production Brief và đồ thị 22 công đoạn để điều phối dịch vụ cục bộ từ biên kịch tới xuất phim. SQLite schema 8 và PostgreSQL migration 004 lưu lần sản xuất, checkpoint, nhật ký và mẫu cấu hình. Các page hiện có vẫn sửa dữ liệu qua module nghiệp vụ. Khung Hình phát triển pipeline ngoại tuyến bằng Mock, phục vụ mục tiêu công cụ cá nhân và portfolio kỹ thuật. [Kiến trúc Phase 11](docs/PIPELINE_ARCHITECTURE.md)

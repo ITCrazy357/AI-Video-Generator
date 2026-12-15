@@ -14,8 +14,10 @@ async function start(){
   const {startScheduler}=await import('./backend/video-queue.mjs')
   const {startQuality}=await import('./backend/quality-queue.mjs')
   const {startTimeline}=await import('./backend/timeline-queue.mjs')
+  const {startPipeline}=await import('./backend/pipeline/worker.mjs')
   await recover()
   stops.push(startScheduler(),startQuality(),startTimeline())
+  if(config.features.portfolioMode!=='official')stops.push(startPipeline())
  }
  const server=http.createServer({requestTimeout:publicMode?15000:120000,headersTimeout:10000,maxHeaderSize:16384},(req,res)=>{
   if(config.features.portfolioGuest&&req.headers['x-kh-guest-gateway']!==process.env.KH_GUEST_GATEWAY){

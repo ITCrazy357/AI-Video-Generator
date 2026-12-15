@@ -51,7 +51,9 @@ function queueTick(){wakeWorker(schedule,'Production scheduler')}
 export async function createBatch(b,client){
  check(typeof b.token==='string'&&/^[a-f0-9-]{36}$/.test(b.token),'Cần mã chống gửi trùng.')
  check(b.priority===undefined||[0,1,2].includes(b.priority))
- const tag=hash({board:b.board,version:b.version,settings:b.settings,shots:b.shots,scene:b.scene,scope:b.scope,shotSettings:b.shotSettings,priority:b.priority,reuse:b.reuse,manifest:b.manifest})
+ check(b.maxConcurrent===undefined||Number.isInteger(b.maxConcurrent)&&b.maxConcurrent>=1&&b.maxConcurrent<=MAX_MEDIA_WORKERS,
+  'Số worker batch vượt giới hạn cấu hình.')
+ const tag=hash({board:b.board,version:b.version,settings:b.settings,shots:b.shots,scene:b.scene,scope:b.scope,shotSettings:b.shotSettings,priority:b.priority,reuse:b.reuse,manifest:b.manifest,maxConcurrent:b.maxConcurrent})
  const existing=await one('SELECT id,fingerprint FROM generation_batches WHERE project=? AND token=?',b.id,b.token)
  if(existing){check(existing.fingerprint===tag,'Mã batch đã dùng với đầu vào khác.',409);return {id:existing.id,repeated:true}}
  const plan=await makePlan(b)
@@ -76,7 +78,7 @@ export async function createBatch(b,client){
   check(plan.limits.projectBudget==null||plan.estimated!=null&&cost+plan.estimated<=plan.limits.projectBudget,'Vượt ngân sách dự án.')
   await run('INSERT INTO generation_batches VALUES(?,?,?,?,?,?,?,?,?)',id,b.id,b.board,b.version,time,b.paused?'PAUSED':'RUNNING',b.token,tag,pack(plan))
   for(const i of plan.items){
-   const provider=i.setting.mode,j=uid(),request={...i.setting,reuse:b.reuse===true}
+   const provider=i.setting.mode,j=uid(),request={...i.setting,reuse:b.reuse===true,batchLimit:b.maxConcurrent}
    await run(`INSERT INTO generation_jobs(id,project,batch,shot,provider,model,request,status,priority,fingerprint,created,updated)
        VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,j,b.id,id,i.shot,provider,adapters[provider].getCapabilities().model,json(request),
        i.setting.dependency?'WAITING_DEPENDENCY':'PENDING',b.priority??1,i.setting.fingerprint,time,time)
@@ -144,7 +146,7 @@ async function recoverExpired(){
 async function claim(){
  const jobs=await all("SELECT j.* FROM generation_jobs j JOIN generation_batches b ON b.id=j.batch JOIN projects p ON p.id=j.project "+
   "WHERE b.state='RUNNING' AND p.status='ACTIVE' AND j.status IN ("+readySql+") ORDER BY j.priority DESC,j.created,j.rowid")
- const running=await all("SELECT project,provider FROM generation_jobs WHERE batch IS NOT NULL AND status IN ("+runningSql+")")
+ const running=await all("SELECT project,provider,batch FROM generation_jobs WHERE batch IS NOT NULL AND status IN ("+runningSql+")")
  const checking=await workersBusy('quality')
  if(running.length+checking+await timelineBusy()>=MAX_MEDIA_WORKERS)return null
  const prefs=new Map(), batchJobs=new Map()
@@ -153,6 +155,7 @@ async function claim(){
   const limits=prefs.get(j.project),busy=running.filter(x=>x.project===j.project)
   if(busy.length>=limits.total||busy.filter(x=>j.provider==='MOCK_GENERATION'?x.provider==='MOCK_GENERATION':x.provider!=='MOCK_GENERATION').length>=(j.provider==='MOCK_GENERATION'?limits.mock:limits.local))continue
   const request=JSON.parse(j.request)
+  if(request.batchLimit&&busy.filter(x=>x.batch===j.batch).length>=request.batchLimit)continue
   let parent=request.pinnedParent
   if(request.dependency&&!parent){
    if(!batchJobs.has(j.batch))batchJobs.set(j.batch,new Map((await all('SELECT id,shot,status FROM generation_jobs WHERE batch=?',j.batch)).map(x=>[x.shot,x])))

@@ -77,3 +77,7 @@ Full Backup bao gồm bản làm việc WAV, file nhập gốc, revision/take v�
 
 ## Phase 09.1
 Dùng SQLite Online Backup cùng kiểm toàn vẹn để tạo nguồn SQLite chuyển dữ liệu. Với PostgreSQL dùng gói backup dự án nếu cần mang theo media cục bộ hoặc `pg_dump/pg_restore` cho toàn bộ DB. Tách snapshot dữ liệu khỏi kho media và đối chiếu hash cả hai. [Quy trình chuyển và quay lại](DATABASE_MIGRATION.md)
+
+## Sao lưu Phase 11
+
+Bản sao toàn kho dùng SQLite Backup API và manifest SHA-256 cho dữ liệu, media, demo. Công cụ khôi phục tạo KH_HOME mới với nguyên run ID, checkpoint, revision và tham chiếu media. Tạm dừng lần chạy rồi dừng server trong lúc sao lưu. Xem lệnh và các bước xác minh tại [khôi phục pipeline](PIPELINE_RECOVERY.md).

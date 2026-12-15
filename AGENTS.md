@@ -81,3 +81,9 @@ Hoàn thiện hệ thống trước khi chọn model thật. Từ Phase 04 đế
 - Không tiếp tục thiết kế đăng ký, đăng nhập, JWT/OAuth, ownership theo tài khoản, phân quyền tài khoản, SaaS, thanh toán hoặc multi-tenant khi chưa được yêu cầu. Giữ migration Phase 09.1 đã áp dụng. Bảo toàn dữ liệu người dùng.
 - Demo mặc định từ chối route. Kiểm allowlist HTTP, tài nguyên công khai, Range, giới hạn đầu vào, rate limit và cô lập mode. Chỉ dùng mẫu được phép chia sẻ, ghi nhãn Mock và không bắt buộc API key, Neon hay B2. Giữ Live tắt. Không push hoặc deploy trong Phase 09.2.
 - Đo Docker 512 MiB / 0,1 CPU, chạy `tests/phase092.mjs`, giữ bằng chứng và lặp lại kiểm thử Phase 01–09.1.
+
+## Phase 11
+
+- Đọc docs/PIPELINE_ARCHITECTURE.md, docs/PIPELINE_STATE_MACHINE.md và docs/PIPELINE_RECOVERY.md trước khi đổi bộ điều phối. Giữ token job, lease, revision và ràng buộc duyệt của module con.
+- Chạy tests/phase11.mjs với kho tạm và giữ Live tắt. Kiểm tra artifact bằng SHA-256 và giải mã FFmpeg. Ghi rõ số shot, frame, cấu hình, giới hạn Mock và những tiêu chí chưa kiểm chứng.
+- Bản sao toàn kho giữ nguyên run ID. Bản dựng mới và gói bàn giao dùng đường dẫn mới, giữ media và quyết định duyệt cũ.

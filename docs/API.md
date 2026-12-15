@@ -115,3 +115,33 @@ POST /timeline-upload/PROJECT nhận cùng origin, application/octet-stream và 
 - Tất cả tám khóa phải có khi truyền `output`. Giá trị được kiểm bằng `shared/export-profile.mjs`. Xem [tập giá trị và ý nghĩa](TIMELINE_RENDER.md). `fit` nhận `contain` hoặc `crop`, `fps` nhận `source` hoặc chuỗi tử/mẫu, `codec` nhận `h264` hoặc `hevc`, `encoder` nhận `auto` hoặc `cpu`. `control=crf` yêu cầu CPU.
 - Cấu hình sai, thừa khóa, kết hợp WAV hoặc preview trả 400. Khách Portfolio gửi cấu hình nâng cao bị từ chối 403. Dùng lại token với cấu hình khác trả 409. Bỏ trường này để giữ cách xuất mặc định.
 - `op=renders` trả cấu hình đã chuẩn hóa trong `request.output`. Kết quả có `fpsRatio`, `frames`, `sourceFrames`, `sourceSeconds`, `audioSamples`, `encoder`, `fallback`, `draft`, `qcWarnings` và `meta.sha`. Thông số JSON được kết xuất ở trình duyệt từ danh sách trường cho phép.
+
+## API điều phối Phase 11
+
+Gửi POST JSON đến /pipeline. Tạo hoặc nhân bản dùng token UUID, cập nhật dùng run và revision. Khi trả 409, đọc lại lần chạy trước khi chỉnh tiếp.
+
+| Nhóm | op |
+| --- | --- |
+| Chuẩn bị | parse, estimate, templates, save-template |
+| Lần sản xuất | create, list, get, duplicate |
+| Điều khiển | start, pause, resume, cancel, run-stage, mode, retry, reconcile |
+| Duyệt | approve, reject |
+| Tạo lại và bàn giao | impact, regenerate, package |
+
+SSE tại /production-events/{project} báo có thay đổi sau commit. Đăng ký theo dự án rồi đọc get lấy tiến độ và checkpoint. Xưởng chính thức công khai không mở route này. Demo đầy đủ chỉ mở các thao tác trong ranh giới Mock theo phiên.
+
+```mermaid
+sequenceDiagram
+ participant UI as Trình duyệt
+ participant API as API
+ participant DB as Database
+ participant W as Worker
+ UI->>API: create với token
+ API->>DB: Ghi run và công đoạn trong transaction
+ UI->>API: start với revision
+ W->>DB: Claim công đoạn và lưu lease
+ W->>DB: Ghi checkpoint hoặc kết quả
+ DB-->>UI: SSE sau commit
+ UI->>API: get
+ API-->>UI: revision và tiến độ
+```

@@ -229,3 +229,40 @@ Schema SQLite tiếp tục là 7. `timeline_versions.doc` lưu gzip JSON có tù
 ## Nền PostgreSQL Phase 09.1
 
 SQLite tiếp tục schema 7. PostgreSQL ánh xạ toàn bộ 25 bảng, kiểm migration bằng checksum và thêm FK `projects.owner_user_id` nullable. Các tệp dự án và dữ liệu lịch sử giữ dạng tương thích. [Chi tiết PostgreSQL](POSTGRESQL_SETUP.md) · [Cách chuyển dữ liệu](DATABASE_MIGRATION.md)
+
+## SQLite 8 và PostgreSQL migration 004
+
+```mermaid
+erDiagram
+ projects ||--o{ pipeline_runs : owns
+ pipeline_runs ||--o{ pipeline_stages : schedules
+ pipeline_runs ||--o{ pipeline_events : records
+ pipeline_runs {
+  text id PK
+  text project FK
+  text token UK
+  integer revision
+  text state
+ }
+ pipeline_stages {
+  text id PK
+  text run_id FK
+  text stage
+  text lease
+  text expires
+  text doc
+ }
+ pipeline_events {
+  text id PK
+  text run_id FK
+  text stage
+  text created
+ }
+ pipeline_templates {
+  text id PK
+  text doc
+  text updated
+ }
+```
+
+Migration 008 SQLite bổ sung bốn bảng và giữ dữ liệu cũ. Migration PostgreSQL 004 có cùng schema nghiệp vụ. Công cụ nhập giữ khả năng đọc SQLite schema 7, cũng hỗ trợ bốn bảng mới với schema 8. Index hỗ trợ truy vấn run theo project, bộ lập lịch và lịch sử. Khóa duy nhất bảo vệ token và một dòng cho mỗi công đoạn trong lần sản xuất.

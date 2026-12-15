@@ -120,7 +120,8 @@ export async function renderTimeline(project,job,doc,assets,request,{signal,onFr
   const cadence=out.fpsRatio.join('/')
   if(plan&&cadence!==fps){
    // Bound both sides of the rate conversion. Audio stays on the original 48 kHz clock.
-   pipeline.push('tpad=stop_mode=clone:stop_duration=1','fps=fps='+cadence+':round=near','trim=end_frame='+out.frames)
+   pipeline.push('tpad=stop_mode=clone:stop_duration=1','fps=fps='+cadence+':round=near',
+    'tpad=stop_mode=clone:stop_duration=1','trim=end_frame='+out.frames)
   }
   if(subtitles)pipeline.push('ass=filename='+subtitles)
   const f=[...picture.lines,'['+picture.last+']'+pipeline.join(',')+',format=yuv420p[vfinal]',...sound.lines]
@@ -129,14 +130,17 @@ export async function renderTimeline(project,job,doc,assets,request,{signal,onFr
    args:['-c:v','libx264','-preset',request.preview?'ultrafast':'veryfast','-crf',request.preview?'25':'19']}
   return await atomic(file,async tmp=>{
    const result=await ffmpeg(['-v','error','-xerror',...inputs,'-filter_complex_script',filter,'-map','[vfinal]','-map','[afinal]',
-    '-r',cadence,'-fps_mode','cfr',...(plan?[]:['-t',fixed(duration)]),'-pix_fmt','yuv420p','-threads','2',...encoder.args,
+   ...(plan&&cadence!==fps?['-fps_mode:v','passthrough','-enc_time_base:v',out.fpsRatio[1]+':'+out.fpsRatio[0]]:['-r',cadence,'-fps_mode:v','cfr']),
+   ...(plan?[]:['-t',fixed(duration)]),
+   '-pix_fmt','yuv420p','-threads','2',...encoder.args,
     '-video_track_timescale','120000','-c:a','aac','-b:a',plan?'192k':'128k','-movflags','+faststart',tmp],
     {signal,onFrame:n=>onFrame?.(n*frames/out.frames),timeout:plan?7200000:600000})
    check(result.frames===out.frames,'FFmpeg xuất sai số frame ('+result.frames+'/'+out.frames+').')
    const meta=await inspectVideo(tmp,{signal})
    check(meta.frames===out.frames&&Math.abs(meta.seconds-duration)<=1/out.fps+.011&&
     meta.width===out.width&&meta.height===out.height&&Math.abs(meta.fps-out.fps)<.02,
-    'Bản render không khớp thời lượng, kích thước hoặc FPS.')
+    'Bản render không khớp. Nhận '+meta.width+'×'+meta.height+', '+meta.fps+' fps, '+meta.frames+' frame, '+meta.seconds+
+    ' giây. Yêu cầu '+out.width+'×'+out.height+', '+cadence+' fps, '+out.frames+' frame.')
    if(plan)check(meta.codec===profile.codec&&meta.audio?.startsWith('aac')&&meta.audio.includes('48000 Hz'),
     'Codec hình hoặc âm thanh không khớp cấu hình xuất.')
    return {file,meta,...out,audioSamples:unitsAt(doc,frames),burnSubtitles:!!subtitles,

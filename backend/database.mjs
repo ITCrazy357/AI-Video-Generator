@@ -2,7 +2,7 @@ import {AsyncLocalStorage} from 'node:async_hooks'
 import {config} from './config.mjs'
 import {check} from './errors.mjs'
 
-export const schemaVersion=7
+export const schemaVersion=8
 export const databaseDriver=config.dbDriver
 const adapter=databaseDriver==='postgres'
  ?await (await import('./db/postgres.mjs')).postgresStore(config)

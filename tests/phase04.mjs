@@ -21,7 +21,7 @@ try{
  db.exec("pragma user_version=2; INSERT INTO projects VALUES('old','old','ACTIVE',1,'a','a'); INSERT INTO scripts VALUES('old',1,'{}','a')")
  db.close()
  execFileSync(process.execPath,['backend/database.mjs'],{env:{...process.env,KH_HOME:dir}})
- db=new DatabaseSync(path);assert.equal(db.prepare('pragma user_version').get().user_version,7);assert.equal(db.prepare('select title from projects').get().title,'old');db.close()
+ db=new DatabaseSync(path);assert.equal(db.prepare('pragma user_version').get().user_version,8);assert.equal(db.prepare('select title from projects').get().title,'old');db.close()
  const backup=fs.readdirSync(dir+'/data/backups').find(x=>x.endsWith('.sqlite'))
  assert(backup.startsWith('pre-v2'));db=new DatabaseSync(dir+'/data/backups/'+backup);assert.equal(db.prepare('pragma user_version').get().user_version,2);db.close()
  ok('v2 migration, pre-upgrade backup and legacy data')

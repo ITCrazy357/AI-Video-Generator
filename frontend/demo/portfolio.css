@@ -24,3 +24,7 @@ form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}form label{flex:1 1 15
 dialog{background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:10px;width:min(440px,calc(100% - 30px));padding:22px}dialog p{margin:10px 0}dialog::backdrop{background:#0009}#notice{position:fixed;bottom:12px;right:12px;max-width:min(390px,calc(100% - 24px));z-index:9;background:#30271e;border-radius:8px;padding:10px 14px;border:1px solid #8f7047;box-shadow:0 7px 18px #0008}#notice:empty{display:none}
 @media(max-width:750px){.hero,.editor-grid{grid-template-columns:1fr}.hero{padding:34px 0}.sample-grid,.architecture{grid-template-columns:1fr}.sample-card p{min-height:0}.masthead nav{order:3;width:100%;gap:14px}.masthead{padding:12px 14px}main,footer{width:calc(100% - 28px)}button,.button,.primary{min-height:42px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+#pipelinePreview{margin:14px 0;color:var(--muted)}
+#pipelinePreview summary{cursor:pointer}
+#pipelineSteps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;padding-left:22px}
+#pipelineSteps li p{margin:4px 0}

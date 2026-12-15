@@ -96,3 +96,24 @@ timeline-model.mjs là engine frame dùng chung. Timeline HTML/JS/CSS dùng time
 ## Phase 09.2 · Hai mode
 
 App chọn router Local hoặc Demo trước khi nạp database. Demo router dùng allowlist, mock văn bản dùng chung, và phục vụ media gói sẵn với Range/ETag. Browser tạo bản sao dự án, sử dụng module tài sản, storyboard và Timeline hiện có. Xác định chức năng được phép chạy trên từng mode tại [Feature flags](FEATURE_FLAGS.md).
+
+## Bộ điều phối Phase 11
+
+```mermaid
+flowchart LR
+ UI[Xưởng tự động] -->|JSON và revision| HTTP[API pipeline]
+ HTTP --> DB[(SQLite hoặc PostgreSQL)]
+ DB --> W[Worker có lease]
+ W --> S[Biên kịch và tài sản]
+ W --> B[Storyboard và manifest]
+ W --> Q[Hàng đợi video và QC]
+ W --> T[Timeline và audio]
+ Q --> M[(Media bất biến)]
+ T --> M
+ W --> Z[Xác minh MP4 và ZIP]
+ Z --> M
+ DB --> E[SSE sau commit]
+ E --> UI
+```
+
+Backend gọi dịch vụ nội bộ và lưu checkpoint theo ID hàng đợi con. Thao tác dài ngoài giao dịch chỉ công bố đầu ra nếu vẫn giữ lease. Frontend sử dụng SSE để làm mới trạng thái và polling khi mất kết nối. [Chi tiết](PIPELINE_ARCHITECTURE.md)

@@ -56,6 +56,10 @@ Trên Windows cũng có thể mở `Mo-ung-dung.cmd`. Sau khi khởi động, m�
 
 Có thể dùng [`.env.example`](.env.example) làm mẫu cho `.env` cục bộ. SQLite và tệp media nằm trong `data/` và `storage/` dưới `KH_HOME`. Để chuyển dự án kèm clip giữa các máy, dùng **Sao lưu cả video**. Tệp JSON lưu nội dung và tham chiếu media. [Local Mode](docs/LOCAL_MODE.md) · [PostgreSQL](docs/POSTGRESQL_SETUP.md) · [Di chuyển dữ liệu](docs/DATABASE_MIGRATION.md) · [Sao lưu và khôi phục](docs/BACKUP_RECOVERY.md)
 
+### Xưởng sản xuất tự động
+
+Chọn **Xưởng tự động** từ Local để tạo Production Brief và chạy 22 công đoạn, từ ý tưởng đến MP4 cùng gói bàn giao. Chọn **Mock** để thử ngoại tuyến, **Local** để dùng dữ liệu có sẵn. Chế độ bán tự động cho phép chỉnh và duyệt trước khi sản xuất. Màn hình theo dõi hiển thị checkpoint, trạng thái QC, take và liên kết mở trình chỉnh sửa. [Hướng dẫn chạy](docs/AUTOMATED_PRODUCTION.md) · [Bàn giao Phase 11](docs/PHASE11_HANDOFF.md) · [Kiểm thử và benchmark](docs/PHASE11_TESTING.md)
+
 ### Xuất MP4 nâng cao
 
 Trong Local, mở **Timeline → Xuất MP4 → Cấu hình xuất**. Chọn preset hoặc tùy chỉnh độ phân giải, FPS, codec và chất lượng. Khi hàng đợi hoàn tất, tải MP4 và **Thông số JSON** để xem revision của bản dựng, encoder thực tế và mã SHA-256. Luồng CPU đã qua kiểm thử. Tăng tốc đòi hỏi encoder phù hợp với phần cứng và bản FFmpeg đang dùng. [Hướng dẫn xuất video](docs/TIMELINE_RENDER.md)

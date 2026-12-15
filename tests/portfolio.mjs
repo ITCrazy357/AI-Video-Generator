@@ -4,6 +4,7 @@ import {once} from 'node:events'
 import {createServer} from 'node:net'
 import {spawn} from 'node:child_process'
 import {createRequire} from 'node:module'
+import {setTimeout as delay} from 'node:timers/promises'
 import {apiKeyRequired,groups} from '../shared/ai-contract.mjs'
 
 const probe=createServer().listen(0,'127.0.0.1')
@@ -109,6 +110,30 @@ try{
  assert.equal((await get(clipUrl,other)).status,401)
  assert.equal((await get(demo+clipUrl,cookie+'; '+other)).status,404)
  console.log('PASS official AI permissions, manual drafts, Demo mock ideas, FFmpeg import, byte ranges and mode isolation')
+
+ const brief={general:{title:'Pipeline Portfolio',topic:'Dòng sông',duration:12},audio:{voiceMode:'none'},
+  output:{height:144},limits:{timeoutSeconds:900,allowDraft:true}}
+ const pipeline={op:'create',mode:'FULL_AUTO',provider:'mock',brief}
+ await post('/pipeline',cookie,{op:'list'},404)
+ await post(demo+'/pipeline',other,{...pipeline,provider:'cloud',token:crypto.randomUUID()},403)
+ await post(demo+'/pipeline',other,{...pipeline,token:crypto.randomUUID(),brief:{...brief,general:{...brief.general,duration:31}}},403)
+ const run=await post(demo+'/pipeline',other,{...pipeline,token:crypto.randomUUID()})
+ await post(demo+'/pipeline',other,{op:'get',run:run.id},200)
+ await post(demo+'/pipeline',cookie,{op:'get',run:run.id},401)
+ await post(demo+'/pipeline',other,{op:'start',run:run.id,revision:1})
+ let workflow
+ for(let i=0;i<320;i++){
+  workflow=await post(demo+'/pipeline',other,{op:'get',run:run.id})
+  if(workflow.run.state!=='RUNNING')break
+  await delay(300)
+ }
+ assert.equal(workflow.run.state,'COMPLETED',JSON.stringify(workflow.stages.filter(x=>x.doc.message).map(x=>[x.stage,x.state,x.doc.message])))
+ const artifact=workflow.stages.find(x=>x.stage==='FINAL_VERIFICATION').doc.output
+ assert.equal(artifact.frames,288)
+ assert.equal((await get(demo+'/'+artifact.file,other)).status,200)
+ assert.equal((await get('/'+artifact.file,cookie)).status,404)
+ assert.match(await (await get('/preview')).text(),/Tiến độ sản xuất · Mô phỏng/)
+ console.log('PASS Portfolio pipeline Mock, 288 frames, mode and session isolation, duration cap and lightweight progress')
 
  if(process.env.PW){
   browser=await createRequire(import.meta.url)(process.env.PW).chromium.launch({channel:'chrome'})

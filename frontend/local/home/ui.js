@@ -312,6 +312,7 @@ async function boot(){
  lock(true)
  const h=await workspaceProfile()
  portfolioMode=h.portfolioMode
+ $('pipeline').hidden=portfolioMode==='official'
  if(portfolioMode){
   document.querySelector('header .pill').textContent=portfolioMode==='demo'?'DEMO · MOCK':'XƯỞNG CHỈNH SỬA'
   $('warning').textContent='Dữ liệu tạm thời, riêng theo phiên. Tải JSON để giữ bản nháp.'
@@ -353,6 +354,7 @@ window.addEventListener('message',async e=>{
  })
 })
 $('production').onclick=()=>run(()=>location.assign('./video-production.html?id='+p.id))
+$('pipeline').onclick=()=>run(()=>location.assign('./pipeline.html?id='+p.id))
 $('timeline').onclick=()=>run(()=>location.assign('./timeline.html?id='+p.id))
 $('storyboard').onclick=()=>run(()=>location.assign('./storyboard.html?id='+p.id))
 $('library').onclick=()=>run(()=>location.assign('./library.html?id='+p.id))

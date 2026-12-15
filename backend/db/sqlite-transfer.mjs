@@ -12,18 +12,20 @@ const expected=[
  'quality_presets','quality_runs','quality_items','quality_issues','timeline_sequences','timeline_versions',
  'timeline_media','timeline_renders'
 ]
-const schemaVersion=7
+const pipelineTables=['pipeline_runs','pipeline_stages','pipeline_events','pipeline_templates']
 function check(ok,message){if(!ok)throw new Error(message)}
 function identifier(value){
  check(/^[a-z_][a-z_0-9]*$/.test(value),'Tên cột/bảng không tương thích.')
  return '"'+value+'"'
 }
 function register(db){
- check(inspectSqlite(db)===schemaVersion,'Công cụ yêu cầu bản SQLite schema 7 đã kiểm tra.')
+ const version=inspectSqlite(db)
+ check([7,8].includes(version),'Công cụ yêu cầu bản SQLite schema 7 hoặc 8 đã kiểm tra.')
+ const names=version===8?[...expected,...pipelineTables]:expected
  const tables=db.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().map(x=>x.name)
- check(tables.length===expected.length&&expected.every(name=>tables.includes(name)),'Danh mục bảng SQLite không khớp schema 7.')
+ check(tables.length===names.length&&names.every(name=>tables.includes(name)),'Danh mục bảng SQLite không khớp schema.')
  const done=new Set()
- return expected.map(name=>{
+ return names.map(name=>{
   const keys=db.prepare('SELECT "table" FROM pragma_foreign_key_list(?)').all(name)
   check(keys.every(k=>k.table===name||done.has(k.table)),'Thứ tự khóa ngoại chưa tương thích ở '+name)
   const columns=db.prepare('SELECT name FROM pragma_table_info(?) ORDER BY cid').all(name).map(r=>r.name)
@@ -68,7 +70,7 @@ export function dryRunSqlite(file){
  try{
   db.exec('BEGIN')
   const tables=summarize(db,register(db))
-  return {mode:'dry-run',schema:schemaVersion,digest:sourceHash(tables),tables}
+  return {mode:'dry-run',schema:db.prepare('PRAGMA user_version').get().user_version,digest:sourceHash(tables),tables}
  }finally{db.close()}
 }
 export async function createMigrationBackup(source,destination){
@@ -143,7 +145,7 @@ export async function transferSqlite(backupPath,pool,expectedDigest){
    const {rows:[prior]}=await client.query('SELECT source_digest FROM kh_sqlite_imports LIMIT 1')
    if(prior)check(prior.source_digest===digest,'Đích đã có một lô nhập khác.')
    else{
-    for(const name of [...expected,'app_users']){
+    for(const name of [...expected,...pipelineTables,'app_users']){
      const {rowCount}=await client.query('SELECT 1 FROM '+identifier(name)+' LIMIT 1')
      check(!rowCount,'Đích không trống ở '+name+'. Hãy dùng database riêng.')
     }
@@ -159,7 +161,7 @@ export async function transferSqlite(backupPath,pool,expectedDigest){
     await setIdentity(client,'generation_attempts','id')
     await client.query('INSERT INTO kh_sqlite_imports(source_digest,tables) VALUES($1,$2)',[digest,JSON.stringify(after)])
    }
-   return {mode:prior?'verified-existing':'applied',schema:schemaVersion,digest,tables:after}
+   return {mode:prior?'verified-existing':'applied',schema:db.prepare('PRAGMA user_version').get().user_version,digest,tables:after}
   })
  }finally{db.close()}
 }

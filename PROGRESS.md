@@ -1,3 +1,12 @@
+# Phase 11 · Xưởng sản xuất tự động
+
+- **11.1** — Đối chiếu main và commit Phase 10 với GitHub. Kiểm kê điểm bàn giao và API trong [bản kiểm kê](docs/PIPELINE_ARCHITECTURE.md). Sao lưu riêng dưới output, mở lại SQLite schema 7 với 4 dự án, integrity và foreign key đạt. Đối chiếu 73 tệp kho media, 3 clip mẫu, 30 tệp dữ liệu và 4 tệp cấu hình. Đã thử giải nén source và so với commit.
+- **11.2–11.4** — Thêm Production Brief, mẫu, ba chế độ, đồ thị 22 công đoạn, SQLite 008 và PostgreSQL 004. Worker gọi dịch vụ nội bộ để lưu kịch bản, khóa storyboard, lập manifest, sản xuất clip và kiểm tra QC.
+- **11.5–11.7** — Thêm checkpoint theo job, lease, token chống trùng, lệnh bảo vệ bằng revision, cấp duyệt và theo dõi SSE. Bản sao toàn kho đã phục hồi đúng batch video. Ca tạo lại một shot trong 50 giữ checksum 49 take. Giao diện đo trên Chrome desktop 1536 × 960 và mobile 390 × 844.
+- **11.8–11.9** — Xuất MP4 12 giây, 30 giây dọc và 5 phút ngang. Có WAV, phụ đề, manifest SHA-256 và ZIP. Thay nhạc nền tạo phiên bản mix riêng. Sửa kiểm QC độ phân giải dọc theo kích thước đã xác định và sửa khung cuối bị hụt khi FFmpeg đổi FPS trên Windows.
+- **11.10** — Portfolio Mock xuất được 288 frame trong phiên riêng, kiểm giới hạn và chặn Cloud. Demo rút gọn hiển thị tiến độ mô phỏng. Hồi quy 16/16 Phase 01–09, Phase 10 và Portfolio cục bộ đạt. PostgreSQL 17 cục bộ đã kiểm chuyển 29 bảng, phục hồi tác vụ và xuất video dọc 900 frame. Docker build đạt và xuất được 288 frame với giới hạn 512 MiB và 0,1 CPU. [Chi tiết kiểm thử và benchmark](docs/PHASE11_TESTING.md)
+- **Thử lỗi và giới hạn** — Đã mô phỏng ổ đĩa hết chỗ, FFmpeg thoát lỗi, SQLite rollback và lease hết hạn. Hai worker trên cùng SQLite giữ được một batch và một render job. Pipeline đã kiểm Mock giới hạn lượt, tạm ngừng, video hỏng và timeout theo cơ chế đối soát. Cần đo tải kéo dài và lặp lại benchmark media theo từng cấu hình. Phase 12 đề xuất gom điểm duyệt và tác vụ sửa lỗi vào dashboard. Chi phí API đợt này bằng 0.
+
 # Phase 10 · Xuất MP4 nâng cao trên máy cá nhân
 
 - **README** — Viết lại trang giới thiệu GitHub, bổ sung đường dẫn Demo, quy trình tạo video, ví dụ đầu ra, cách chạy Local và Docker, kiến trúc và kiểm thử. Đã kiểm tra liên kết nội bộ, khởi động SQLite trên kho tạm và xác nhận trang chọn xưởng cùng Demo rút gọn trên Render trả HTTP 200.

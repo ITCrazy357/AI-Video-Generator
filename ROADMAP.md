@@ -11,7 +11,7 @@ Khung Hình phục vụ hai mục đích. Local Mode là công cụ sản xuất
 | 09.4 | Đã kiểm tra bản Demo trực tuyến. Bổ sung bài kiểm tra sau deploy, tối ưu tải Dashboard và điều hướng Storyboard. Xem [kết quả và giới hạn](PROGRESS.md). |
 | 09.4.2 | Dùng chung giao diện xưởng cho chỉnh sửa và Demo, tách dữ liệu và quyền AI, bổ sung tạo kịch bản thủ công. |
 | 10 | Đã triển khai [xuất MP4 nâng cao tại Local](docs/TIMELINE_RENDER.md). Đã thử CPU, còn kiểm GPU trên thiết bị thực. |
-| 11 | End-to-End Automated Video Production Pipeline. |
+| 11 | Xưởng sản xuất tự động với Brief, 22 công đoạn, phục hồi và xuất video cục bộ. Theo dõi phạm vi nghiệm thu trong [kiểm thử Phase 11](docs/PHASE11_TESTING.md). |
 | 12 | Professional UI/UX Redesign. |
 | 13 | Real AI Provider Integration, Model Selection và Cost Optimization. |
 | 14 | Portfolio Finalization, Documentation và Release. |

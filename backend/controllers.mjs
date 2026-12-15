@@ -1,4 +1,5 @@
 import {audio} from './audio.mjs'
+import {pipeline} from './pipeline/api.mjs'
 import {timeline} from './timeline.mjs'
 import {quality} from './quality.mjs'
 import {production} from './video-production.mjs'
@@ -28,6 +29,7 @@ export const routes=new Map([
 ])
 export async function dispatch(path,b,key,client){
  if(path==='access'&&b)return manage(b,key,client)
+ if(path==='pipeline'&&b)return pipeline(b,client)
  if(['start','poll'].includes(path))guard(client,'video',path==='start'?'generate':'poll')
  if(['ideas','write'].includes(path))guard(client,'text',path==='ideas'?'ideas':'screenplay')
  check(routes.has(path)&&b&&typeof b==='object','Yêu cầu không hợp lệ.')

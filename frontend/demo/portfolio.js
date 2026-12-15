@@ -174,6 +174,8 @@ function render(){
   b.setAttribute('aria-pressed',String(id===tab));return b
  }))
  $('exportSrt').disabled=!p.timeline.tracks.find(t=>t.kind==='subtitle')?.clips.length
+ const progress=[p.script||p.ideas.length,p.items.length,p.board?.shots.length,p.jobs.length&&!pending(p),p.quality,lengthOf(p.timeline)]
+ $('pipelineSteps').replaceChildren(...stages.map(([key,name],i)=>node('li','',[action(name,()=>goToStage(key)),text(progress[i]?'Có dữ liệu':'Đang chờ','muted')])))
  $('editor').replaceChildren(({script:scriptEditor,assets:assetEditor,story:boardEditor,queue:queueEditor,quality:qualityEditor,timeline:timelineEditor})[tab](p))
  if(tab==='queue')refreshQueue()
 }
