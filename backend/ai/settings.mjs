@@ -1,0 +1,69 @@
+import {all,one,run,tx,now} from '../database.mjs'
+import {check} from '../errors.mjs'
+import {config} from '../config.mjs'
+import {read} from '../repository.mjs'
+import {inspect} from '../access.mjs'
+import {catalog,modelFor,tasks} from './registry.mjs'
+import {resolveModel,validateCapability} from './routing.mjs'
+import {budgets,recentUsage,saveBudget} from './ledger.mjs'
+import {estimator} from './pricing.mjs'
+
+const scopes=['APP','GROUP','PROJECT','SHOT']
+const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+const activeProject=async project=>{
+ check(uuid.test(project??''),'Dự án không hợp lệ.')
+ check((await read(project)).status==='ACTIVE','Dự án chưa hoạt động.')
+}
+export const modelSettings=project=>all("SELECT * FROM ai_routing WHERE project='' OR project=? ORDER BY scope,task,target",project??'')
+
+async function saveRouting(b){
+ const {scope,task,revision}=b
+ check(scopes.includes(scope)&&Object.hasOwn(tasks,task)&&Number.isInteger(revision)&&revision>=0,'Cấu hình định tuyến không hợp lệ.')
+ const project=['PROJECT','SHOT'].includes(scope)?b.project:''
+ if(project!=='')await activeProject(project)
+ const group=tasks[task][0],target=scope==='SHOT'?b.shot:scope==='GROUP'?group:scope==='PROJECT'?project:''
+ const taskKey=scope==='GROUP'?group:task
+ if(scope==='SHOT')check(uuid.test(target??''),'Shot không hợp lệ.')
+ const model=modelFor(b.model)
+ check(model||b.model===null,'Model không có trong danh mục.')
+ if(config.features.portfolioGuest)check(config.features.portfolioMode==='demo'&&scope==='APP'&&(!model||model.mode==='MOCK'),'Demo chỉ lưu lựa chọn Mock của phiên.',403)
+ if(model)validateCapability(model,task)
+ return tx(async()=>{
+  const old=await one('SELECT revision FROM ai_routing WHERE project=? AND scope=? AND target=? AND task=?',project,scope,target,taskKey)
+  check((old?.revision??0)===revision,'Cấu hình đã thay đổi ở tab khác.',409)
+  // A cleared row keeps its revision, so a stale tab cannot recreate a superseded default.
+  await run(`INSERT INTO ai_routing(project,scope,target,task,model,revision,updated) VALUES(?,?,?,?,?,?,?)
+   ON CONFLICT(project,scope,target,task) DO UPDATE SET model=excluded.model,revision=excluded.revision,updated=excluded.updated`,
+   project,scope,target,taskKey,model?.id??'',revision+1,now())
+  return modelSettings(project)
+ })
+}
+
+export function routeTask(rows,task,mode,{taskModel,shot,requirements}={}){
+ const group=tasks[task]?.[0]
+ const saved=(scope,target)=>rows.find(row=>row.scope===scope&&row.task===(scope==='GROUP'?group:task)&&
+  (target===undefined||row.target===target)&&modelFor(row.model)?.mode===mode)?.model
+ return resolveModel({task,mode,taskModel,shot:shot?saved('SHOT',shot):null,project:saved('PROJECT'),
+  group:saved('GROUP',group),app:saved('APP'),requirements})
+}
+
+export async function aiSettings(b,key,client){
+ check(!key,'Khóa chỉ được nhập ở nhóm cấu hình API.',403)
+ const portfolio=config.features.portfolioGuest
+ if(b.op==='catalog'){
+  const value=catalog(portfolio)
+  const access=Object.keys(tasks).map(key=>tasks[key][0]).filter((g,i,groups)=>g!=='sfx'&&groups.indexOf(g)===i)
+   .map(group=>inspect(client,group))
+  return {...value,portfolio,portfolioMode:config.features.portfolioMode,
+   providers:value.providers.map(p=>({...p,connection:access.some(row=>row.provider===p.id&&row.state==='READY')?'READY':
+    p.mode==='MOCK'?'FIXTURE':'NOT_CONFIGURED',verifiedModels:value.models.filter(m=>m.providerId===p.id&&m.verification==='PUBLIC_DOCS').length}))}
+ }
+ if(b.op==='estimate')return estimator(portfolio?{...b.input,simulate:true,models:{}}:b.input??{})
+ if(b.op==='routing')return modelSettings(portfolio?null:b.project)
+ if(b.op==='save-routing')return saveRouting(b)
+ check(!portfolio,'Nhật ký và ngân sách dành cho kho Local.',403)
+ if(b.op==='budgets'){await activeProject(b.project);return budgets(b.project)}
+ if(b.op==='save-budget'){await activeProject(b.project);return saveBudget(b.project,b)}
+ if(b.op==='history'||b.op==='errors')return recentUsage(b.project,b.op==='errors')
+ check(false,'Thao tác quản lý AI không hợp lệ.',404)
+}

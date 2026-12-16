@@ -117,3 +117,7 @@ flowchart LR
 ```
 
 Backend gọi dịch vụ nội bộ và lưu checkpoint theo ID hàng đợi con. Thao tác dài ngoài giao dịch chỉ công bố đầu ra nếu vẫn giữ lease. Frontend sử dụng SSE để làm mới trạng thái và polling khi mất kết nối. [Chi tiết](PIPELINE_ARCHITECTURE.md)
+
+## Phase 13.1 · Provider và chi phí
+
+`backend/ai/` chứa registry, routing, pricing, ledger và gateway. API Settings đọc metadata, ước tính, lưu quyền ưu tiên model và ngân sách. Gateway tái sử dụng quyền Phase 04.1. Văn bản đi qua adapter cũ và giữ format/usage cũ. Pipeline dùng cùng checkpoint, lease, heartbeat và approval đã có, ghim phiên bản model/phương án lúc tạo run và đánh dấu stage Local hoặc Mock. Sổ giữ tiền chỉ có đường gọi nội bộ, đã thử với adapter loopback. [Ranh giới và danh sách adapter](AI_PROVIDER_ARCHITECTURE.md)

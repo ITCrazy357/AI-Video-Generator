@@ -59,7 +59,8 @@ async function overview(client){
  const user=scope(client)
  const entries=Object.keys(groups).map(group=>{
   const cfg=user.configs.get(group),info=sessionFor(group,client)?.info
-  return {...inspect(client,group),implemented:available(group),shared:!!cfg?.shared,hasKey:!!(cfg?.shared?user.shared.get(cfg.provider):cfg?.key),credits:info?.credits??null,limit:info?.limit??null}
+  return {...inspect(client,group),implemented:available(group),shared:!!cfg?.shared,hasKey:!!(cfg?.shared?user.shared.get(cfg.provider):cfg?.key),
+   credits:info?.credits??null,limit:info?.limit??null,checkedAt:cfg?.checkedAt??null}
  })
  const usage=await all("SELECT provider,model,count(*) requests,sum(cost) cost,count(*)-count(cost) unknown FROM usage_logs WHERE json_extract(meta,'$.copiedFrom') IS NULL GROUP BY provider,model")
  return {entries,usage,enabled,portfolio:config.features.portfolioGuest,portfolioMode:config.features.portfolioMode,shared:[...user.shared.keys()]}
@@ -98,7 +99,7 @@ export async function manage(b,key,client){
  user.configs.set(group,next)
  if(mode==='local'&&op==='test'){
   user.busy.add(group)
-  try{next.local=await probeLocal(group,model)}finally{user.busy.delete(group)}
+  try{next.local=await probeLocal(group,model)}finally{next.checkedAt=new Date().toISOString();user.busy.delete(group)}
  }
  if(mode==='cloud'&&op==='test'&&model&&value&&available(group)&&enabled){
   user.busy.add(group)
@@ -113,7 +114,7 @@ export async function manage(b,key,client){
     throw Object.assign(new PublicError(access.message),{access})
    }
    throw e
-  }finally{user.busy.delete(group)}
+  }finally{next.checkedAt=new Date().toISOString();user.busy.delete(group)}
  }
  return await overview(client)
 }

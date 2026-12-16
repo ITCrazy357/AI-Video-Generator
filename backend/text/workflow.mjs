@@ -5,12 +5,12 @@ import {config as environment} from '../config.mjs'
 import {commit,current,read} from '../repository.mjs'
 import {check,PublicError} from '../errors.mjs'
 import {text} from '../validators.mjs'
-import {textProviders} from '../providers.mjs'
+import {authorizeAI,executeText} from '../ai/gateway.mjs'
 import {schema,schemas,screenplay,brief,locks,review} from './schema.mjs'
 import {defaults,config,models} from './config.mjs'
 import {prompt} from './prompts.mjs'
 
-import {guard,inspect,manage} from '../access.mjs'
+import {inspect,manage} from '../access.mjs'
 import {decision} from '../../shared/ai-contract.mjs'
 import {sessionFor,startRequest,cancel} from './session.mjs'
 const json=JSON.stringify
@@ -195,7 +195,7 @@ function integrate(s,step,x,c){
  s.stages[step]='DONE'
 }
 async function reserve(b,client){
- const access=guard(client,'text',b.step)
+ const access=authorizeAI(client,'text',b.step)
  const p=await current(b),s=p.studio||initial(p)
  const live=access.state==='READY'
  check(live||s.config.provider==='mock'||b.expectedProvider==='mock','Chọn rõ chế độ MOCK trước khi tạo.')
@@ -223,11 +223,11 @@ async function reserve(b,client){
  const meta={hold,price,provider:cfg.provider,model:cfg.model,prompt:t.name,promptVersion:t.version,config:cfg,brief:s.brief,selected:s.selected,task:ctx.task}
  await run(`INSERT INTO usage_logs(id,project,rev,operation,step,provider,model,status,estimate,created,meta)
  VALUES(?,?,?,?,?,?,?,'GENERATING',?,?,?)`,b.token,p.id,p.rev,b.operation,b.step,cfg.provider,cfg.model,estimate,now(),json(meta))
- return {p,s,ctx,t,meta,cfg,session}
+ return {p,s,ctx,t,meta,cfg,session,access}
 }
 const metric=x=>Number.isFinite(x)&&x>=0?x:null
 async function generate(b,client){
- const {p,s,ctx,t,meta,cfg,session}=await tx(async ()=>await reserve(b,client)),started=Date.now()
+ const {p,s,ctx,t,meta,cfg,session,access}=await tx(async ()=>await reserve(b,client)),started=Date.now()
  const task=startRequest(b.id,client,b.token,cfg.timeout)
  let usage={}
  async function finish(status,rev){
@@ -236,7 +236,7 @@ async function generate(b,client){
  }
  try{
   const signal=session?AbortSignal.any([task.signal,session.controller.signal]):task.signal
-  const result=await textProviders[cfg.provider].generate({config:cfg,session,signal,prompt:t,step:b.step,ctx,fault:cfg.provider==='mock'?b.fault:undefined})
+  const result=await executeText(access,{config:cfg,session,signal,prompt:t,step:b.step,ctx,fault:cfg.provider==='mock'?b.fault:undefined})
   usage=result.usage
   signal.throwIfAborted()
   const output=schema(schemas[t.output],JSON.parse(result.content))

@@ -2,7 +2,7 @@ import pg from 'pg'
 import {readFile} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
 
-const files=['001_schema_7.sql','002_project_ownership.sql','003_sqlite_import_registry.sql','004_pipeline.sql','005_pipeline_indexes.sql']
+const files=['001_schema_7.sql','002_project_ownership.sql','003_sqlite_import_registry.sql','004_pipeline.sql','005_pipeline_indexes.sql','006_ai_provider_foundation.sql']
 export const schemaLock=9209101
 export const writeLock=9209102
 const number=value=>{

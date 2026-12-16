@@ -13,6 +13,7 @@ const expected=[
  'timeline_media','timeline_renders'
 ]
 const pipelineTables=['pipeline_runs','pipeline_stages','pipeline_events','pipeline_templates']
+const aiTables=['ai_routing','ai_budgets','ai_ledger']
 function check(ok,message){if(!ok)throw new Error(message)}
 function identifier(value){
  check(/^[a-z_][a-z_0-9]*$/.test(value),'Tên cột/bảng không tương thích.')
@@ -20,8 +21,8 @@ function identifier(value){
 }
 function register(db){
  const version=inspectSqlite(db)
- check([7,8,9].includes(version),'Công cụ yêu cầu bản SQLite schema 7 đến 9 đã kiểm tra.')
- const names=version>=8?[...expected,...pipelineTables]:expected
+ check([7,8,9,10].includes(version),'Công cụ yêu cầu bản SQLite schema 7 đến 10 đã kiểm tra.')
+ const names=[...expected,...(version>=8?pipelineTables:[]),...(version>=10?aiTables:[])]
  const tables=db.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().map(x=>x.name)
  check(tables.length===names.length&&names.every(name=>tables.includes(name)),'Danh mục bảng SQLite không khớp schema.')
  const done=new Set()
@@ -145,7 +146,7 @@ export async function transferSqlite(backupPath,pool,expectedDigest){
    const {rows:[prior]}=await client.query('SELECT source_digest FROM kh_sqlite_imports LIMIT 1')
    if(prior)check(prior.source_digest===digest,'Đích đã có một lô nhập khác.')
    else{
-    for(const name of [...expected,...pipelineTables,'app_users']){
+    for(const name of [...expected,...pipelineTables,...aiTables,'app_users']){
      const {rowCount}=await client.query('SELECT 1 FROM '+identifier(name)+' LIMIT 1')
      check(!rowCount,'Đích không trống ở '+name+'. Hãy dùng database riêng.')
     }

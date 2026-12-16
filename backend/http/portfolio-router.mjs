@@ -15,7 +15,7 @@ const app=path.join(root,'app.mjs')
 const pages=new Set(['','index.html','studio.html','library.html','api-settings.html','storyboard.html','video-production.html','quality.html','timeline.html','pipeline.html'])
 const routes=new Set(['list','get','create','save','rename','duplicate','archive','delete','restore','select','history','script',
  'timeline','audio','quality','production','board','sample','library','studio','join','start','poll','reconcile','ideas','write',
- 'snapshots','snapshot','backup','recover','access','pipeline'])
+ 'snapshots','snapshot','backup','recover','access','pipeline','ai-settings'])
 const uploaded=/^(audio|timeline|production)-upload\/[a-f0-9-]{36}$/
 const reads=/^(?:[a-z-]+\.(?:js|mjs|css)|(?:frontend|shared|demo|reference|storage|output)\/[a-zA-Z0-9_./-]+)$/
 const navigation=new Set(['save','manual','approve','archive','lock','reconcile','decide','apply','discard','restore','get','generate','cancel'])
@@ -23,7 +23,8 @@ const readRoutes=new Set(['list','get','history','script','snapshots','access','
 const readOps={
  studio:['get'],library:['get'],board:['get','list'],timeline:['get','list','renders'],
  production:['overview','state','log','plan','assembly','mapping'],quality:['overview','state','detail','manifest'],
- audio:['capabilities','inspect','manifest','verify-manifest','suggest'],pipeline:['list','get','templates','parse','estimate','impact','eta','preflight','rough-cuts']
+ audio:['capabilities','inspect','manifest','verify-manifest','suggest'],pipeline:['list','get','templates','parse','estimate','impact','eta','preflight','rough-cuts'],
+ 'ai-settings':['catalog','routing','estimate']
 }
 const workspaces={
  official:{base:'/',session:'/portfolio/session',cookie:'khPortfolio',pattern:/(?:^|; *)khPortfolio=([a-f0-9]{64})(?:;|$)/},
@@ -172,6 +173,7 @@ async function bodyFor(req,name,binary){
  const body=JSON.parse(buffer)
  check(body&&typeof body==='object'&&!Array.isArray(body),'Dữ liệu không hợp lệ.')
  if(name==='access')check(['list','check'].includes(body.op),'Kết nối mô hình chưa được mở trên Portfolio.',403)
+ if(name==='ai-settings')check(['catalog','routing','estimate','save-routing'].includes(body.op),'Thao tác AI không mở trên Portfolio.',403)
  if(name==='studio')check(navigation.has(body.op),'Portfolio không hỗ trợ kết nối mô hình.',403)
  return {buffer,op:body.op}
 }

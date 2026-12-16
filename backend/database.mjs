@@ -3,7 +3,7 @@ import {config} from './config.mjs'
 import {check} from './errors.mjs'
 import {performance} from 'node:perf_hooks'
 
-export const schemaVersion=9
+export const schemaVersion=10
 export const databaseDriver=config.dbDriver
 const adapter=databaseDriver==='postgres'
  ?await (await import('./db/postgres.mjs')).postgresStore(config)

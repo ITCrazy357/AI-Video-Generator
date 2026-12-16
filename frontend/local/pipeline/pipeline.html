@@ -45,6 +45,8 @@
 <label class="inline"><input id="subtitles" type="checkbox" checked> Phụ đề</label><label>Hội thoại<select id="dialogue"><option value="auto">Tự động</option><option value="yes">Có hội thoại</option><option value="no">Không hội thoại</option></select></label></div></section>
 <section class="wizard-step" hidden data-step="4" aria-labelledby="stepTitle4"><h3 id="stepTitle4" tabindex="-1">Cấu hình sản xuất</h3><div class="grid"><label>Chế độ<select id="mode"><option value="FULL_AUTO">Tự động</option><option value="SEMI_AUTO">Bán tự động</option><option value="MANUAL">Thủ công</option></select></label>
 <label>Nguồn xử lý<select id="provider"><option value="mock">Mock · mô phỏng</option><option value="local">Local · dùng nguồn có sẵn</option><option value="cloud">Cloud · kiểm tra quyền</option></select></label>
+<label>Hồ sơ chất lượng<select id="aiProfile"><option value="ECONOMY">Tiết kiệm</option><option value="BALANCED" selected>Cân bằng</option><option value="QUALITY">Chất lượng cao</option><option value="CUSTOM">Tùy chỉnh</option></select></label>
+<details><summary>Model của lần sản xuất</summary><div id="pipelineModels"></div><a href="./api-settings.html#routing" target="_blank" rel="noopener noreferrer">Cấu hình model theo nhiệm vụ</a></details>
 <label>FPS<select id="fps"><option>24</option><option>25</option><option>30</option><option>50</option><option>60</option></select></label>
 <label class="localOnly">Cấu hình MP4<select id="profile"><option value="">Theo Timeline</option><option value="youtube">YouTube</option><option value="tiktok">TikTok</option><option value="reels">Reels</option><option value="square">Bài đăng vuông</option></select></label>
 <label>Công đoạn muốn bắt đầu<select id="startAt"></select></label>

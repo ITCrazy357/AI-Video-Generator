@@ -21,6 +21,8 @@ const checkbox=new Set(['subtitles','allowDraft'])
 const handoffParts={video:'MP4 và ảnh đại diện',script:'Kịch bản',storyboard:'Storyboard',shots:'Danh sách shot',
  prompts:'Prompt',subtitles:'SRT và VTT',audio:'WAV',quality:'Báo cáo QC',report:'Báo cáo sản xuất'}
 const keysPending=new Set()
+const aiTasks=['idea','script','video','speech']
+let modelCatalog
 let defaults={},data,runId,projectId,stream,refreshTimer,focusStage,actionBusy=false,loading=false,guest,templates=[]
 let createToken
 let eta
@@ -179,8 +181,28 @@ async function configuration(){
   if(captions.size>600000)throw Error('Tệp phụ đề vượt giới hạn.')
   input.subtitles={format:/\.vtt$/i.test(captions.name)?'vtt':'srt',text:await captions.text()}
  }
+ const models=Object.fromEntries([...$('pipelineModels').querySelectorAll('select')].filter(node=>node.value).map(node=>[node.dataset.task,node.value]))
  return {id:$('project').value||undefined,mode:$('mode').value,provider:$('provider').value,startAt:$('startAt').value,input,brief:buildBrief(),
+  ai:{profile:$('aiProfile').value,models},
   approvals:[...$('approvals').querySelectorAll('input:checked')].map(x=>x.value)}
+}
+function showModelChoices(prior){
+ if(!modelCatalog)return
+ const panel=$('pipelineModels')
+ const previous=prior??Object.fromEntries([...panel.querySelectorAll('select')].map(node=>[node.dataset.task,node.value]))
+ panel.replaceChildren()
+ for(const task of aiTasks){
+  const [group,capability,label]=modelCatalog.tasks[task]
+  const mode=(task==='speech'?$('voice').value:$('provider').value).toUpperCase()
+  const options=modelCatalog.models.filter(m=>m.category===group&&m.mode===mode&&m.capabilities.includes(capability)&&!['UNAVAILABLE','DEPRECATED','DISABLED'].includes(m.availability))
+  if(!options.length||mode==='LOCAL'||task!=='speech'&&mode!=='MOCK')continue
+  const field=el('select');field.dataset.task=task
+  field.add(new Option('Theo mặc định',''))
+  for(const m of options)field.add(new Option(m.name,m.id))
+  if(options.some(m=>m.id===previous[task]))field.value=previous[task]
+  const wrapper=el('label',label);wrapper.append(field);panel.append(wrapper)
+ }
+ if(!panel.childElementCount)panel.append(el('p','Chọn chế độ Mock để thấy lựa chọn model khả dụng.'))
 }
 async function sources(){
  const id=$('project').value
@@ -263,7 +285,7 @@ function nav(stage){
  if(stageKeys.indexOf(stage)>=stageKeys.indexOf('ROUGH_CUT'))return ['Mở Timeline','timeline.html?id='+id+(t?.sequence?'&sequence='+t.sequence:'')]
  return null
 }
-async function regenerate(stage,shots=[],configuration){
+async function regenerate(stage,shots=[],configuration,aiModel){
  const key=stage+shots.join()
  if(keysPending.has(key))return
  keysPending.add(key)
@@ -272,7 +294,7 @@ async function regenerate(stage,shots=[],configuration){
   const description=impact.stages.map(display).join(', ')
   if(confirm('Thực hiện lại '+description+'?'+(impact.storyboard?' Dùng storyboard v'+impact.storyboard.version+'.':'')+
    (shots.length||impact.storyboard?' Giữ '+impact.reused.length+' shot, xử lý '+impact.targetSeconds+' giây hình.':'')))
-   await send('regenerate',{stage,shots,...(impact.storyboard?{version:impact.storyboard.version}:{}),...(configuration?{brief:configuration}:{})})
+   await send('regenerate',{stage,shots,aiModel,...(impact.storyboard?{version:impact.storyboard.version}:{}),...(configuration?{brief:configuration}:{})})
  }finally{keysPending.delete(key)}
 }
 async function loadRunBrief(run){
@@ -281,6 +303,8 @@ async function loadRunBrief(run){
  apply(spec.brief)
  $('mode').value=spec.mode
  $('provider').value=spec.provider
+ $('aiProfile').value=run.doc.ai?.profile??'BALANCED'
+ showModelChoices(run.doc.ai?.models??{})
  $('startAt').value=spec.startAt
  $('profile').value=''
  $('intakeJSON').value=JSON.stringify(spec.input,null,2)
@@ -370,6 +394,8 @@ function render(){
  renderedRun=run.id
  const inspector=$('inspector')
  $('inspectorTitle').textContent=display(selected.stage)
+ const ai=selected.doc.ai??run.doc.ai?.stages[selected.stage]
+ if(ai?.selection)inspector.append(el('p',ai.mode+' · '+ai.selection.model+' · '+(ai.actualCost===0?'0 USD API':'Chưa có chi phí thực tế')))
  const jump=nav(selected.stage)
  if(jump)inspector.append(link(...jump))
  if(selected.doc.message)inspector.append(el('p',selected.doc.message))
@@ -379,7 +405,15 @@ function render(){
   (selected.finished?' · Ghi kết quả '+new Date(selected.finished).toLocaleTimeString('vi'):'')))
  if(selected.started&&['COMPLETED','FAILED','BLOCKED','PAUSED'].includes(run.state)){
   const actions=el('div',null,'row')
-  actions.append(button('Tạo lại công đoạn',()=>regenerate(selected.stage)))
+  const modelOptions=ai?.task&&modelCatalog?.models.filter(model=>model.mode===ai.mode&&model.category===ai.group&&model.capabilities.includes(ai.capability)&&
+   !['DEPRECATED','DISABLED','UNAVAILABLE'].includes(model.availability))
+  const model=el('select')
+  if(modelOptions?.length){
+   model.add(new Option('Giữ model đã chọn',''))
+   for(const item of modelOptions)model.add(new Option(item.name,item.id))
+   const label=el('label','Model khi tạo lại');label.append(model);actions.append(label)
+  }
+  actions.append(button('Tạo lại công đoạn',()=>regenerate(selected.stage,[],null,model.value||undefined)))
   if(!guest&&['AUDIO_MIXING','FINAL_RENDER'].includes(selected.stage)){
    actions.append(button(selected.stage==='AUDIO_MIXING'?'Tạo lại với nhạc nền đã chọn':'Xuất lại với cấu hình MP4 đã chọn',()=>{
     const brief=structuredClone(run.doc.configuration.brief)
@@ -527,6 +561,8 @@ async function boot(){
   x.type='checkbox';x.value=key;label.append(x,display(key));$('approvals').append(label)
  }
  await Promise.all([loadProjects(query.get('id')),loadTemplates()])
+ modelCatalog=await api('catalog',{},'ai-settings').catch(()=>null)
+ showModelChoices()
  if(query.get('compose')==='1'&&query.get('id')){
   const key='kh-phase12-compose:'+query.get('id')
   const saved=sessionStorage.getItem(key)
@@ -546,6 +582,8 @@ async function boot(){
 $('project').onchange=safe(async()=>{await Promise.all([sources(),loadRuns('')]);await pickRun('')})
 $('runs').onchange=safe(()=>pickRun($('runs').value))
 $('mode').onchange=modeDefaults
+$('provider').onchange=()=>showModelChoices()
+$('voice').onchange=()=>showModelChoices()
 $('template').onchange=()=>{
  const template=templates.find(x=>x.id===$('template').value)
  apply(template.brief)

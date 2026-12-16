@@ -96,3 +96,7 @@ Phase 11.11 mở rộng đầu vào có thể phối hợp và thêm kiểm tra 
 ## Phase 12 · Trải nghiệm xưởng sản xuất
 
 Các trang Local và xưởng khách Portfolio dùng cùng hệ thống màu, thành phần và điều hướng. Dashboard mở dự án, nhập nội dung và bàn giao thiết lập sang Xưởng tự động. Xưởng chia cấu hình thành sáu bước và nhóm 22 công đoạn thực tế qua dữ liệu SSE. Timeline có vùng xem trước, thư viện và thuộc tính có thể chỉnh kích thước. Hai lối vào Portfolio và tour Demo giữ hợp đồng phiên hiện hành. Phase 12 tiếp tục sử dụng SQLite 009 và PostgreSQL 005. [Kiến trúc giao diện](docs/UI_ARCHITECTURE.md) · [Bàn giao](docs/PHASE12_HANDOFF.md)
+
+## Phase 13.1 · Nền tảng AI và chi phí
+
+Ứng dụng có registry model ngoại tuyến, cấu hình theo tác vụ/shot/dự án/nhóm/ứng dụng và Gateway dùng quyền Phase 04.1. Pipeline ghim model và ghi usage Mock cho các stage AI hoạt động. Model chưa có adapter được công bố với trạng thái nghiên cứu công khai hoặc chưa xác minh. Bảng giá, dự toán, ngân sách và giữ chi phí dùng số nguyên. Phase 13.1 chạy Live tắt. [Kiến trúc](docs/AI_PROVIDER_ARCHITECTURE.md) · [Bàn giao](docs/PHASE13_1_HANDOFF.md)

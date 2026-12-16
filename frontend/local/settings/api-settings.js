@@ -1,5 +1,6 @@
 import {access} from '../../common/ai-ui.js'
 import {groups,providers} from '../../../shared/ai-contract.mjs'
+import {enabledTabs,modelTabs,renderModelCenter} from './model-center.js'
 const $=x=>document.querySelector(x),panel=$('section')
 const tabs={overview:'Tổng quan',...Object.fromEntries(Object.entries(groups).map(([k,v])=>[k,v[1]])),cost:'Chi phí và hạn mức'}
 const links={
@@ -24,18 +25,24 @@ function summary(card,name,model,badge,hash){
  title.append(node('small',model));row.append(title,node('span',badge,'badge'));card.append(row)
 }
 function render(message=''){
- tab=Object.hasOwn(tabs,location.hash.slice(1))?location.hash.slice(1):'overview'
+ const navigation={overview:tabs.overview,...enabledTabs(state.portfolio),...Object.fromEntries(Object.entries(tabs).slice(1))}
+ const [section,parameters]=location.hash.slice(1).split('?')
+ tab=Object.hasOwn(navigation,section)?section:'overview'
  $('[role=alert]').textContent=''
  $('#settingsNav').replaceChildren()
- for(const [key,title] of Object.entries(tabs)){
+ for(const [key,title] of Object.entries(navigation)){
   const a=node('a',title,key===tab?'active':'')
   a.href='#'+key
   if(key===tab)a.setAttribute('aria-current','page')
   $('#settingsNav').append(a)
  }
  $('#settingsNav').scrollLeft=$('#settingsNav .active').offsetLeft-$('#settingsNav').offsetLeft
- const card=node('article','');card.append(node('h2',tabs[tab]));panel.replaceChildren(card)
+ const card=node('article','');card.append(node('h2',navigation[tab]));panel.replaceChildren(card)
  $('#back').textContent='Quay lại'
+ if(Object.hasOwn(modelTabs,tab)){
+  renderModelCenter(card,tab,state,new URLSearchParams(parameters).get('model'))
+  return
+ }
  if(state.portfolio){
   const demo=state.portfolioMode==='demo'
   card.append(node('p',demo?'Bản Demo dùng dữ liệu mô phỏng.':'Các chức năng AI cần API key và model. Bản công khai hiện chưa mở kết nối và chưa nhận API key.'))

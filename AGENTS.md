@@ -100,3 +100,10 @@ Hoàn thiện hệ thống trước khi chọn model thật. Từ Phase 04 đế
 - Đọc [Design System](docs/DESIGN_SYSTEM.md), [kiến trúc giao diện](docs/UI_ARCHITECTURE.md), [luồng sử dụng](docs/USER_FLOWS.md) và [nghiệm thu](docs/PHASE12_TESTING.md). Dùng HTML, CSS và module JavaScript hiện hành.
 - Giữ route, revision, dữ liệu nhập và trạng thái duyệt. Điều hướng mới của Portfolio cần giữ tiền tố phiên. Mọi thao tác AI tiếp tục đi qua Phase 04.1. Giữ Live tắt.
 - Chụp và xem ảnh thật trên dự án thử. Giữ bằng chứng dưới output/phase12, chạy hồi quy cùng bài thử Phase 12 và ghi rõ giới hạn. Giữ media mẫu công khai trong allowlist theo tên tệp.
+
+## Phase 13.1
+
+- Đọc [kiến trúc provider](docs/AI_PROVIDER_ARCHITECTURE.md), [registry](docs/MODEL_REGISTRY.md), [kiểm soát ngân sách](docs/BUDGET_CONTROL.md) và [đối soát](docs/BILLING_RECONCILIATION.md) trước khi đổi quyền, định tuyến hoặc chi phí.
+- Giữ Live tắt, dùng catalog đóng gói, Mock hoặc HTTP giả trên loopback. Chỉ thực hiện tích hợp, thử tài khoản hoặc tải model thật ở phase được yêu cầu riêng.
+- Ghim model, chế độ, phiên bản giá và token trước khi giữ ngân sách. Không đổi provider hay gửi lại khi trạng thái chưa xác định. Giữ chức năng AI qua quyền Phase 04.1 và giữ trạng thái duyệt.
+- Chạy `node tests/phase131.mjs`, hồi quy và bài kiểm tra cách ly Portfolio. Kiểm PostgreSQL bằng database tạm riêng nếu có Docker. Giữ ảnh, media thử, SQLite và bản sao ngoài Git.

@@ -14,7 +14,8 @@ Khung Hình phục vụ hai mục đích. Local Mode là công cụ sản xuất
 | 11 | Xưởng sản xuất tự động với Brief, 22 công đoạn, phục hồi và xuất video cục bộ. Theo dõi phạm vi nghiệm thu trong [kiểm thử Phase 11](docs/PHASE11_TESTING.md). |
 | 11.11 | Ổn định đầu vào, ETA, quản lý tài nguyên, recovery, kiểm tải và tối ưu database. Xem [bằng chứng kiểm thử](docs/PHASE11_TESTING.md) và [phạm vi còn mở](docs/TECHNICAL_DEBT.md). |
 | 12 | Thiết kế lại không gian xưởng, Dashboard, Xưởng tự động, Timeline và Portfolio. [Bàn giao và phạm vi nghiệm thu](docs/PHASE12_HANDOFF.md). |
-| 13 | Real AI Provider Integration, Model Selection và Cost Optimization. |
+| 13.1 | Nền tảng provider, catalog model, định tuyến, dự toán, ngân sách và sổ đối soát. Bàn giao Local/Mock, Live giữ tắt. [Phạm vi](docs/PHASE13_1_HANDOFF.md) |
+| 13.2 | Xác minh quyền tài khoản, giá thực, phạm vi từng adapter và thử nghiệm provider có kiểm soát khi được yêu cầu. |
 | 14 | Portfolio Finalization, Documentation và Release. |
 
 Từ Phase 04 tới hết Phase 12, tiếp tục hoàn thiện chức năng offline, giữ Live tắt, dùng Mock rõ nhãn và không yêu cầu key hay model. Phase 13 mới đánh giá lựa chọn provider thật khi người dùng yêu cầu.

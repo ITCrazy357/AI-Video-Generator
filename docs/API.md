@@ -147,3 +147,17 @@ sequenceDiagram
  UI->>API: get
  API-->>UI: revision và tiến độ
 ```
+
+## POST /ai-settings · Phase 13.1
+
+Gửi JSON từ origin của ứng dụng. Route đi qua session hiện hành và không nhận `X-Key`.
+
+| `op` | Đầu vào và kết quả |
+| --- | --- |
+| `catalog` | Trả catalog, version, nguồn, metadata model và trạng thái kết nối đã lọc. |
+| `routing`, `save-routing` | Lấy lựa chọn theo `project` hoặc lưu `scope`, `task`, `model` và `revision`. Scope SHOT cần `shot`. `model: null` xóa lựa chọn bằng bản revision mới. |
+| `estimate` | Trả từng dòng và tổng theo `input`. Một số dòng và tổng có thể là `null` khi giá chưa đủ. |
+| `budgets`, `save-budget` | Local. Đặt phạm vi, `usd` dạng chuỗi, revision, ngưỡng cảnh báo và giới hạn song song/thử lại/tạo lại. |
+| `history`, `errors` | Local. Tối đa 100 bản ghi gần nhất đã lọc, có thể giới hạn bằng `project`. |
+
+Portfolio chỉ đọc catalog Mock và mô phỏng dự toán. Demo cho lưu định tuyến Mock cấp ứng dụng của phiên. Pipeline nhận `ai.profile` và `ai.models` trong `create`, nhận `aiModel` khi tạo lại phần được hỗ trợ. Run lưu snapshot. HTTP có thể trả thêm `code` khi chọn sai capability, thiếu giá hoặc gặp giới hạn ngân sách. [Gateway](AI_PROVIDER_GATEWAY.md)

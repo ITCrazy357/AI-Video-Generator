@@ -28,11 +28,11 @@ export async function setRun(pipeline,state,doc=pipeline.doc,mode=pipeline.mode)
  await run('UPDATE pipeline_runs SET state=?,doc=?,mode=?,revision=revision+1,updated=? WHERE id=?',state,json({...doc,activeSince:active,activeMs}),mode,time,pipeline.id)
  signalProject(pipeline.project)
 }
-export async function createRun(project,token,fingerprint,configuration,owned){
+export async function createRun(project,token,fingerprint,configuration,owned,ai){
  const id=randomUUID(),stamp=now()
- const doc={configuration,owned,estimate:estimateBrief(configuration.brief,configuration.provider,configuration.input),regenerations:0}
+ const doc={configuration,owned,ai,estimate:estimateBrief(configuration.brief,configuration.provider,configuration.input),regenerations:0}
  await run('INSERT INTO pipeline_runs(id,project,token,fingerprint,mode,state,revision,doc,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)',id,project,token,fingerprint,configuration.mode,'CREATED',1,json(doc),stamp,stamp)
- const rows=ordered.map((key,i)=>[randomUUID(),id,key,i,'CREATED',json({dependencies:stageGraph[key],generation:0,retries:0})])
+ const rows=ordered.map((key,i)=>[randomUUID(),id,key,i,'CREATED',json({dependencies:stageGraph[key],generation:0,retries:0,ai:ai.stages[key]})])
  await run('INSERT INTO pipeline_stages(id,run_id,stage,position,state,doc) VALUES '+rows.map(()=>'(?,?,?,?,?,?)').join(','),...rows.flat())
  const value={id,project};await event(value,null,'CREATED','Đã lưu yêu cầu sản xuất.')
  return value
@@ -68,8 +68,10 @@ export async function claim(expires){
     ready.state='READY'
    }
    const lease=randomUUID(),outputs=Object.fromEntries(stages.filter(s=>completed.includes(s.state)).map(s=>[s.stage,s.doc.output]))
+   const selection=pipeline.doc.ai?.stages[ready.stage]
    const doc={...ready.doc,inputFingerprint:digest({stage:ready.stage,generation:ready.doc.generation,
-    configuration:pipeline.doc.configuration,inputs:ready.doc.dependencies.map(k=>outputs[k]??null)})}
+    configuration:pipeline.doc.configuration,selection,inputs:ready.doc.dependencies.map(k=>outputs[k]??null)}),
+    ...(selection?{ai:{...ready.doc.ai,...selection}}:{})}
    if(pipeline.doc.activeSince)doc.activeBaseMs??=activeTime(pipeline,Date.now())
    delete doc.configuration
    await move(ready,'RUNNING',doc,{lease,expires,attempt:ready.attempt+(ready.doc.checkpoint?0:1)})

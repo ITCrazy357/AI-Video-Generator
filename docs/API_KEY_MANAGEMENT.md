@@ -23,3 +23,7 @@
 - Không có cơ chế tự đổi model, chuyển sang mock sau lỗi hay gửi lại generation thật. Hủy là ngừng chờ và ngắt kết nối HTTP từ backend. Provider có thể đã xử lý và tính phí.
 
 
+
+## Phase 13.1 · Provider và danh mục
+
+Giữ cách nhập khóa theo nhóm ở Phase 04.1. `POST /ai-settings` chỉ trả metadata và từ chối header khóa. Snapshot model, bảng giá, dự toán và nhật ký không chứa secret. Mục Nhà cung cấp hiển thị tình trạng cấu hình. Thời điểm kiểm tra chỉ xuất hiện khi đã thực hiện kiểm tra tương ứng trong phiên. Xác minh tài liệu công khai không tạo quyền chạy bằng tài khoản. Portfolio khóa cấu hình Cloud và khóa người xem. [Kiến trúc](AI_PROVIDER_ARCHITECTURE.md) · [Quyền AI](AI_ACCESS_CONTROL.md)

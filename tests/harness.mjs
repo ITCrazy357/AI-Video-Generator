@@ -49,7 +49,7 @@ export async function assertIntegrity(){
   const client=createPool(dsn,1)
   try{
    const current=await client.query("SELECT count(*)::int n FROM kh_schema_migrations")
-   assert.equal(current.rows[0].n,5)
+   assert.equal(current.rows[0].n,6)
    const constraints=await client.query("SELECT count(*)::int total,count(*) FILTER (WHERE NOT convalidated)::int invalid FROM pg_constraint WHERE connamespace='public'::regnamespace AND contype IN ('f','c')")
    assert(constraints.rows[0].total>25)
    assert.equal(constraints.rows[0].invalid,0)
@@ -58,7 +58,7 @@ export async function assertIntegrity(){
  }
  const db=new DatabaseSync(home+'/data/khung.sqlite',{readOnly:true})
  try{
-  assert.equal(db.prepare('PRAGMA user_version').get().user_version,9)
+  assert.equal(db.prepare('PRAGMA user_version').get().user_version,10)
   assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok')
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[])
   return 'SQLite'

@@ -68,6 +68,10 @@ Từ Dashboard, nhập mô tả hoặc chọn **Nhập kịch bản**, đặt th
 
 Trong Timeline, có thể thu gọn Thư viện và Thuộc tính. Trên desktop, kéo thanh phân cách hoặc dùng phím mũi tên khi thanh có focus để đổi chiều rộng. Chọn **Xuất MP4** để xem preset, kiểm tra tỷ lệ và mở lịch sử xuất. [Luồng sử dụng](docs/USER_FLOWS.md) · [Bàn giao Phase 12](docs/PHASE12_HANDOFF.md)
 
+### Quản lý AI và dự toán Phase 13.1
+
+Mở **Quản lý AI** để xem danh mục provider và model, chọn theo tác vụ, đặt ngân sách và ước tính chi phí trước khi làm video. Ứng dụng hiển thị riêng giá công khai, phần giá chưa xác minh và giá mô phỏng. Pipeline ghim cấu hình model theo lần chạy. Local xử lý media qua FFmpeg và có luồng Mock để xem toàn bộ quy trình với chi phí API bằng 0. [Khởi đầu và dữ liệu kiểm thử](docs/PHASE13_1_HANDOFF.md) · [Dự toán video 5 phút](docs/COST_ESTIMATOR.md)
+
 ### Xuất MP4 nâng cao
 
 Trong Local, mở **Timeline → Xuất MP4 → Cấu hình xuất**. Chọn preset hoặc tùy chỉnh độ phân giải, FPS, codec và chất lượng. Khi hàng đợi hoàn tất, tải MP4 và **Thông số JSON** để xem revision của bản dựng, encoder thực tế và mã SHA-256. Luồng CPU đã qua kiểm thử. Tăng tốc đòi hỏi encoder phù hợp với phần cứng và bản FFmpeg đang dùng. [Hướng dẫn xuất video](docs/TIMELINE_RENDER.md)
@@ -130,6 +134,7 @@ node tests/phase091.mjs
 npm run test:demo
 node tests/portfolio.mjs
 node tests/phase10.mjs
+node tests/phase131.mjs
 ```
 
 | Lệnh | Phạm vi |
@@ -138,6 +143,7 @@ node tests/phase10.mjs
 | `node tests/phase091.mjs` | Tích hợp SQLite. Có thể thử PostgreSQL riêng theo hướng dẫn thiết lập. |
 | `npm run test:demo` và `node tests/portfolio.mjs` | Demo rút gọn, cách ly phiên xưởng, Mock, luồng khi kín phiên và hướng dẫn trên trình duyệt. |
 | `node tests/phase10.mjs` | Xuất MP4 nâng cao, đổi khung và FPS, khôi phục job và thông số đầu ra. Cần FFmpeg có libx264, libx265 và libass. |
+| `node tests/phase131.mjs` | Catalog, lựa chọn model, dự toán, ngân sách đồng thời, HTTP giả và MP4 Pipeline Mock. [Các bài thử](docs/PHASE13_1_TESTING.md) |
 
 Một ca nghiệm thu Phase 10 ghép ba clip thành MP4 **12 giây, 1920 × 1080, 30 FPS, đủ 360 frame**, kèm AAC stereo và phụ đề tiếng Việt. [Kết quả kiểm thử](PROGRESS.md#phase-10--xuất-mp4-nâng-cao-trên-máy-cá-nhân)
 

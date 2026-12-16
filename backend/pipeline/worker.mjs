@@ -4,11 +4,12 @@ import {watchWorker,wakeWorker,watchHeartbeat} from '../worker-runtime.mjs'
 import {signalProject} from '../project-events.mjs'
 import {completed,stageKeys} from '../../shared/pipeline.mjs'
 import {activeTime} from '../../shared/pipeline-eta.mjs'
-import {claim,digest,event,getRun,move,setRun} from './store.mjs'
+import {claim,digest,event,getRun,move,setRun,tokenFor} from './store.mjs'
 import {preproduction,done} from './preproduction.mjs'
 import {mediaStages} from './media-stages.mjs'
 import {delivery} from './delivery.mjs'
 import {pipelineEta,resetEtaHistory} from './eta.mjs'
+import {reserve,beginSubmit,settle} from '../ai/ledger.mjs'
 
 const actions={...preproduction,...mediaStages,DELIVERY:delivery}
 const external=new Set(['ROUGH_CUT','VOICE_PRODUCTION','FINAL_VERIFICATION','DELIVERY'])
@@ -99,6 +100,19 @@ async function publish(c,value){
   ...(output!==undefined?{output,outputFingerprint:digest(output)}:{}),
   ...(state==='RETRYING'?{retries:prior.retries+1,generation:prior.generation+1}:{}),
   message:message??null}
+ if(prior.ai)next.ai={...prior.ai,state,
+  actualCost:completed.includes(state)||state==='WAITING_APPROVAL'?0:null,
+  request:output?.request??(checkpoint??prior.checkpoint)?.job??null,
+  providerJob:null,artifact:output?.file??output?.sequence??output?.rev??null}
+ const mocked=prior.ai?.mode==='MOCK'&&value.state==='COMPLETED'&&
+  ['MOCK','mock','MOCK_GENERATION','MIXED'].includes(output?.source)
+ if(mocked&&!prior.ai.usageId){
+  const token=tokenFor(current.id,prior.generation,'usage')
+  await reserve({token,project:c.id,runId:pipeline.id,stage:key,operation:current.id,
+   task:prior.ai.task,selection:prior.ai.selection,inputHash:prior.inputFingerprint})
+  if(await beginSubmit(token))await settle(token,{state:'SETTLED',actual:0})
+  next.ai.usageId=token
+ }
  if(completed.includes(state)&&Number.isFinite(prior.activeBaseMs))
   next.measuredMs=Math.max(0,activeTime(pipeline,Date.now())-prior.activeBaseMs)
  await move(current,state,next,{next:state==='READY'||state==='RETRYING'?new Date(Date.now()+(state==='RETRYING'?1100:350)).toISOString():null,

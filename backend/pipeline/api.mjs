@@ -17,6 +17,7 @@ import {interruptPipeline,wakePipeline} from './worker.mjs'
 import {workspaceResources} from './resources.mjs'
 import {pipelineEta} from './eta.mjs'
 import {acceptedIntake,inspectIntake,listRoughCuts} from './intake.mjs'
+import {pipelineModels,requestedAI} from '../ai/pipeline-models.mjs'
 
 const listSql='SELECT id,project,mode,state,revision,created,updated FROM pipeline_runs'
 const locked=['RUNNING','CANCELLED','UNKNOWN']
@@ -43,12 +44,13 @@ async function full(id){
 async function add(b,client){
  check(isUuid(b.token),'Cần token tạo quy trình.')
  const spec=configuration(b)
+ const ai=requestedAI(b.ai)
  limits(spec)
  if(spec.provider==='cloud'){
   guard(client,'text','screenplay')
   check(false,'Pipeline Cloud chưa mở trong phase này.',403)
  }
- const fingerprint=digest({project:b.id||null,spec})
+ const fingerprint=digest({project:b.id||null,spec,...(b.ai?{ai}:{})})
  return tx(async()=>{
   const existing=await one('SELECT id,project,fingerprint FROM pipeline_runs WHERE token=?',b.token)
   if(existing){
@@ -63,7 +65,7 @@ async function add(b,client){
    count:3,secs:4,audio:true,shots:[],idea:spec.brief.general.idea,style:spec.brief.visual.style})
   check(project.status==='ACTIVE','Dự án chưa hoạt động.')
   const plan=await inspectIntake(project.id,spec)
-  return createRun(project.id,b.token,fingerprint,{...spec,input:acceptedIntake(plan)},!b.id)
+  return createRun(project.id,b.token,fingerprint,{...spec,input:acceptedIntake(plan)},!b.id,await pipelineModels(project.id,spec,ai))
  })
 }
 async function impact(r,b){
@@ -191,6 +193,13 @@ async function command(b){
    const preview=await impact(r,b),key=b.stage??'VIDEO_GENERATION'
    const prior=stages.find(s=>s.stage===key)
    check(prior?.started,'Chỉ tạo lại công đoạn đã bắt đầu.')
+   if(b.aiModel){
+    const task=doc.ai?.stages[key]?.task
+    check(task,'Công đoạn này chưa có cấu hình model được lưu.')
+    const ai=requestedAI({profile:doc.ai.profile,models:{...doc.ai.models,[task]:b.aiModel}})
+    const latest=await pipelineModels(r.project,doc.configuration,ai)
+    doc.ai={...doc.ai,models:latest.models,stages:{...doc.ai.stages,[key]:latest.stages[key]}}
+   }
    if(b.brief){
     const next=productionBrief(b.brief),old=doc.configuration.brief
     const permitted=key==='FINAL_RENDER'?{...old,output:{...old.output,profile:next.output.profile,burnSubtitles:next.output.burnSubtitles}}:
@@ -267,7 +276,7 @@ export async function pipeline(b,client){
  const r=await getRun(b.run)
  check(r,'Không tìm thấy quy trình.',404)
  if(b.op==='eta')return pipelineEta(r)
- if(b.op==='duplicate')return add({...r.doc.configuration,id:r.project,token:b.token},client)
+ if(b.op==='duplicate')return add({...r.doc.configuration,id:r.project,token:b.token,...(r.doc.ai?{ai:{profile:r.doc.ai.profile,models:r.doc.ai.models}}:{})},client)
  if(b.op==='impact')return impact(r,b)
  if(b.op==='package'){
   check(!config.features.portfolioGuest,'Dùng gói có sẵn trong bản Demo.',403)

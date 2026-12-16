@@ -1,3 +1,11 @@
+# Phase 13.1 · Nền tảng provider, danh mục model và chi phí AI · 16/12/2026
+
+- Thêm Gateway nội bộ, catalog ngoại tuyến, định tuyến theo tác vụ và phạm vi, metadata AI theo công đoạn của Pipeline và các tab quản lý AI của Phase 12. Khóa và quyền chạy giữ cơ chế Phase 04.1. [Kiến trúc](docs/AI_PROVIDER_ARCHITECTURE.md) · [Chọn model](docs/MODEL_SELECTION.md)
+- Thêm bảng giá có nguồn và version, dự toán cho bảy mốc từ 12 giây tới 30 phút, chính sách ngân sách theo phạm vi, giữ chi phí bằng transaction và đối soát `UNKNOWN`. SQLite v10 và PostgreSQL migration 006 đã qua bài kiểm thử. Transfer giữ nguyên 32 bảng ứng dụng và bỏ trống quyền sở hữu dữ liệu cũ. [Kiểm thử](docs/PHASE13_1_TESTING.md)
+- Kiểm tra PostgreSQL lần đầu gặp `ENOSPC` khi chép WAV kiểm thử 5 phút trên ổ C. Chuyển kho thử sang ổ F và chạy lại thành công, gồm phục hồi backup media, revision giữa hai tab và recovery worker sau restart. Đối chiếu kho SQLite gốc với backup trên `projects`, `scripts`, `assets` và `project_snapshots`. Số lượng và hash nội dung khớp, 6 dự án, schema gốc 8 và không có lỗi khóa ngoại ở thời điểm kiểm tra.
+- Hồi quy Phase 01–09 đạt 16/16. Các bộ mở rộng Phase 09.1, 09.2, Portfolio, 10, 11, 11.11 và 12 chạy với dữ liệu tạm. Pipeline Phase 13.1 đã tạo MP4 bằng FFmpeg, 12 giây, 24 fps và giải mã đủ 288 frame. Nhật ký chạy Mock ghi 0 USD API. Ảnh trình duyệt và media thử ở `output/phase131/`.
+- Live, model Cloud thực, đối soát qua provider và refresh catalog chưa mở. [Nguồn nghiên cứu](docs/AI_PROVIDER_RESEARCH.md) · [Bàn giao](docs/PHASE13_1_HANDOFF.md)
+
 # Phase 12 · Xưởng video và giao diện Portfolio
 
 - Sao lưu mã nguồn ở mốc `0cb3759b302cb22be0092612129c6749272128b7` và tạo bản sao SQLite có integrity hợp lệ. Dùng app loopback và kho tạm cho mọi ca có ghi.

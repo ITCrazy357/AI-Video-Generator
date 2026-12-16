@@ -44,6 +44,14 @@
 .apiPage .summary small{display:block}
 .apiPage button:disabled{opacity:.6}
 .apiPage [role=alert]{color:#ffb4a4}
+.apiPage .aiTableScroll{overflow-x:auto;max-width:100%;margin-block:12px;scrollbar-width:thin}
+.apiPage .aiTableScroll table{width:100%;min-width:480px;border-collapse:collapse;font-size:.9rem}
+.apiPage .aiTableScroll :is(th,td){text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--kh-border);overflow-wrap:anywhere}
+.apiPage .aiTableScroll th{color:var(--kh-accent);background:var(--kh-raised)}
+.apiPage .aiTableScroll .lineup{margin:0}
+.apiPage .kh-dialog p{overflow-wrap:anywhere}
+.apiPage dialog .kh-btn{margin-top:8px}
+.apiPage article>details{margin-block:12px}
 @media(max-width:760px){
  .apiPage .layout,.apiPage .pairs{grid-template-columns:1fr}
  .apiPage #settingsNav{display:flex;overflow:auto}
@@ -51,6 +59,13 @@
  .apiPage main{margin-top:16px}
  .apiPage article{padding:16px}
  .apiPage h1{margin-bottom:10px;font-size:25px}
+ .apiPage .aiResponsiveModels table{min-width:0;display:block}
+ .apiPage .aiResponsiveModels thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .apiPage .aiResponsiveModels tbody{display:grid;gap:12px}
+ .apiPage .aiResponsiveModels tr{display:block;border:1px solid var(--kh-border);border-radius:10px;padding:6px 10px}
+ .apiPage .aiResponsiveModels td{display:grid;grid-template-columns:6.5rem 1fr;gap:8px;padding:6px 0;border-bottom:0}
+ .apiPage .aiResponsiveModels td::before{content:attr(data-label);color:var(--muted);font-weight:500}
+ .apiPage .aiResponsiveModels input{justify-self:start;margin:2px 0 0}
  #aiNotice{padding:18px}
  #aiNotice dl{grid-template-columns:100px 1fr}
 }

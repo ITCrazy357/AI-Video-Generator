@@ -133,7 +133,7 @@ export const preproduction={
   if(value.studio.ideas.length&&c.pipeline.mode==='FULL_AUTO'){
    await studio({id:c.id,op:'save',rev:value.rev,selected:[value.studio.ideas.at(-3).id]})
   }
-  return done({ideas:value.studio.ideas.slice(-3),rev:value.rev,source:'MOCK'})
+  return done({ideas:value.studio.ideas.slice(-3),rev:value.rev,source:'MOCK',request:value.studio.origins?.ideas?.request})
  },
  async SCRIPT_GENERATION(c){
   const rev=scriptInput(c)
@@ -141,7 +141,7 @@ export const preproduction={
   if(hasPicture(c))return skip('Dùng bản dựng đã có.')
   if(c.settings.provider!=='mock')return blocked('Nhập kịch bản TXT/JSON hoặc chọn revision kịch bản đã có.')
   const s=await generate(c,'screenplay')
-  return done({rev:s.rev,scenes:s.studio.script.scenes.length,source:'MOCK'})
+  return done({rev:s.rev,scenes:s.studio.script.scenes.length,source:'MOCK',request:s.studio.origins?.screenplay?.request})
  },
  async SCRIPT_REVIEW(c){
   const source=out(c,'SCRIPT_GENERATION').rev

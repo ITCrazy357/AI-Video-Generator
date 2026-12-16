@@ -5,6 +5,7 @@ import {quality} from './quality.mjs'
 import {production} from './video-production.mjs'
 import {board} from './storyboard.mjs'
 import {manage,guard} from './access.mjs'
+import {aiSettings} from './ai/settings.mjs'
 import {sample} from './samples.mjs'
 import {library} from './library.mjs'
 import {studio} from './text/workflow.mjs'
@@ -29,6 +30,7 @@ export const routes=new Map([
 ])
 export async function dispatch(path,b,key,client){
  if(path==='access'&&b)return manage(b,key,client)
+ if(path==='ai-settings'&&b)return aiSettings(b,key,client)
  if(path==='pipeline'&&b)return pipeline(b,client)
  if(['start','poll'].includes(path))guard(client,'video',path==='start'?'generate':'poll')
  if(['ideas','write'].includes(path))guard(client,'text',path==='ideas'?'ideas':'screenplay')
