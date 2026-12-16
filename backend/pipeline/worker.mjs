@@ -101,9 +101,9 @@ async function publish(c,value){
   ...(state==='RETRYING'?{retries:prior.retries+1,generation:prior.generation+1}:{}),
   message:message??null}
  if(prior.ai)next.ai={...prior.ai,state,
-  actualCost:completed.includes(state)||state==='WAITING_APPROVAL'?0:null,
+  actualCost:prior.ai.mode==='CLOUD'?output?.actual??null:completed.includes(state)||state==='WAITING_APPROVAL'?0:null,
   request:output?.request??(checkpoint??prior.checkpoint)?.job??null,
-  providerJob:null,artifact:output?.file??output?.sequence??output?.rev??null}
+  providerJob:output?.providerJob??null,billing:output?.billing??null,artifact:output?.file??output?.sequence??output?.rev??null}
  const mocked=prior.ai?.mode==='MOCK'&&value.state==='COMPLETED'&&
   ['MOCK','mock','MOCK_GENERATION','MIXED'].includes(output?.source)
  if(mocked&&!prior.ai.usageId){

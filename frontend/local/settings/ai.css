@@ -50,6 +50,7 @@
 .apiPage .aiTableScroll th{color:var(--kh-accent);background:var(--kh-raised)}
 .apiPage .aiTableScroll .lineup{margin:0}
 .apiPage .kh-dialog p{overflow-wrap:anywhere}
+.kh-dialog pre,.apiPage article pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:18rem;overflow:auto}
 .apiPage dialog .kh-btn{margin-top:8px}
 .apiPage article>details{margin-block:12px}
 @media(max-width:760px){

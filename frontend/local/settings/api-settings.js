@@ -1,13 +1,14 @@
 import {access} from '../../common/ai-ui.js'
 import {groups,providers} from '../../../shared/ai-contract.mjs'
 import {enabledTabs,modelTabs,renderModelCenter} from './model-center.js'
+import {renderTextTest} from './text-test.js'
 const $=x=>document.querySelector(x),panel=$('section')
 const tabs={overview:'Tổng quan',...Object.fromEntries(Object.entries(groups).map(([k,v])=>[k,v[1]])),cost:'Chi phí và hạn mức'}
 const links={
  openrouter:['https://openrouter.ai/settings/keys','https://openrouter.ai/settings/credits'],
  openai:['https://platform.openai.com/api-keys','https://platform.openai.com/settings/organization/billing/overview']
 }
-const models={openrouter:['openai/gpt-4.1-mini'],openai:['gpt-4.1-mini']}
+let models={}
 let state,tab,busy=false
 const node=(name,text,cls='')=>{const n=document.createElement(name);n.textContent=text;n.className=cls;return n}
 function error(e){$('[role=alert]').textContent=e.message}
@@ -25,7 +26,8 @@ function summary(card,name,model,badge,hash){
  title.append(node('small',model));row.append(title,node('span',badge,'badge'));card.append(row)
 }
 function render(message=''){
- const navigation={overview:tabs.overview,...enabledTabs(state.portfolio),...Object.fromEntries(Object.entries(tabs).slice(1))}
+ const navigation={overview:tabs.overview,...enabledTabs(state.portfolio),...(!state.portfolio?{'text-testing':'Kiểm thử AI văn bản'}:{}),
+  ...Object.fromEntries(Object.entries(tabs).slice(1))}
  const [section,parameters]=location.hash.slice(1).split('?')
  tab=Object.hasOwn(navigation,section)?section:'overview'
  $('[role=alert]').textContent=''
@@ -39,6 +41,7 @@ function render(message=''){
  $('#settingsNav').scrollLeft=$('#settingsNav .active').offsetLeft-$('#settingsNav').offsetLeft
  const card=node('article','');card.append(node('h2',navigation[tab]));panel.replaceChildren(card)
  $('#back').textContent='Quay lại'
+ if(tab==='text-testing'){renderTextTest(card,state).catch(error);return}
  if(Object.hasOwn(modelTabs,tab)){
   renderModelCenter(card,tab,state,new URLSearchParams(parameters).get('model'))
   return
@@ -89,7 +92,7 @@ function render(message=''){
   $('#credentials').hidden=$('#replace').hidden=!cloud
   $('#revoke').hidden=!entry.shared
   $('#choices').replaceChildren(...(tab==='text'?models[p]||[]:[]).map(x=>new Option(x,x)))
-  model.value=entry.provider===p?entry.model:tab==='text'&&cloud?models[p][0]:mode.value==='mock'?'mock':''
+  model.value=entry.provider===p?entry.model:tab==='text'&&cloud?models[p]?.[0]??'':mode.value==='mock'?'mock':''
   model.disabled=mode.value==='mock'
   if(cloud){$('#keys').href=links[p][0];$('#billing').href=links[p][1]}
   $('#support').textContent=mode.value==='mock'?(['text','image','video'].includes(tab)?'MOCK • Không gọi API, không phát sinh phí.':'Chưa hỗ trợ kết nối'):mode.value==='local'?'Kiểm tra danh mục qua KH_LOCAL_CATALOG_PORT. Chưa hỗ trợ kết nối để tạo nội dung.':!entry.implemented?'Chưa hỗ trợ kết nối':!state.enabled?'Máy chủ ngoại tuyến. Kết nối thật đang tắt.':'Chỉ kiểm tra xác thực và model, không tạo nội dung.'
@@ -125,6 +128,16 @@ function render(message=''){
  if(mode.value==='cloud')key.focus({preventScroll:true})
 }
 function balance(x){return 'Số dư '+(x.credits==null?'chưa rõ':x.credits+' USD')+' · Hạn mức '+(x.limit==null?'chưa rõ':x.limit+' USD')}
-async function load(){try{state=await access({op:'list'});render()}catch(e){error(e)}}
+async function load(){
+ try{
+  state=await access({op:'list'})
+  const response=await fetch('./ai-settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'catalog'})})
+  const catalog=response.ok?await response.json():{models:[]}
+  models=Object.groupBy(catalog.models.filter(m=>m.category==='text'&&m.mode==='CLOUD'&&m.structured&&m.price&&
+   !['DEPRECATED','DISABLED','UNAVAILABLE'].includes(m.availability)).map(m=>m),m=>m.providerId)
+  models=Object.fromEntries(Object.entries(models).map(([provider,group])=>[provider,group.map(m=>m.providerModelId)]))
+  render()
+ }catch(e){error(e)}
+}
 window.onhashchange=()=>{if(state)render()}
 load()

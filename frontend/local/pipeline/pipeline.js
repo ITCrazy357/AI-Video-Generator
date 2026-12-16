@@ -1,6 +1,7 @@
 import {stageKeys,reviewStages} from '../../../shared/pipeline.mjs'
 import {presetOutput} from '../../../shared/export-profile.mjs'
 import {allow,notify,workspaceProfile} from '../../common/ai-ui.js'
+import {confirmTextQuote} from '../settings/text-test.js'
 
 const $=id=>document.getElementById(id)
 const query=new URLSearchParams(location.search)
@@ -24,7 +25,7 @@ const keysPending=new Set()
 const aiTasks=['idea','script','video','speech']
 let modelCatalog
 let defaults={},data,runId,projectId,stream,refreshTimer,focusStage,actionBusy=false,loading=false,guest,templates=[]
-let createToken
+let createToken,textPending
 let eta
 const wizard = [...document.querySelectorAll('.wizard-step')]
 let currentStep = 0
@@ -183,7 +184,7 @@ async function configuration(){
  }
  const models=Object.fromEntries([...$('pipelineModels').querySelectorAll('select')].filter(node=>node.value).map(node=>[node.dataset.task,node.value]))
  return {id:$('project').value||undefined,mode:$('mode').value,provider:$('provider').value,startAt:$('startAt').value,input,brief:buildBrief(),
-  ai:{profile:$('aiProfile').value,models},
+  ai:{profile:$('aiProfile').value,models,...($('textMode').value?{textMode:$('textMode').value}:{})},
   approvals:[...$('approvals').querySelectorAll('input:checked')].map(x=>x.value)}
 }
 function showModelChoices(prior){
@@ -193,7 +194,7 @@ function showModelChoices(prior){
  panel.replaceChildren()
  for(const task of aiTasks){
   const [group,capability,label]=modelCatalog.tasks[task]
-  const mode=(task==='speech'?$('voice').value:$('provider').value).toUpperCase()
+  const mode=(['idea','script'].includes(task)&&$('textMode').value|| (task==='speech'?$('voice').value:$('provider').value)).toUpperCase()
   const options=modelCatalog.models.filter(m=>m.category===group&&m.mode===mode&&m.capabilities.includes(capability)&&!['UNAVAILABLE','DEPRECATED','DISABLED'].includes(m.availability))
   if(!options.length||mode==='LOCAL'||task!=='speech'&&mode!=='MOCK')continue
   const field=el('select');field.dataset.task=task
@@ -304,6 +305,7 @@ async function loadRunBrief(run){
  $('mode').value=spec.mode
  $('provider').value=spec.provider
  $('aiProfile').value=run.doc.ai?.profile??'BALANCED'
+ $('textMode').value=run.doc.ai?.textMode??''
  showModelChoices(run.doc.ai?.models??{})
  $('startAt').value=spec.startAt
  $('profile').value=''
@@ -395,7 +397,27 @@ function render(){
  const inspector=$('inspector')
  $('inspectorTitle').textContent=display(selected.stage)
  const ai=selected.doc.ai??run.doc.ai?.stages[selected.stage]
- if(ai?.selection)inspector.append(el('p',ai.mode+' · '+ai.selection.model+' · '+(ai.actualCost===0?'0 USD API':'Chưa có chi phí thực tế')))
+ if(ai?.selection)inspector.append(el('p',ai.mode+' · '+ai.selection.model+' · '+
+  (ai.actualCost!=null?(ai.actualCost/1e9).toLocaleString('vi',{maximumFractionDigits:9})+' USD API':ai.billing==='UNKNOWN'?'UNKNOWN BILLING':'Chưa có chi phí thực tế')))
+ if(ai?.mode==='CLOUD'&&selected.state==='BLOCKED'){
+  const cancelText=button('Hủy yêu cầu Text AI',async()=>{
+   if(textPending?.run===run.id)await api('cancel',{id:run.project,token:textPending.token},'studio')
+  })
+  cancelText.hidden=textPending?.run!==run.id
+  inspector.append(button('Xem dự toán Text AI',async()=>{
+   if(actionBusy)return
+   actionBusy=true
+   const args={run:run.id,revision:run.revision,stage:selected.stage,token:crypto.randomUUID()}
+   try{
+    const quote=await api('text-preview',args)
+    if(!await confirmTextQuote(quote))return
+    textPending={run:run.id,token:args.token}
+    cancelText.hidden=false;report('Đang đợi nhà cung cấp Text AI…')
+    await api('text-submit',{...args,confirmation:quote.nonce})
+    report('Đã lưu bản phản hồi. Chọn Tiếp tục để dùng kết quả trong Pipeline.')
+   }finally{textPending=null;cancelText.hidden=true;actionBusy=false}
+  }),cancelText,link('Cấu hình và bật Text AI','api-settings.html#text-testing?project='+encodeURIComponent(run.project)))
+ }
  const jump=nav(selected.stage)
  if(jump)inspector.append(link(...jump))
  if(selected.doc.message)inspector.append(el('p',selected.doc.message))
@@ -548,6 +570,8 @@ async function loadTemplates(){
 async function boot(){
  const profile=await workspaceProfile()
  guest=profile.portfolioMode==='demo'
+ $('textModeLabel').hidden=Boolean(profile.portfolioMode)
+ $('textMode').onchange=()=>showModelChoices()
  $('badge').textContent=guest?'DEMO · MOCK':'LOCAL'
  if(guest){
   for(const item of document.querySelectorAll('.localOnly'))item.hidden=true

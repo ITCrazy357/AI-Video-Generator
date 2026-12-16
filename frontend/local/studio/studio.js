@@ -1,4 +1,5 @@
 import {allow,notify,settings as apiSettings,access} from '../../common/ai-ui.js'
+import {confirmTextQuote} from '../settings/text-test.js'
 const $=id=>document.getElementById(id)
 const locationParams=new URL(location.href)
 let id=locationParams.searchParams.get('id')
@@ -7,8 +8,9 @@ const node=(tag,txt='',cls='')=>{const e=document.createElement(tag);e.textConte
 const div=(cls,...items)=>{const e=node('div','',cls);e.append(...items);return e}
 const row=(...a)=>div('row',...a)
 const msg=x=>$('notice').textContent=x
-const stage={ideas:'Ý tưởng',direction:'Định hướng',outline:'Dàn ý',screenplay:'Kịch bản',dialogue:'Lời thoại',continuity:'Tính liên tục',review:'Đánh giá',revision:'Chỉnh sửa'}
-const tabs={brief:'Yêu cầu',ideas:'Ý tưởng',outline:'Dàn ý',script:'Kịch bản',review:'Đánh giá',versions:'Phiên bản',settings:'Cấu hình'}
+const stage={ideas:'Ý tưởng',direction:'Định hướng',outline:'Dàn ý',screenplay:'Kịch bản',dialogue:'Lời thoại',continuity:'Tính liên tục',review:'Đánh giá',revision:'Chỉnh sửa',
+ characters:'Hồ sơ nhân vật',environments:'Hồ sơ bối cảnh',shots:'Đề xuất shot',enhance:'Visual prompt',motion:'Motion prompt',chapter:'Viết chương'}
+const tabs={brief:'Yêu cầu',ideas:'Ý tưởng',outline:'Dàn ý',script:'Kịch bản',intelligence:'Phân tích sản xuất',review:'Đánh giá',versions:'Phiên bản',settings:'Cấu hình'}
 const status={DRAFT:'Bản nháp',GENERATING:'Đang viết',IN_REVIEW:'Đang duyệt',APPROVED:'Đã duyệt',ARCHIVED:'Lưu trữ',REVISION_REQUESTED:'Chờ xem sửa đổi'}
 let v,s,page=Object.hasOwn(tabs,location.hash.slice(1))?location.hash.slice(1):'brief',timer,inflight,dirty={},busy=false,blocked=false
 const content=$('content')
@@ -104,15 +106,20 @@ $('cancelText').onclick=async()=>{
  catch(e){msg(e.message)}
 }
 async function generate(step,data={},operation=uid()){
- const permission=await allow('text',step,stage[step])
+ const permission=await allow('text',{motion:'motionText',enhance:'visualText'}[step]??step,stage[step])
  if(!permission)throw Error('Đã dừng trước khi tạo nội dung.')
  const live=permission.state==='READY'
- if(live&&!confirm(stage[step]+' • '+permission.provider+' / '+permission.model+' • tối đa '+s.config.maxTokens+' token đầu ra. Yêu cầu có thể tính phí. Tiếp tục?'))throw Error('Đã dừng.')
- pendingToken=uid();$('cancelText').hidden=!live
+ const args={step,operation,token:uid(),expectedModel:permission.model,expectedProvider:permission.provider,...data}
+ if(live){
+  const quote=await post({op:'preview',...args})
+  if(!await confirmTextQuote(quote))return
+  args.confirmation=quote.nonce
+ }
+ pendingToken=args.token;$('cancelText').hidden=!live
  msg('Đang thực hiện • '+stage[step]);$('state').textContent='Đang viết…'
  try{
-  await command('generate',{step,operation,token:pendingToken,confirm:live,expectedModel:permission.model,expectedProvider:permission.provider,...data})
-  page=s.proposal?'review':({ideas:'ideas',direction:'outline',outline:'outline',screenplay:'script',dialogue:'script',continuity:'review',review:'review',revision:'review'})[step]
+  await command('generate',args)
+  page=s.proposal?'review':({ideas:'ideas',direction:'outline',outline:'outline',screenplay:'script',dialogue:'script',continuity:'review',review:'review',revision:'review'})[step]??'intelligence'
   msg('')
  }catch(e){
   const latest=await post({op:'get'})
@@ -134,8 +141,8 @@ async function flow(){
 function side(){
  $('project').textContent=v.title
  $('headline').textContent=tabs[page]
- const live=v.access.state==='READY'
- $('badge').textContent=live?'LIVE MODE • CÓ PHÍ':v.access.mode.toUpperCase()+' MODE'
+ const live=Boolean(v.connection?.active)
+ $('badge').textContent=live?'LIVE MODE • CÓ PHÍ':v.access.state==='READY'?'TEXT AI · CHỜ BẬT LIVE':v.access.mode.toUpperCase()+' MODE'
  $('badge').classList.toggle('live',live)
  $('activeModel').textContent=[v.access.provider,v.access.model].filter(Boolean).join(' / ')||'Chưa cấu hình'
  $('mode').value=s.mode
@@ -339,7 +346,10 @@ function settings(){
  const c=s.config
  const e=panel(v.offline?'Biên kịch ngoại tuyến':'Kết nối AI văn bản',v.access.reason)
  e.append(button('Cấu hình API',()=>apiSettings('text')))
- const summary=panel('Chi phí văn bản','USD • Ngân sách nội bộ không phải giới hạn hóa đơn tại nhà cung cấp.')
+ const testLink=node('a','Kiểm thử, ngân sách Cloud và đối soát')
+ testLink.href='./api-settings.html#text-testing?project='+encodeURIComponent(id)
+ e.append(testLink)
+ const summary=panel('Lịch sử chi phí văn bản','Ngân sách Cloud nằm trong Quản lý API. Giới hạn bên dưới dùng cho các lượt cũ và Mock.')
  const a=v.accounting,metrics=div('metrics')
  for(const [label,value] of [['Lượt gọi',a.requests],['Token vào',a.input],['Token ra',a.output],['Tổng token',a.total],['Dự phòng còn giữ',dollars(a.reserved)],['Ước tính theo giá',a.unpriced===a.requests?'—':dollars(a.estimated)],['Thực tế đã biết',a.unknown===a.requests?'—':dollars(a.actual)],['Ngân sách còn',dollars(a.remaining)]]){
   metrics.append(div('metric',node('small',label),node('b',String(value))))
@@ -375,7 +385,46 @@ function settings(){
  for(const r of v.usage){
   const meta=JSON.parse(r.meta||'{}')
   log.append(node('pre',[stage[r.step]+' • '+r.status+' • #'+r.rev,r.provider+' / '+r.model+' • '+r.created,'Token vào '+(r.input_tokens??'?')+' · ra '+(r.output_tokens??'?')+' · tổng '+(r.total_tokens??'?')+' • '+(r.elapsed_ms??'?')+' ms','Dự phòng '+dollars(meta.hold??r.estimate)+' • Ước tính '+dollars(meta.hold==null?null:r.estimate)+' • Thực tế '+dollars(r.cost)].join('\n')))
-  if(r.status==='UNKNOWN')log.append(button('Đối soát',()=>{if(confirm('Đã xác nhận yêu cầu thất bại với nhà cung cấp?'))return command('reconcile',{request:r.id,confirmed:true})}))
+  if(r.status==='UNKNOWN'&&!meta.metered)log.append(button('Đối soát lượt cũ',()=>{if(confirm('Đã xác nhận yêu cầu thất bại với nhà cung cấp?'))return command('reconcile',{request:r.id,confirmed:true})}))
+ }
+}
+function intelligence(){
+ const e=panel('Phân tích sản xuất','Các đề xuất lưu theo revision. Kiểm tra nội dung trước khi dùng trong thư viện hoặc storyboard.')
+ const lab=node('a','Mở Kiểm thử AI văn bản')
+ lab.href='./api-settings.html#text-testing?project='+encodeURIComponent(id)
+ if(!v.access.portfolio)e.append(lab)
+ if(s.script){
+  const chosen=select([['','Chọn cảnh'],...s.script.scenes.map(scene=>[scene.sceneId,scene.sceneNumber+' · '+scene.title])],'')
+  const selection=node('label','Cảnh áp dụng');selection.append(chosen);e.append(selection)
+  e.append(row(...['characters','environments'].map(step=>button(stage[step],()=>generate(step))),
+   ...['shots','enhance','motion'].map(step=>button(stage[step],()=>generate(step,{sceneId:chosen.value})))))
+  const overlong=v.duration?.filter(item=>item.overrun)??[]
+  if(overlong.length)e.append(node('p',overlong.length+' cảnh có lời đọc hoặc hành động vượt thời lượng ước tính. Rút gọn lời hoặc chia shot.'))
+ }
+ if(s.outline&&s.brief.duration>0&&s.brief.duration<=1800){
+  const sections=Math.ceil(s.brief.duration/90)
+  const completed=s.intelligence?.chapters?.items??{}
+  const section=Array.from({length:sections},(_,i)=>i).find(i=>!completed[i])
+  e.append(node('p',Object.keys(completed).length+' / '+sections+' chương đã lưu'))
+  if(section!=null)e.append(button('Viết chương '+(section+1),()=>generate('chapter',{chapter:section,fps:24})))
+  else e.append(button('Ghép chương',()=>command('assemble-chapters')))
+  if(Object.keys(completed).length)e.append(button('Bắt đầu lại kế hoạch chương',()=>{
+   if(confirm('Lưu revision mới và tạo lại kế hoạch chương? Các chương cũ vẫn có trong lịch sử.'))return command('reset-chapter-plan')
+  }))
+ }
+ for(const [key,proposal] of Object.entries(s.intelligence?.proposals??{})){
+  const [step,sceneId]=key.split(':')
+  const box=details((stage[step]??step)+' · '+proposal.mode+' · #'+proposal.revision,node('pre',JSON.stringify(proposal.data,null,2)))
+  if(['enhance','motion'].includes(step)){
+   const field=node('textarea');field.value=proposal.data.prompt;field.disabled=Boolean(proposal.locked)
+   field.setAttribute('aria-label','Nội dung prompt')
+   box.append(field,button(proposal.locked?'Mở khóa prompt':'Lưu và khóa prompt',()=>command('save-text-prompt',
+    {kind:step,sceneId,request:proposal.request,locked:!proposal.locked,...(!proposal.locked?{prompt:field.value}:{})})))
+  }
+  if(['characters','environments'].includes(step))for(const item of proposal.data[step]){
+   box.append(button('Thêm '+item.name+' vào thư viện',()=>command('publish-profile',{type:step,name:item.name,request:proposal.request})))
+  }
+  e.append(box)
  }
 }
 function render(){
@@ -387,7 +436,7 @@ function render(){
  $('scriptOutline').hidden=page!=='script'||!s.script?.scenes.length
  const source=s.origins?.[page==='script'?'screenplay':page]
  if(['ideas','script','outline','review'].includes(page)&&(source||v.usage.length))content.append(node('p',source?'Nguồn lượt '+stage[page==='script'?'screenplay':page]+' gần nhất • '+source.provider+' / '+source.model:'Nội dung có thể gồm dữ liệu mô phỏng hoặc biên tập tay. Xem lịch sử trước khi dùng.','source'))
- ;({brief,ideas,outline,script,review,versions,settings})[page]()
+ ;({brief,ideas,outline,script,intelligence,review,versions,settings})[page]()
 }
 $('scriptFocus').onclick=()=>{
  const active=document.body.toggleAttribute('data-script-focus')
@@ -396,7 +445,9 @@ $('scriptFocus').onclick=()=>{
 }
 window.addEventListener('message',async e=>{
  if(e.origin===location.origin&&e.data==='kh-access-refresh'&&v){
-  v.access=await access({op:'check',group:'text',capability:'ideas'});side()
+  if(!Object.keys(dirty).length&&!inflight)accept(await post({op:'get'}))
+  else v.access=await access({op:'check',group:'text',capability:'ideas'})
+  side()
  }
 })
 async function boot(){

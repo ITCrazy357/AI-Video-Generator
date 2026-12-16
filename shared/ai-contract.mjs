@@ -1,7 +1,7 @@
 export const tokenNotice='Đã hết Token API, vui lòng nạp thêm hoặc đổi API khác để tiếp tục sử dụng'
 export const apiKeyRequired='Cần cung cấp API key để sử dụng chức năng AI này.'
 export const groups={
- text:['TEXT_AI','AI văn bản',['ideas','direction','outline','screenplay','dialogue','continuity','review','revision','director','enhance']],
+ text:['TEXT_AI','AI văn bản',['ideas','direction','outline','screenplay','dialogue','continuity','review','revision','director','enhance','characters','environments','shots','chapter','visualText','motionText']],
  image:['IMAGE_AI','AI hình ảnh',['textToImage','imageToImage']],
  video:['VIDEO_AI','AI video',['generate','poll']],
  audio:['AUDIO_AI','AI giọng nói',['speech','transcribe']],

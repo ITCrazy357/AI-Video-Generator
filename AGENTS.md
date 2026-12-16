@@ -107,3 +107,10 @@ Hoàn thiện hệ thống trước khi chọn model thật. Từ Phase 04 đế
 - Giữ Live tắt, dùng catalog đóng gói, Mock hoặc HTTP giả trên loopback. Chỉ thực hiện tích hợp, thử tài khoản hoặc tải model thật ở phase được yêu cầu riêng.
 - Ghim model, chế độ, phiên bản giá và token trước khi giữ ngân sách. Không đổi provider hay gửi lại khi trạng thái chưa xác định. Giữ chức năng AI qua quyền Phase 04.1 và giữ trạng thái duyệt.
 - Chạy `node tests/phase131.mjs`, hồi quy và bài kiểm tra cách ly Portfolio. Kiểm PostgreSQL bằng database tạm riêng nếu có Docker. Giữ ảnh, media thử, SQLite và bản sao ngoài Git.
+
+## Phase 13.2
+
+- Đọc [kiến trúc Text AI](docs/TEXT_AI_ARCHITECTURE.md), [hợp đồng provider](docs/TEXT_PROVIDER_INTEGRATION.md), [kiểm soát chi phí](docs/TEXT_AI_COST_MANAGEMENT.md) và [kiểm thử](docs/PHASE13_2_TESTING.md).
+- Mặc định Live tắt. Chỉ launcher Local riêng cho phép người dùng kiểm tra kết nối và tự xác nhận bật Live. Khóa chỉ nằm trong RAM theo phiên. Demo và Portfolio không được lưu khóa hoặc gọi Cloud.
+- Mỗi yêu cầu Cloud cần quyền Phase 04.1, model có giá, ngân sách theo Ledger, xem trước dữ liệu và xác nhận gắn với revision. Tách lỗi nội dung khỏi phí thực, giữ UNKNOWN và không tự gửi lại.
+- Hồi quy bằng `node tests/phase132.mjs` với HTTP giả trên loopback. Không chạy bài Live thủ công bằng tài khoản hoặc khóa thật khi chưa có yêu cầu riêng.

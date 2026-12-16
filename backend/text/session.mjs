@@ -2,6 +2,7 @@ import {check} from '../errors.mjs'
 import {request,TextError} from './adapters.mjs'
 import {openRouterChat} from '../openrouter.mjs'
 import {models} from './config.mjs'
+import {modelFor} from '../ai/registry.mjs'
 
 const base=openRouterChat.replace('/chat/completions','')
 const sessions=new Map(),running=new Map()
@@ -69,7 +70,8 @@ export async function testConnection(p,b,client,key){
    }catch(e){if(signal.aborted)throw e} // Credits may require additional permissions.
    if(info.limit!==null&&info.limit<=0||info.credits!==null&&info.credits<=0)throw new TextError('Không đủ số dư hoặc hạn mức.')
   }else{
-   check(model===models.openai,'OpenAI trực tiếp chỉ hỗ trợ model đã xác minh.')
+   const entry=modelFor('openai:'+model)
+   check(entry?.structured,'OpenAI trực tiếp chỉ hỗ trợ model đã xác minh.')
    const data=await request('https://api.openai.com/v1/models/'+encodeURIComponent(model),key,signal)
    info.authenticated=info.available=data.id===model
    if(!info.available)throw new TextError('Không tìm thấy model.')

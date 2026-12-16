@@ -1,3 +1,13 @@
+# Phase 13.2 · Text AI, kịch bản và Pipeline · 16/12/2026
+
+- Bản sao trước sửa gồm source ở commit `92ab39e` và SQLite online. Kiểm tra toàn vẹn đạt, không có lỗi khóa ngoại, 6 dự án. Các thao tác có ghi chạy trong kho thử riêng.
+- Chuyển Text AI Cloud sang Gateway và Cost Ledger. Bổ sung kiểm tra model, giá, trần ngân sách, xác nhận nonce gắn với revision, ghi phí khi đầu ra sai, vài trạng thái đối soát và bảo vệ khi restart. Lịch sử Xưởng cũ tiếp tục đọc được. [Chi phí và đối soát](docs/TEXT_AI_COST_MANAGEMENT.md)
+- Bổ sung đề xuất nhân vật, bối cảnh, shot, visual/motion prompt và storage theo revision. Hồ sơ đã có, prompt đã khóa và kịch bản đã duyệt được bảo vệ. Quy trình chương lưu từng phần. Ca 5 phút khớp 7.200 frame ở 24 FPS. [Ngữ cảnh](docs/STORY_CONTEXT.md) · [Kịch bản dài](docs/LONG_FORM_GENERATION.md)
+- Pipeline cho phép chọn riêng văn bản Cloud với nguồn video Mock hoặc Local. Hàng đợi chờ xác nhận của người dùng cho ý tưởng/kịch bản. Bài thử xác nhận một lần gửi qua HTTP giả và giữ điểm chờ duyệt kịch bản. Tài sản, storyboard và prompt riêng vẫn có thể xử lý từ Xưởng biên kịch trước khi chuyển sang bước dựng.
+- Kiểm thử Phase 13.2 chạy SQLite, PostgreSQL Docker loopback và Chrome desktop/mobile. Đã sửa lỗi màn hình bài thử khi chưa chọn dự án. Máy chủ bàn giao giữ Live tắt, có một dự án mẫu với ngân sách 0,10 USD. Ảnh, backup và log ở `output/phase132/`. [Các bài kiểm thử](docs/PHASE13_2_TESTING.md)
+- Khi chạy hồi quy song song, bài trình duyệt Phase 12 bỏ lỡ trạng thái ngắn Đang chạy dù backend đã hoàn thành kịch bản và tiến tới Chờ duyệt. Bài thử giờ xác nhận phản hồi khởi động HTTP và đúng ID lần sản xuất, rồi tiếp tục yêu cầu kiểm tra điểm duyệt và MP4 đầu ra.
+- Kết nối bằng tài khoản thật, đơn giá thực tế theo route, phát âm, chất lượng kịch bản và hóa đơn thật còn chờ người dùng tự nghiệm thu. Chi phí API trong lượt triển khai là 0 USD. [Cách thử lần đầu](docs/LIVE_TEXT_AI_TESTING.md)
+
 # Phase 13.1 · Nền tảng provider, danh mục model và chi phí AI · 16/12/2026
 
 - Thêm Gateway nội bộ, catalog ngoại tuyến, định tuyến theo tác vụ và phạm vi, metadata AI theo công đoạn của Pipeline và các tab quản lý AI của Phase 12. Khóa và quyền chạy giữ cơ chế Phase 04.1. [Kiến trúc](docs/AI_PROVIDER_ARCHITECTURE.md) · [Chọn model](docs/MODEL_SELECTION.md)

@@ -27,3 +27,7 @@
 ## Phase 13.1 · Provider và danh mục
 
 Giữ cách nhập khóa theo nhóm ở Phase 04.1. `POST /ai-settings` chỉ trả metadata và từ chối header khóa. Snapshot model, bảng giá, dự toán và nhật ký không chứa secret. Mục Nhà cung cấp hiển thị tình trạng cấu hình. Thời điểm kiểm tra chỉ xuất hiện khi đã thực hiện kiểm tra tương ứng trong phiên. Xác minh tài liệu công khai không tạo quyền chạy bằng tài khoản. Portfolio khóa cấu hình Cloud và khóa người xem. [Kiến trúc](AI_PROVIDER_ARCHITECTURE.md) · [Quyền AI](AI_ACCESS_CONTROL.md)
+
+## Phase 13.2 · Khóa và kích hoạt Text AI
+
+Launcher Local kiểm thử cho phép thực hiện bước kiểm tra kết nối. Khóa đi qua backend Local và ở RAM theo phiên. Người dùng vẫn xác nhận bật Live riêng sau khi kiểm tra model, giá và quyền. Mọi lần tạo nội dung cần thêm bước xác nhận dự toán. Khởi động lại mất kết nối và quyền theo phiên. [Bài thử](LIVE_TEXT_AI_TESTING.md)

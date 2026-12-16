@@ -161,3 +161,9 @@ Gửi JSON từ origin của ứng dụng. Route đi qua session hiện hành v�
 | `history`, `errors` | Local. Tối đa 100 bản ghi gần nhất đã lọc, có thể giới hạn bằng `project`. |
 
 Portfolio chỉ đọc catalog Mock và mô phỏng dự toán. Demo cho lưu định tuyến Mock cấp ứng dụng của phiên. Pipeline nhận `ai.profile` và `ai.models` trong `create`, nhận `aiModel` khi tạo lại phần được hỗ trợ. Run lưu snapshot. HTTP có thể trả thêm `code` khi chọn sai capability, thiếu giá hoặc gặp giới hạn ngân sách. [Gateway](AI_PROVIDER_GATEWAY.md)
+
+## Phase 13.2 · Văn bản có xác nhận
+
+`/studio` có `preview` và `generate` cho Text AI Cloud. Cùng token, operation, revision, model và nội dung phải khớp nonce từ bản xem trước. `activate` yêu cầu kết nối READY và xác nhận trong phiên. `reconcile-live` truy vấn chi phí OpenRouter khi có mã generation. `invoice-live` ghi khoản đối soát có mã giao dịch khớp, do người dùng xác nhận. Các thao tác chương, hồ sơ và prompt dùng revision cũ để phát hiện chỉnh sửa đồng thời.
+
+`/pipeline` nhận `ai.textMode`. Với `CLOUD`, `text-preview` và `text-submit` chỉ dùng ở stage văn bản đang BLOCKED. Trình dựng tiếp tục dùng nguồn đã chọn và yêu cầu quyền duyệt độc lập. [Kiến trúc](TEXT_AI_ARCHITECTURE.md)

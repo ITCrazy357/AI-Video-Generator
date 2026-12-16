@@ -135,6 +135,7 @@ npm run test:demo
 node tests/portfolio.mjs
 node tests/phase10.mjs
 node tests/phase131.mjs
+node tests/phase132.mjs
 ```
 
 | Lệnh | Phạm vi |
@@ -149,4 +150,4 @@ Một ca nghiệm thu Phase 10 ghép ba clip thành MP4 **12 giây, 1920 × 1080
 
 ## Hiện trạng và lộ trình
 
-Khung Hình đã có quy trình sản xuất video ngoại tuyến và xuất MP4 trên Local. Bản công khai phục vụ trải nghiệm portfolio. Tích hợp và đánh giá model AI thật thuộc phase sau. [Lộ trình](ROADMAP.md) · [Bối cảnh dự án](PROJECT_CONTEXT.md) · [Nhật ký triển khai](PROGRESS.md)
+Khung Hình sản xuất video ngoại tuyến và xuất MP4 trên Local. Phase 13.2 bổ sung kết nối Text AI theo phiên, xem trước nội dung và chi phí, viết chương có checkpoint và dùng Cloud riêng cho văn bản trong Pipeline. Bản mặc định giữ Live tắt. Dùng **Quản lý API → Kiểm thử AI văn bản** để xem bộ bài thử. Nghiệm thu tài khoản và chất lượng AI thật do người dùng khởi động riêng. [Bàn giao 13.2](docs/PHASE13_2_HANDOFF.md) · [Lộ trình](ROADMAP.md) · [Nhật ký triển khai](PROGRESS.md)

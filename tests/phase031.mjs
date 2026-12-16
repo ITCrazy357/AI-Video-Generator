@@ -13,7 +13,7 @@ const secret='sk-or-test-'+uuid(),model='openai/gpt-4.1-mini'
 let n=0,mode='',calls=[],child,logs='',sent,version,project
 function pass(label){console.log(++n,'PASS',label)}
 const params=['structured_outputs','response_format','temperature','max_completion_tokens']
-const item={id:model,supported_parameters:params,pricing:{prompt:'0.000001',completion:'0.000003'}}
+const item={id:model,supported_parameters:params,pricing:{prompt:'0.0000004',completion:'0.0000016'}}
 const mock=createServer(async(req,res)=>{
  const send=(data,status=200)=>{res.writeHead(status,{'Content-Type':'application/json','Retry-After':'17'});res.end(JSON.stringify(data))}
  const route=req.url.split('/v1/')[1]
@@ -36,7 +36,7 @@ const mock=createServer(async(req,res)=>{
  if(mode==='extra')x.ideas[0].rogue=true
  if(mode==='missingField')delete x.ideas[0].genre
  const content=mode==='invalid'?'{':mode==='empty'?'':mode==='echo'?secret:JSON.stringify(x)
- send({id:'gen-test',model,choices:[{message:{role:'assistant',content,refusal:mode==='refusal'?secret:null},finish_reason:mode==='cut'?'length':'stop'}],usage})
+ send({id:'gen-'+uuid(),model,choices:[{message:{role:'assistant',content,refusal:mode==='refusal'?secret:null},finish_reason:mode==='cut'?'length':'stop'}],usage})
 })
 async function listen(server){server.listen(0,'127.0.0.1');await once(server,'listening');return server.address().port}
 const fixture='http://127.0.0.1:'+await listen(mock)
@@ -72,8 +72,9 @@ const connect=(provider='openrouter',m=model)=>post({op:'connect',provider,model
 const activate=()=>post({op:'activate',model,provider:'openrouter',confirm:true})
 const request=()=>({op:'generate',step:'ideas',count:3,expectedModel:model,expectedProvider:'openrouter',confirm:true,token:uuid(),operation:uuid()})
 const count=()=>calls.filter(x=>x==='chat/completions').length
-async function clearUnknown(){
- for(const row of (await get()).usage)if(row.status==='UNKNOWN')await post({op:'reconcile',request:row.id,confirmed:true})
+async function paid(args,code=200){
+ const quote=await post({...args,op:'preview'})
+ return post({...args,confirmation:quote.nonce},code)
 }
 try{
  await start()
@@ -114,12 +115,13 @@ try{
  await page.reload()
  await page.waitForSelector('#badge.live')
  const live=await get()
+ await post({op:'save-budget',project,scope:'PROJECT',usd:'0.10',revision:0},200,'ai-settings')
  assert.equal(live.studio.config.requests,1)
  assert.equal(live.studio.config.retries,0)
  assert.equal(live.studio.config.budget,0.5)
  assert.equal(count(),0)
  pass('Browser test GET only, deliberate activation in isolated simulator, reload')
- const first=request(),v=await post(first)
+ const first=request(),v=await paid(first)
  assert.equal(sent.model,model);assert(!sent.models)
  assert.equal(sent.provider.require_parameters,true)
  assert.deepEqual(sent.response_format.json_schema.schema,schemas.Ideas)
@@ -132,25 +134,25 @@ try{
  await post(first,409)
  await post({...request(),operation:first.operation},400)
  const cfg=v.studio.config
- await post({op:'save',config:{...cfg,budget:0.01}})
- await post(request(),400);assert.equal(count(),1)
+ await post({op:'save-budget',project,scope:'PROJECT',usd:'0.01',revision:1},200,'ai-settings')
+ await post({...request(),op:'preview'},409);assert.equal(count(),1)
+ await post({op:'save-budget',project,scope:'PROJECT',usd:'1.00',parallel:8,revision:2},200,'ai-settings')
  await post({op:'save',config:{...cfg,timeout:1,reserve:0.001,budget:10}})
  pass('Payload, schema, token accounting, actual vs estimate vs hold, duplicates and budget')
  for(const [fault,hint] of Object.entries({invalid:'JSON',refusal:'từ chối',cut:'bị cắt',empty:'trống',missingField:'thiếu',extra:'Trường lạ',echo:'nhạy cảm',402:'số dư',403:'quyền',404:'model',429:'17',503:'tạm ngừng',network:'mạng',wait:'thời gian'})){
   if(!(await get()).connection.ready){mode='';await connect();await activate()}
   mode=fault
   const before=count(),rev=version
-  const failure=await post(request(),['missingField','extra'].includes(fault)?400:422)
+  const failure=await paid(request(),['missingField','extra'].includes(fault)?400:['503','network','wait'].includes(fault)?409:422)
   assert(failure.error.includes(hint),fault+' '+failure.error)
   assert.equal(count(),before+1)
   const latest=await get()
   assert.equal(latest.rev,rev)
   assert.deepEqual(latest.studio.ideas,v.studio.ideas)
-  await clearUnknown()
  }
  pass('HTTP failures, rate limit, timeout, network, invalid/partial/refused output, no retry or overwrite')
  mode='noCost'
- const unknown=await post(request())
+ const unknown=await paid(request())
  assert.equal(unknown.usage[0].cost,null)
  assert(unknown.accounting.reserved>0)
  mode='wait'
@@ -158,11 +160,13 @@ try{
  await page.locator('#nav').getByText('Ý tưởng',{exact:true}).click()
  const prev=count()
  await page.getByText('Tạo ý tưởng',{exact:true}).click()
+ await page.getByRole('button',{name:'Xác nhận gửi một yêu cầu'}).click()
  for(let i=0;i<50&&count()===prev;i++)await page.waitForTimeout(10)
  await page.click('#cancelText')
  await page.waitForFunction(()=>document.querySelector('#cancelText').hidden)
  assert.equal((await get()).usage[0].status,'UNKNOWN')
- await post(request(),400)
+ const last=(await get()).usage[0]
+ await post({op:'reconcile',request:last.id,confirmed:true},409)
  assert.equal(count(),prev+1)
  pass('Unknown costs, cancellation and reconciliation guard')
  mode=''

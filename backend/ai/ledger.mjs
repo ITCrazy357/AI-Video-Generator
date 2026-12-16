@@ -85,9 +85,10 @@ export async function reserve(request){
    throw selectionError('PRICE_UNKNOWN','Chưa có dữ liệu giá')
   const warnings=[]
   if(paid){
-   const sameOperation=await one(`SELECT id FROM ai_ledger WHERE project=? AND operation=? AND task=?
-    AND state IN ('RESERVED','SUBMITTING','PENDING','UNKNOWN') LIMIT 1`,project,operation,task)
-   if(sameOperation)throw selectionError('UNKNOWN_EXECUTION','Tác vụ trước còn chờ đối soát hoặc đang xử lý.',409)
+   const sameOperation=await one(`SELECT state FROM ai_ledger WHERE project=? AND operation=? AND task=?
+    AND state<>'RELEASED' LIMIT 1`,project,operation,task)
+   if(sameOperation)throw selectionError(unsettled.includes(sameOperation.state)?'UNKNOWN_EXECUTION':'DUPLICATE_OPERATION',
+    'Thao tác đã có yêu cầu khác. Kiểm tra lịch sử trước khi tiếp tục.',409)
    const targets={PROJECT:project,RUN:runId,STAGE:stage?runId+'/'+stage:null,SHOT:shot,PROVIDER:selection.provider}
    const policies=(await all('SELECT * FROM ai_budgets WHERE project=?',project)).filter(p=>targets[p.scope]===p.target)
    if(!policies.some(p=>p.scope==='PROJECT'))throw conflicts()
@@ -110,7 +111,7 @@ export async function beginSubmit(token){
  const claim=await run("UPDATE ai_ledger SET state='SUBMITTING',updated=? WHERE id=? AND state='RESERVED'",now(),token)
  return claim.changes===1
 }
-export async function settle(token,{state,actual=null,refunded=0,providerJob=null,code=null,confirmed=false}){
+export async function settle(token,{state,actual=null,refunded=0,providerJob=null,code=null,confirmed=false,receipt}){
  const next=['PENDING','UNKNOWN','SETTLED','RELEASED']
  check(next.includes(state)&&(!providerJob||reference.test(providerJob)&&!/^sk-/i.test(providerJob))&&
   (!code||/^[A-Z_0-9]{1,50}$/.test(code)),'Trạng thái đối soát không hợp lệ.')
@@ -120,22 +121,38 @@ export async function settle(token,{state,actual=null,refunded=0,providerJob=nul
   check(prior,'Không tìm thấy giao dịch.',404)
   if(prior.state===state&&prior.actual===actual&&prior.refunded===refunded&&(!providerJob||prior.provider_job===providerJob))return prior
   check(!providerJob||!prior.provider_job||prior.provider_job===providerJob,'Mã tác vụ không khớp.',409)
+  if(providerJob&&await one('SELECT id FROM ai_ledger WHERE provider=? AND provider_job=? AND id<>? LIMIT 1',prior.provider,providerJob,token))
+   throw selectionError('DUPLICATE_PROVIDER_RECEIPT','Mã provider đã xuất hiện ở yêu cầu khác.',409)
   const refund=prior.state==='SETTLED'&&state==='SETTLED'&&confirmed&&actual===prior.actual&&refunded>prior.refunded
   check(refund||unsettled.includes(prior.state)&&prior.state!=='RESERVED'&&
    (prior.state!=='UNKNOWN'||confirmed&&['SETTLED','RELEASED'].includes(state))&&
    (state!=='RELEASED'||confirmed),'Cần bằng chứng đối soát trước khi kết thúc giao dịch.',409)
-  await run('UPDATE ai_ledger SET state=?,actual=?,refunded=?,provider_job=?,error_code=?,evidence_code=?,updated=? WHERE id=?',
-   state,actual,refunded,providerJob??prior.provider_job,code,confirmed?'CONFIRMED':null,now(),token)
+  const snapshot=JSON.parse(prior.snapshot)
+  if(receipt)snapshot.receipt={...snapshot.receipt,...receipt}
+  await run('UPDATE ai_ledger SET state=?,actual=?,refunded=?,provider_job=?,error_code=?,evidence_code=?,snapshot=?,updated=? WHERE id=?',
+   state,actual,refunded,providerJob??prior.provider_job,code,confirmed?'CONFIRMED':null,JSON.stringify(snapshot),now(),token)
   return rowFor(token)
  })
 }
 export async function expireSubmissions(before){
  return run("UPDATE ai_ledger SET state='UNKNOWN',error_code='WORKER_INTERRUPTED',updated=? WHERE state='SUBMITTING' AND updated<=?",now(),before)
 }
+export const usageEntry=rowFor
+export async function markContent(token,status){
+ check(['FAILED','VALIDATED','COMMITTED'].includes(status),'Trạng thái nội dung không hợp lệ.')
+ return tx(async()=>{
+  const row=await rowFor(token)
+  if(!row)return
+  const snapshot=JSON.parse(row.snapshot)
+  snapshot.receipt={...snapshot.receipt,contentStatus:status}
+  await run('UPDATE ai_ledger SET snapshot=?,updated=? WHERE id=?',JSON.stringify(snapshot),now(),token)
+ })
+}
 export async function recentUsage(project,errors=false){
  if(project)budgetTarget(project,'PROJECT')
  const filters=[...(project?['project=?']:[]),...(errors?["(error_code IS NOT NULL OR state='UNKNOWN')"]:[])]
  const where=filters.length?' WHERE '+filters.join(' AND '):''
- return all('SELECT id,project,run_id,stage,task,provider,model,mode,reserved,actual,refunded,state,error_code,updated FROM ai_ledger'+
+ const rows=await all('SELECT id,project,run_id,stage,task,provider,model,mode,reserved,actual,refunded,state,error_code,updated,provider_job,snapshot FROM ai_ledger'+
   where+' ORDER BY updated DESC,id DESC LIMIT 100',...(project?[project]:[]))
+ return rows.map(({snapshot,...row})=>({...row,receipt:JSON.parse(snapshot).receipt??null}))
 }

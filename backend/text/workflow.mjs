@@ -6,15 +6,24 @@ import {commit,current,read} from '../repository.mjs'
 import {check,PublicError} from '../errors.mjs'
 import {text} from '../validators.mjs'
 import {authorizeAI,executeText} from '../ai/gateway.mjs'
+import {activateText,lookUpText,recordTextInvoice,submitText,textQuote} from '../ai/text-live.mjs'
+import {markContent,usageEntry} from '../ai/ledger.mjs'
 import {schema,schemas,screenplay,brief,locks,review} from './schema.mjs'
 import {defaults,config,models} from './config.mjs'
 import {prompt} from './prompts.mjs'
+import {allocateFrames,durationReport,intelligenceOutput,intelligencePrompt,intelligenceSteps,mergeChapters,mockIntelligence} from './intelligence.mjs'
+import {library,load as libraryState} from '../library.mjs'
+import {blank,norm} from '../../shared/creative.mjs'
 
 import {inspect,manage} from '../access.mjs'
 import {decision} from '../../shared/ai-contract.mjs'
 import {sessionFor,startRequest,cancel} from './session.mjs'
 const json=JSON.stringify
 const uuid=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x)
+const pipelineContext=Symbol('pipeline text context')
+export function studioForPipeline(body,client,context){
+ return studio({...body,[pipelineContext]:context},client)
+}
 export function initial(p){
  const fields=Object.keys(schemas.CreativeBrief.properties)
  const brief=Object.fromEntries(fields.map(k=>[k,'']))
@@ -106,8 +115,45 @@ async function local(b){
   s.decisions[b.name+'-'+b.index]=b.choice
  }else if(op==='reconcile'){
   check(b.confirmed===true&&uuid(b.request),'Cần đối soát riêng.')
+  check(!await usageEntry(b.request),'Xem đối soát ở Kiểm thử AI văn bản.',409)
   const result=await run("UPDATE usage_logs SET status='FAILED' WHERE project=? AND id=? AND job IS NULL AND status='UNKNOWN'",p.id,b.request)
   check(result.changes===1,'Không tìm thấy tác vụ chưa rõ.')
+ }else if(op==='publish-profile'){
+  const data=await libraryState(p.id)
+  const type={characters:'character',environments:'environment'}[b.type]
+  const proposal=s.intelligence?.proposals?.[b.type+':project']
+  const item=proposal?.data[b.type]?.find(entry=>entry.name===b.name)
+  check(type&&item&&proposal.request===b.request,'Đề xuất hồ sơ không còn khớp.',409)
+  const existing=data.items.find(a=>a.type===type&&norm(a.name)===norm(item.name))
+  check(!existing,'Hồ sơ đã có trong thư viện. Mở hồ sơ để đối chiếu và giữ khóa.',409)
+  const profile=blank(type,item.name)
+  const map=type==='character'?{role:'Vai trò',ageGroup:'Tuổi',appearance:'Ngoại hình mô tả',hairstyle:'Kiểu tóc',outfit:'Mô tả trang phục',
+   accessories:'Phụ kiện',personality:'Tính cách',speakingStyle:'Cách nói',relationships:'Quan hệ',distinctive:'Dấu hiệu',continuity:'Quy tắc',references:'Yêu cầu ảnh tham chiếu'}:
+   {time:'Thời điểm',weather:'Thời tiết',architecture:'Kiến trúc',lighting:'Ánh sáng',palette:'Bảng màu',atmosphere:'Không khí',spatialLayout:'Bố cục',props:'Đạo cụ đề xuất'}
+  profile.fields=Object.fromEntries(Object.entries(map).map(([key,label])=>[label,text([item[key]].flat().join(' · '),12000)]))
+  await library({op:'save',id:p.id,rev:p.rev,seq:data.seq,item:profile})
+  return view(p)
+ }else if(op==='save-text-prompt'){
+  const key=b.kind+':'+b.sceneId
+  const saved=s.intelligence?.proposals?.[key]
+  check(['enhance','motion'].includes(b.kind)&&saved&&saved.request===b.request&&s.script?.scenes.some(scene=>scene.sceneId===b.sceneId),
+   'Prompt không tồn tại hoặc đã thay phiên bản.',409)
+  if(b.locked===false)saved.locked=false
+  else{
+   check(!saved.locked,'Mở khóa prompt trước khi sửa.')
+   if(b.prompt!==undefined){check(typeof b.prompt==='string'&&b.prompt.trim(),'Nhập nội dung prompt.');saved.data.prompt=text(b.prompt,12000)}
+   if(b.locked===true)saved.locked=true
+  }
+ }else if(op==='assemble-chapters'){
+  const combined=mergeChapters(s)
+  if(s.script){
+   locks(s.script,combined,s.locked)
+   s.beforeProposal=s.status;s.proposal={script:combined,reason:'Ghép các chương đã hoàn thành'};s.status='REVISION_REQUESTED'
+  }else{
+   s.script=combined;edited(s)
+  }
+ }else if(op==='reset-chapter-plan'){
+  if(s.intelligence)delete s.intelligence.chapters
  }else if(op==='approve'){
   screenplay(s.script,s.brief)
   check(!s.proposal,'Cần xử lý đề xuất trước.')
@@ -194,40 +240,60 @@ function integrate(s,step,x,c){
  }
  s.stages[step]='DONE'
 }
-async function reserve(b,client){
- const access=authorizeAI(client,'text',b.step)
+async function prepare(b,client){
+ const capability={motion:'motionText',enhance:'visualText',director:'shots'}[b.step]??b.step
+ const access=authorizeAI(client,'text',capability)
  const p=await current(b),s=p.studio||initial(p)
  const live=access.state==='READY'
  check(live||s.config.provider==='mock'||b.expectedProvider==='mock','Chọn rõ chế độ MOCK trước khi tạo.')
- const cfg=config({...s.config,provider:access.provider,model:access.model,...(live?{requests:1,retries:0}:{})})
+ let cfg=config({...s.config,provider:access.provider,model:access.model,...(live?{requests:1,retries:0}:{})})
  check(uuid(b.token)&&uuid(b.operation),'Thiếu ID yêu cầu.')
  check(!s.proposal,'Xử lý bản sửa trước khi tạo tiếp.')
  check(!await one('SELECT id FROM usage_logs WHERE id=?',b.token),'Yêu cầu trùng.',409)
- const session=cfg.provider==='mock'?null:sessionFor('text',client)
- if(cfg.provider!=='mock'){
-  check(session?.info.ready&&b.confirm===true,'Live chưa bật hoặc đã ngắt. Hãy kiểm tra kết nối.')
+ const session=live?sessionFor('text',client):null
+ if(live){
+  check(session?.active&&session.info.ready,'Live chưa bật hoặc đã ngắt. Hãy kiểm tra kết nối.',403)
   check(b.expectedModel===cfg.model&&b.expectedProvider===cfg.provider,'Model đã thay đổi. Xác nhận lại.')
  }
  if(b.expectedProvider)check(b.expectedProvider===cfg.provider,'Chế độ đã thay đổi. Tải lại trang.')
  const rows=await log(p.id)
  check(!rows.some(r=>r.status==='GENERATING'),'Đang tạo nội dung.',409)
- check(!rows.some(r=>r.status==='UNKNOWN'&&r.provider!=='mock'&&r.step===b.step),'Tác vụ chưa rõ kết quả. Đối soát trước.')
+ check(!rows.some(r=>r.status==='UNKNOWN'&&r.provider!=='mock'&&r.step===b.step&&!JSON.parse(r.meta||'{}').metered),'Tác vụ cũ chưa rõ kết quả. Đối soát trước.')
  check(rows.filter(r=>r.operation===b.operation).length<cfg.requests,'Đã hết lượt của thao tác.')
  if(b.step==='revision')check(rows.filter(r=>r.step==='revision').length<cfg.revisions,'Đã hết lượt sửa của dự án.')
- const ctx=context(s,b),t=prompt(b.step,ctx)
- const price=session?.info.price
- const inputGuess=Math.ceil((json(t.messages).length+json(t.schema).length)/4)
- const estimate=price?price.input*inputGuess+price.output*cfg.maxTokens:null
- const hold=Math.max(cfg.reserve,estimate??0)
- check(spent(rows)+hold<=cfg.budget+1e-10,'Vượt ngân sách đã đặt.')
- const meta={hold,price,provider:cfg.provider,model:cfg.model,prompt:t.name,promptVersion:t.version,config:cfg,brief:s.brief,selected:s.selected,task:ctx.task}
+ const ctx=context(s,b)
+ const special=intelligenceSteps.includes(b.step)?b.step:live&&b.step==='revision'&&ctx.task.sceneId?'scenePatch':null
+ check(!['enhance','motion'].includes(special)||!s.intelligence?.proposals?.[special+':'+ctx.task.sceneId]?.locked,'Prompt đã khóa.',409)
+ check(!live||b.step!=='screenplay'||s.brief.duration<=90,'Dùng dàn ý và chia chương với kịch bản dài hơn 90 giây.',422)
+ let t
+ if(special){
+  const assets=(await libraryState(p.id)).items.filter(a=>!a.archived).map(({id,name,type,fields,locks})=>({id,name,type,fields,locks}))
+  t=intelligencePrompt(special,s,{...ctx.task,chapter:b.chapter,fps:b.fps},assets)
+  cfg={...cfg,maxTokens:Math.min(cfg.maxTokens,t.tokenBudget)}
+ }else t=prompt(b.step,ctx)
+ check(!b[pipelineContext]?.promptVersion||b[pipelineContext].promptVersion===t.version,
+  'Phiên bản prompt đã thay đổi. Tạo lần sản xuất mới để dùng phiên bản hiện tại.',409)
+ if(b.outputLimit!==undefined){
+  check(Number.isInteger(b.outputLimit)&&b.outputLimit>=128&&b.outputLimit<=cfg.maxTokens,'Giới hạn token không hợp lệ.')
+  cfg={...cfg,maxTokens:b.outputLimit}
+ }
+ const plan={client,project:p.id,revision:p.rev,step:b.step,prompt:t,options:cfg,token:b.token,operation:b.operation,model:b.modelId,...b[pipelineContext]}
+ return {p,s,ctx,t,cfg,session,access,live,plan,rows,special}
+}
+async function reserve(b,client){
+ const prepared=await prepare(b,client),{p,s,ctx,t,cfg,live,plan,rows}=prepared
+ const quote=live?await textQuote(plan,b.confirmation||'missing'):null
+ const estimate=quote?quote.estimate/1e9:null
+ const hold=quote?quote.maximum/1e9:cfg.reserve
+ if(!live)check(spent(rows)+hold<=cfg.budget+1e-10,'Vượt ngân sách đã đặt.')
+ const meta={hold,metered:live,provider:cfg.provider,model:cfg.model,prompt:t.name,promptVersion:t.version,config:cfg,brief:s.brief,selected:s.selected,task:ctx.task}
  await run(`INSERT INTO usage_logs(id,project,rev,operation,step,provider,model,status,estimate,created,meta)
  VALUES(?,?,?,?,?,?,?,'GENERATING',?,?,?)`,b.token,p.id,p.rev,b.operation,b.step,cfg.provider,cfg.model,estimate,now(),json(meta))
- return {p,s,ctx,t,meta,cfg,session,access}
+ return {...prepared,meta,quote}
 }
 const metric=x=>Number.isFinite(x)&&x>=0?x:null
 async function generate(b,client){
- const {p,s,ctx,t,meta,cfg,session,access}=await tx(async ()=>await reserve(b,client)),started=Date.now()
+ const {p,s,ctx,t,meta,cfg,session,access,quote,special}=await tx(async ()=>await reserve(b,client)),started=Date.now()
  const task=startRequest(b.id,client,b.token,cfg.timeout)
  let usage={}
  async function finish(status,rev){
@@ -236,20 +302,71 @@ async function generate(b,client){
  }
  try{
   const signal=session?AbortSignal.any([task.signal,session.controller.signal]):task.signal
-  const result=await executeText(access,{config:cfg,session,signal,prompt:t,step:b.step,ctx,fault:cfg.provider==='mock'?b.fault:undefined})
-  usage=result.usage
+  const apply=content=>{
+   const data=JSON.parse(content)
+   if(!special){
+    const validated=schema(schemas[t.output],data)
+    if(quote&&b.step==='ideas')for(const idea of validated.ideas)idea.id=uid()
+    if(quote&&b.step==='screenplay'){
+     check(new Set(validated.scenes.map(scene=>scene.sceneId)).size===validated.scenes.length&&
+      validated.scenes.every((scene,index)=>scene.sceneId.trim()&&scene.sceneNumber===index+1),'Trùng mã hoặc sai thứ tự cảnh.')
+     for(const scene of validated.scenes)scene.sceneId=uid()
+     if(!s.script?.scenes?.length&&s.brief.duration>0){
+      const fps=b[pipelineContext]?.fps??24
+      const frames=Math.round(s.brief.duration*fps)
+      const allocated=allocateFrames(validated.scenes.map(scene=>scene.duration),frames)
+      let mark=0
+      validated.scenes.forEach((scene,index)=>{
+       const start=mark;mark+=allocated[index]
+       Object.assign(scene,{startTime:start/fps,endTime:mark/fps,duration:allocated[index]/fps})
+      })
+      validated.totalDuration=frames/fps
+     }
+    }
+    return integrate(s,b.step,validated,ctx)
+   }
+   const result=intelligenceOutput(special,data,s,t)
+   if(special==='scenePatch'){
+    const script={...s.script,scenes:s.script.scenes.map(scene=>scene.sceneId===ctx.task.sceneId?result.scene:scene)}
+    return integrate(s,b.step,{script,reason:result.reason},ctx)
+   }
+   s.intelligence??={}
+   if(special==='chapter'){
+    const plan=s.intelligence.chapters??={outline:JSON.stringify(s.outline),duration:s.brief.duration,fps:result.frameRange.fps,items:{}}
+    plan.items[result.section]={...result,request:b.token,template:t.version,provider:cfg.provider,model:cfg.model}
+   }else{
+    const target=special+':'+(ctx.task.sceneId||'project')
+    s.intelligence.proposals??={}
+    s.intelligence.proposals[target]={data:result,request:b.token,template:t.version,revision:p.rev,mode:quote?'CLOUD':'MOCK'}
+   }
+  }
+  if(quote){
+   const row=await submitText(quote,{token:b.token,project:p.id,operation:b.operation,runId:b[pipelineContext]?.runId,stage:b[pipelineContext]?.stage},t,cfg,signal,apply)
+   const receipt=JSON.parse(row.snapshot).receipt??{}
+   usage={prompt_tokens:receipt.input,completion_tokens:receipt.output,total_tokens:receipt.total,cost:row.actual==null?null:row.actual/1e9}
+  }else if(special){
+   usage={cost:0};apply(json(mockIntelligence(special,s,t)))
+  }else{
+   const result=await executeText(access,{config:cfg,session,signal,prompt:t,step:b.step,ctx,fault:b.fault})
+   usage=result.usage;apply(result.content)
+  }
   signal.throwIfAborted()
-  const output=schema(schemas[t.output],JSON.parse(result.content))
-  integrate(s,b.step,output,ctx)
   return await tx(async ()=>{
    await current(b)
    s.origins={...s.origins,[b.step]:{provider:cfg.provider,model:cfg.model,request:b.token}}
    const v=await record(p,s,b.step,{...meta,request:b.token})
    await finish('DONE',v.rev)
+   if(quote)await markContent(b.token,'COMMITTED')
    return await view(await read(p.id))
   })
  }catch(e){
-  usage=cfg.provider==='mock'?{...usage,cost:0}:e.usage||usage
+  const row=quote&&await usageEntry(b.token)
+  if(quote){
+   const receipt=row?JSON.parse(row.snapshot).receipt??{}:{}
+   usage={prompt_tokens:receipt.input,completion_tokens:receipt.output,total_tokens:receipt.total,
+    cost:row?.state==='RELEASED'||!row?0:row.actual==null?null:row.actual/1e9}
+   if(row&&row.state!=='RELEASED')await markContent(b.token,'FAILED')
+  }else usage={...usage,cost:0}
   if(session&&(e.state||e.unknown)){
    e.state??='CONNECTION_ERROR'
    e.access=decision('text','cloud',cfg.provider,cfg.model,e.state,e.state==='QUOTA_EXCEEDED'?undefined:e.message)
@@ -257,12 +374,22 @@ async function generate(b,client){
     session.info.ready=false;session.info.state=e.state;session.info.error=e.access.reason;session.key=''
    }
   }
-  await finish(e.unknown||!(e instanceof PublicError||e instanceof SyntaxError)?'UNKNOWN':'FAILED',p.rev)
+  const unknown=quote?row?.state==='UNKNOWN'&&e.code==='UNKNOWN_EXECUTION':e.unknown||!(e instanceof PublicError||e instanceof SyntaxError)
+  await finish(unknown?'UNKNOWN':'FAILED',p.rev)
   throw e instanceof PublicError?e:new PublicError('Phản hồi lỗi hoặc không đủ JSON. Đã giữ phiên bản trước.',422)
  }finally{task.close()}
 }
 async function action(b,client){
  if(b.op==='get')return await view(await read(b.id))
+ if(b.op==='preview')return textQuote((await prepare(b,client)).plan)
+ if(['reconcile-live','invoice-live'].includes(b.op)){
+  await read(b.id)
+  const outcome=b.op==='reconcile-live'?await lookUpText(client,b.id,b.request):
+   await recordTextInvoice(client,b.id,b.request,b.usd,b.reference)
+  await run("UPDATE usage_logs SET cost=?,status=CASE WHEN status='UNKNOWN' THEN 'FAILED' ELSE status END WHERE id=? AND project=?",
+   outcome.actual/1e9,outcome.id,b.id)
+  return outcome
+ }
  if(b.op!=='generate')return await tx(async ()=>await local(b))
  const cfg=(await read(b.id)).studio?.config
  const max=inspect(client,'text').state==='MOCK'&&cfg?.provider==='mock'?cfg.retries:0
@@ -285,16 +412,19 @@ export async function studio(b,client,key){
   if(['activate','mock'].includes(b.op)){
    const a=inspect(client,'text')
    check(b.op==='mock'||a.state==='READY'&&b.confirm===true&&a.model===b.model&&a.provider===b.provider,'Kiểm tra kết nối trước khi bật Live.')
+   if(b.op==='activate')activateText(client,a.provider,a.model)
    const next={...(p.studio?.config||defaults),provider:a.provider,model:a.model,requests:1,retries:0}
    await tx(async ()=>await local({...b,op:'save',config:next}))
   }
   return studio({op:'get',id:p.id},client)
  }
+ if(['preview','reconcile-live','invoice-live'].includes(b.op))return action(b,client)
  const result=await action(b,client)
  result.offline=!environment.live
  result.access=inspect(client,'text')
  const session=sessionFor('text',client)
- result.connection={ready:false,...session?.info,active:result.access.state==='READY'&&result.studio.config.provider===result.access.provider&&result.studio.config.model===result.access.model}
+ result.connection={ready:false,...session?.info,active:Boolean(session?.active&&result.access.state==='READY')}
+ if(result.studio.script)result.duration=result.studio.script.scenes.map(scene=>({scene:scene.sceneId,...durationReport(scene)}))
  return result
 }
 

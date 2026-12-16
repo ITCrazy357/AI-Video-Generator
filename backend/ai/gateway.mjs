@@ -7,12 +7,18 @@ export const authorizeAI=guard
 
 // Existing text execution keeps its approved Phase 03 wire contract and usage log.
 export async function executeText(access,request){
+ if(access.provider!=='mock')throw selectionError('NOT_CONFIGURED','Văn bản Cloud cần luồng dự toán và xác nhận.',403)
+ return textAdapter(access,request)
+}
+function textAdapter(access,request){
  if(!access.allowed||access.provider!==request.config.provider||access.model!==request.config.model)
   throw selectionError('PROVIDER_UNAVAILABLE','Quyền hoặc model đã thay đổi.',403)
  const adapter=textProviders[access.provider]
  if(!adapter)throw selectionError('NOT_IMPLEMENTED','Chưa có adapter thực thi.')
  return adapter.generate(request)
 }
+
+export function submitTextAdapter(access,request){return textAdapter(access,request)}
 
 // Only server-owned adapters may use this path. No HTTP route submits billable work in Phase 13.1.
 export async function executeMetered(request,{authorize,submit,validate,signal}){
@@ -33,15 +39,18 @@ export async function executeMetered(request,{authorize,submit,validate,signal})
   // Only an adapter's affirmative proof that provider did not accept may release funds.
   await settle(request.token,error?.notAccepted===true?
    {state:'RELEASED',confirmed:true,code:'REJECTED'}:{state:'UNKNOWN',code:'SUBMIT_UNCERTAIN'})
-  throw selectionError(error?.notAccepted===true?'REQUEST_REJECTED':'UNKNOWN_EXECUTION',
+  if(error?.notAccepted===true&&error.state)throw error
+  const cause=selectionError(error?.notAccepted===true?'REQUEST_REJECTED':'UNKNOWN_EXECUTION',
    error?.notAccepted===true?'Nhà cung cấp từ chối yêu cầu.':'Chưa rõ trạng thái, cần đối soát trước khi gửi lại.',409)
+  if(error?.unknown===true){cause.message=error.message+' Chưa rõ chi phí, cần đối soát.';cause.state=error.state}
+  throw cause
  }
- const outcome=result.pending===true?{state:'PENDING',providerJob:result.job}:
-  result.actual==null?{state:'UNKNOWN',providerJob:result.job,code:'BILLING_UNCERTAIN'}:
-  {state:'SETTLED',actual:result.actual,providerJob:result.job}
+ const outcome={providerJob:result.job,receipt:result.receipt,
+  ...(result.pending===true?{state:'PENDING'}:result.actual==null?{state:'UNKNOWN',code:'BILLING_UNCERTAIN'}:
+   {state:'SETTLED',actual:result.actual,code:result.code})}
  let entry
  try{entry=await settle(request.token,outcome)}catch(error){
-  if(!error.status||error.status!==400)throw error
+  if(error.status!==400&&error.code!=='DUPLICATE_PROVIDER_RECEIPT')throw error
   await settle(request.token,{state:'UNKNOWN',code:'INVALID_BILLING_RESPONSE'})
   throw selectionError('UNKNOWN_EXECUTION','Dữ liệu đối soát không hợp lệ. Chưa thể gửi lại.',409)
  }

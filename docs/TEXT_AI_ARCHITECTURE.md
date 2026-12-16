@@ -1,0 +1,7 @@
+# Kiến trúc Text AI Phase 13.2
+
+Trước Phase 13.2, Xưởng ghi dự trù và gọi adapter trực tiếp qua `executeText`. Sổ `ai_ledger` Phase 13.1 tồn tại riêng và Pipeline văn bản dùng Mock trong worker.
+
+Luồng hiện tại đi từ chuẩn bị theo revision, kiểm quyền Phase 04.1, phân giải model, ước tính và xác nhận theo phiên, đến giữ ngân sách và gửi một lần. Gateway tách trạng thái tính phí khỏi trạng thái nội dung. Một ứng viên phải qua schema và kiểm tra nghiệp vụ trước khi lưu revision. Bảng `usage_logs` tiếp tục phục vụ lịch sử; sổ `ai_ledger` kiểm soát tiền Cloud. Chi phí trình bày trong lịch sử Xưởng là bản phản chiếu của sổ, không được cộng thêm vào ngân sách Cloud.
+
+Worker Pipeline không cầm khóa. Người dùng xác nhận yêu cầu tại công đoạn đang chờ. Stage nạp kết quả đã lưu theo run, công đoạn và generation. Công đoạn ảnh/video/audio tiếp tục sử dụng chế độ riêng. Tác vụ Cloud chưa có bản ghi thành công sẽ dừng ở trạng thái cần xác nhận. [Đối soát](TEXT_AI_COST_MANAGEMENT.md)

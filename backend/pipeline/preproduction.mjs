@@ -11,6 +11,8 @@ import {duration,plan,pin,shot} from '../../shared/planning.mjs'
 import {manifest,savePrompt} from '../../shared/production.mjs'
 import {home} from '../config.mjs'
 import {tokenFor} from './store.mjs'
+import {one} from '../database.mjs'
+import {usageEntry} from '../ai/ledger.mjs'
 
 export const done=output=>({state:'COMPLETED',output})
 export const skip=(message,output={})=>({state:'SKIPPED',message,output})
@@ -91,6 +93,15 @@ async function generate(c,step,extras={}){
  })
 }
 function scriptInput(c){return c.settings.input.scriptRev??out(c,'BRIEF_VALIDATION')?.scriptRev}
+async function approvedCloudText(c,step){
+ const operation=tokenFor(c.stage.id,step,c.stage.doc.generation)
+ const committed=await one("SELECT rev,id FROM usage_logs WHERE project=? AND operation=? AND step=? AND status='DONE'",c.id,operation,step)
+ if(!committed)return null
+ const charge=await usageEntry(committed.id)
+ if(charge?.run_id!==c.pipeline.id)return null
+ const value=await read(c.id,committed.rev)
+ return {value,request:charge.id,actual:charge.actual,providerJob:charge.provider_job,billing:charge.state}
+}
 const needsApproval=(c,key)=>c.settings.approvals.includes(key)&&c.stage.doc.approval?.status!=='APPROVED'
 async function approvedScript(c){
  const rev=out(c,'SCRIPT_REVIEW')?.rev
@@ -128,7 +139,14 @@ export const preproduction={
   return done({rev:value.rev,scriptRev:s?value.rev:null,source:s?'import':provider})
  },
  async IDEA_GENERATION(c){
-  if(scriptInput(c)||hasPicture(c)||c.settings.provider!=='mock'||c.settings.brief.general.idea)return skip('Dùng dữ liệu đã cung cấp.')
+  const mode=c.stage.doc.ai?.mode
+  if(scriptInput(c)||hasPicture(c)||!['CLOUD','MOCK'].includes(mode)&&c.settings.provider!=='mock'||c.settings.brief.general.idea)return skip('Dùng dữ liệu đã cung cấp.')
+  if(mode==='CLOUD'){
+   const result=await approvedCloudText(c,'ideas')
+   if(!result)return blocked('Xem dự toán và xác nhận gửi Text AI. Sau khi có kết quả, chọn tiếp tục.')
+   const {value,...billing}=result
+   return done({ideas:value.studio.ideas.slice(-3),rev:value.rev,source:'CLOUD',...billing})
+  }
   const value=await generate(c,'ideas',{count:3})
   if(value.studio.ideas.length&&c.pipeline.mode==='FULL_AUTO'){
    await studio({id:c.id,op:'save',rev:value.rev,selected:[value.studio.ideas.at(-3).id]})
@@ -139,7 +157,14 @@ export const preproduction={
   const rev=scriptInput(c)
   if(rev){check((await read(c.id,rev)).studio?.script,'Không tìm thấy nội dung kịch bản.');return skip('Dùng kịch bản đã chọn.',{rev})}
   if(hasPicture(c))return skip('Dùng bản dựng đã có.')
-  if(c.settings.provider!=='mock')return blocked('Nhập kịch bản TXT/JSON hoặc chọn revision kịch bản đã có.')
+  const mode=c.stage.doc.ai?.mode
+  if(mode==='CLOUD'){
+   const result=await approvedCloudText(c,'screenplay')
+   if(!result?.value.studio?.script)return blocked('Xem dự toán và xác nhận gửi Text AI. Với video dài, chọn revision đã ghép từ Xưởng biên kịch.')
+   const {value,...billing}=result
+   return done({rev:value.rev,scenes:value.studio.script.scenes.length,source:'CLOUD',...billing})
+  }
+  if(c.settings.provider!=='mock'&&mode!=='MOCK')return blocked('Nhập kịch bản TXT/JSON hoặc chọn revision kịch bản đã có.')
   const s=await generate(c,'screenplay')
   return done({rev:s.rev,scenes:s.studio.script.scenes.length,source:'MOCK',request:s.studio.origins?.screenplay?.request})
  },
@@ -150,7 +175,8 @@ export const preproduction={
   const decided=c.stage.doc.approval?.status==='APPROVED'
   const p=decided&&!c.settings.input.scriptRev&&!c.settings.input.board?await read(c.id):pinned
   screenplay(p.studio.script,p.studio.brief)
-  if(needsApproval(c,'SCRIPT_REVIEW')||p.studio.status!=='APPROVED'&&!decided&&!(c.pipeline.doc.owned&&c.pipeline.mode==='FULL_AUTO'))
+  if(needsApproval(c,'SCRIPT_REVIEW')||p.studio.status!=='APPROVED'&&!decided&&
+   (out(c,'SCRIPT_GENERATION')?.source==='CLOUD'||!(c.pipeline.doc.owned&&c.pipeline.mode==='FULL_AUTO')))
    return review({rev:p.rev},'Kiểm tra hoặc sửa kịch bản trong Xưởng biên kịch rồi xác nhận.')
   if(p.studio.status==='APPROVED')return done({rev:p.rev})
   check(!c.settings.input.scriptRev&&!c.settings.input.board,'Hãy duyệt revision trong Xưởng hoặc chọn bản đã duyệt.',409)

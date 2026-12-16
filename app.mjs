@@ -10,6 +10,14 @@ async function start(){
  const closeDatabase=publicMode?(closeGuests??(()=>{})):(await import('./backend/database.mjs')).closeDatabase
  const closeStreams=publicMode?null:(await import('./backend/project-events.mjs')).closeProjectEvents
  const stops=[]
+ if(!publicMode&&config.live){
+  const {expireSubmissions}=await import('./backend/ai/ledger.mjs')
+  const expire=()=>expireSubmissions(new Date(Date.now()-330000).toISOString())
+  await expire()
+  const timer=setInterval(()=>expire().catch(()=>console.error('Không thể cập nhật yêu cầu văn bản quá hạn.')),60000)
+  timer.unref()
+  stops.push(()=>clearInterval(timer))
+ }
  if(!publicMode&&config.workers){
   const {stopMediaProcesses}=await import('./backend/media-processes.mjs')
   const {recover}=await import('./backend/jobs.mjs')

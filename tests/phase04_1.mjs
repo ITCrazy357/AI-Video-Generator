@@ -27,7 +27,8 @@ const mock=createServer((req,res)=>{
  if(mode==='rate')return send({error:{code:'rate_limit_exceeded',message:secret}},429)
  if(mode==='bad'||req.headers.authorization!=='Bearer '+secret)return send({error:{message:secret}},401)
  if(req.url.endsWith('/key'))return send({data:{limit_remaining:mode==='limit'?0:3}})
- if(req.url.endsWith('/models/user'))return send({data:[{id:model,supported_parameters:['structured_outputs','response_format']}]})
+ if(req.url.endsWith('/models/user'))return send({data:[{id:model,supported_parameters:['structured_outputs','response_format'],
+  pricing:{prompt:'0.0000004',completion:'0.0000016'}}]})
  if(req.url.endsWith('/credits'))return send({data:{total_credits:5,total_usage:mode==='zero'?5:1}})
  send({},404)
 })
@@ -113,7 +114,12 @@ try{
  assert.equal(calls,before)
  assert.equal((await check('text','speech')).state,'MODEL_UNAVAILABLE')
  pass('Unsupported provider, shared scope, private override and capability boundary')
- await call('studio',{...generation,rev:(await call('get',{id})).rev},422).then(r=>assert.equal(r.access.message,exact))
+ const beforeLive=(await call('get',{id})).rev
+ await call('studio',{id,rev:beforeLive,op:'activate',model,provider:'openrouter',confirm:true})
+ await call('ai-settings',{op:'save-budget',project:id,scope:'PROJECT',usd:'0.10',revision:0})
+ const approved={...generation,rev:(await call('get',{id})).rev}
+ const quote=await call('studio',{...approved,op:'preview'})
+ await call('studio',{...approved,confirmation:quote.nonce},422).then(r=>assert.equal(r.access.message,exact))
  assert.equal(posts,1);assert.equal((await check()).state,'QUOTA_EXCEEDED')
  await call('studio',generation,403);assert.equal(posts,1)
  pass('Quota on generation blocks next request, no retry')

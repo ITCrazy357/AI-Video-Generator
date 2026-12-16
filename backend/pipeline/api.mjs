@@ -18,6 +18,9 @@ import {workspaceResources} from './resources.mjs'
 import {pipelineEta} from './eta.mjs'
 import {acceptedIntake,inspectIntake,listRoughCuts} from './intake.mjs'
 import {pipelineModels,requestedAI} from '../ai/pipeline-models.mjs'
+import {studioForPipeline} from '../text/workflow.mjs'
+import {sessionFor} from '../text/session.mjs'
+import {tokenFor} from './store.mjs'
 
 const listSql='SELECT id,project,mode,state,revision,created,updated FROM pipeline_runs'
 const locked=['RUNNING','CANCELLED','UNKNOWN']
@@ -44,8 +47,15 @@ async function full(id){
 async function add(b,client){
  check(isUuid(b.token),'Cần token tạo quy trình.')
  const spec=configuration(b)
- const ai=requestedAI(b.ai)
+ let ai=requestedAI(b.ai)
  limits(spec)
+ if(ai.textMode==='CLOUD'){
+  const access=guard(client,'text','screenplay')
+  check(!config.features.portfolioGuest&&access.state==='READY'&&sessionFor('text',client)?.active,'Kiểm tra kết nối và bật Live Text AI trước.',403)
+  const id=access.provider+':'+access.model
+  check(['idea','script'].every(key=>!ai.models[key]||ai.models[key]===id),'Model cần khớp kết nối Text AI của phiên.')
+  ai={...ai,models:{...ai.models,idea:id,script:id}}
+ }
  if(spec.provider==='cloud'){
   guard(client,'text','screenplay')
   check(false,'Pipeline Cloud chưa mở trong phase này.',403)
@@ -196,7 +206,8 @@ async function command(b){
    if(b.aiModel){
     const task=doc.ai?.stages[key]?.task
     check(task,'Công đoạn này chưa có cấu hình model được lưu.')
-    const ai=requestedAI({profile:doc.ai.profile,models:{...doc.ai.models,[task]:b.aiModel}})
+    check(doc.ai.stages[key].mode!=='CLOUD','Tạo lần sản xuất mới để đổi model Cloud đã ghim.',409)
+    const ai=requestedAI({profile:doc.ai.profile,textMode:doc.ai.textMode,models:{...doc.ai.models,[task]:b.aiModel}})
     const latest=await pipelineModels(r.project,doc.configuration,ai)
     doc.ai={...doc.ai,models:latest.models,stages:{...doc.ai.stages,[key]:latest.stages[key]}}
    }
@@ -275,8 +286,25 @@ export async function pipeline(b,client){
  if(b.op==='get')return full(b.run)
  const r=await getRun(b.run)
  check(r,'Không tìm thấy quy trình.',404)
+ if(['text-preview','text-submit'].includes(b.op)){
+  check(!config.features.portfolioGuest&&config.live,'Chỉ hỗ trợ Text AI Live trong Local.',403)
+  check(r.state==='BLOCKED','Công đoạn chưa chờ xác nhận.',409)
+  revision(r,b)
+  const stage=(await stagesOf(r.id)).find(s=>s.stage===b.stage&&s.state==='BLOCKED')
+  const selected=r.doc.ai?.stages[b.stage]
+  const step={IDEA_GENERATION:'ideas',SCRIPT_GENERATION:'screenplay'}[b.stage]
+  check(selected?.mode==='CLOUD'&&stage&&step,'Công đoạn này không dùng Text AI Cloud.')
+  const project=await read(r.project)
+  const {selection}=selected
+  const args={op:b.op==='text-preview'?'preview':'generate',id:r.project,rev:project.rev,step,
+   count:step==='ideas'?3:undefined,expectedProvider:selection.provider,expectedModel:selection.providerModel,
+   modelId:selection.model,token:b.token,confirmation:b.confirmation,
+   operation:tokenFor(stage.id,step,stage.doc.generation)}
+  return studioForPipeline(args,client,{runId:r.id,stage:stage.stage,pinned:selection,promptVersion:selected.promptVersion,
+   fps:r.doc.configuration.brief.output.fps})
+ }
  if(b.op==='eta')return pipelineEta(r)
- if(b.op==='duplicate')return add({...r.doc.configuration,id:r.project,token:b.token,...(r.doc.ai?{ai:{profile:r.doc.ai.profile,models:r.doc.ai.models}}:{})},client)
+ if(b.op==='duplicate')return add({...r.doc.configuration,id:r.project,token:b.token,...(r.doc.ai?{ai:{profile:r.doc.ai.profile,textMode:r.doc.ai.textMode,models:r.doc.ai.models}}:{})},client)
  if(b.op==='impact')return impact(r,b)
  if(b.op==='package'){
   check(!config.features.portfolioGuest,'Dùng gói có sẵn trong bản Demo.',403)

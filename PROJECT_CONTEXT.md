@@ -100,3 +100,7 @@ Các trang Local và xưởng khách Portfolio dùng cùng hệ thống màu, th
 ## Phase 13.1 · Nền tảng AI và chi phí
 
 Ứng dụng có registry model ngoại tuyến, cấu hình theo tác vụ/shot/dự án/nhóm/ứng dụng và Gateway dùng quyền Phase 04.1. Pipeline ghim model và ghi usage Mock cho các stage AI hoạt động. Model chưa có adapter được công bố với trạng thái nghiên cứu công khai hoặc chưa xác minh. Bảng giá, dự toán, ngân sách và giữ chi phí dùng số nguyên. Phase 13.1 chạy Live tắt. [Kiến trúc](docs/AI_PROVIDER_ARCHITECTURE.md) · [Bàn giao](docs/PHASE13_1_HANDOFF.md)
+
+## Phase 13.2 · Text AI và tư duy kịch bản
+
+Kiến trúc Local có hai lớp kích hoạt. Launcher riêng cho phép kết nối Text AI và người dùng chủ động bật quyền theo phiên sau khi xác minh tài khoản. Mỗi yêu cầu văn bản Cloud có dự toán, nonce gắn với revision và giữ ngân sách bằng Ledger. Worker Pipeline tạm dừng để người dùng xác nhận văn bản, dùng tiếp dữ liệu đã lưu và giữ quyền duyệt. Kết quả phân tích, đề xuất prompt và từng chương lưu theo revision. Xem [kiến trúc](docs/TEXT_AI_ARCHITECTURE.md) và [bàn giao](docs/PHASE13_2_HANDOFF.md).

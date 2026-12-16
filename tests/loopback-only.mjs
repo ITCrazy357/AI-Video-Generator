@@ -1,4 +1,4 @@
-// Entrypoint only for Phase 03.1 integration tests. Never forwards to the network.
+// Provider integration test entrypoint. It only forwards to the loopback fixture.
 import assert from 'node:assert/strict'
 const fixture=process.argv[2]
 assert.match(fixture,/^http:\/\/127\.0\.0\.1:\d+$/)
@@ -7,7 +7,7 @@ globalThis.fetch=(url,opts)=>{
  const u=new URL(url)
  if(u.origin===fixture&&u.pathname==='/models'&&!opts.headers)return transport(url,opts)
  assert(['openrouter.ai','api.openai.com'].includes(u.hostname))
- return transport(fixture+u.pathname,opts)
+ return transport(fixture+u.pathname+u.search,opts)
 }
 process.env.KH_TEXT_LIVE='1' // Only after installing the loopback-only transport.
 await import('../app.mjs')

@@ -61,10 +61,17 @@ try {
  await get('Ước tính').click()
  await page.locator('#estimation').getByText(/12 giây/).waitFor()
  await screenshot('pipeline-review')
- await get('Bắt đầu sản xuất').click()
- await page.locator('#runStatus').getByText(/Đang chạy|Hoàn tất/).waitFor()
+ const [startResponse]=await Promise.all([
+  page.waitForResponse(response=>response.url()===url+'/pipeline'&&response.request().method()==='POST'&&
+   response.request().postDataJSON()?.op==='start'),
+  get('Bắt đầu sản xuất').click()
+ ])
+ assert.equal(startResponse.status(),200)
+ const started=await startResponse.json()
+ assert(['RUNNING','WAITING_APPROVAL'].includes(started.run.state))
+ await page.locator('#runStatus').getByText(/Đang chạy|Chờ duyệt/).waitFor()
  const run=await page.locator('#runs').inputValue()
- assert(run)
+ assert.equal(run,started.run.id)
  await screenshot('pipeline-running')
  await page.locator('#runStatus').getByText(/Chờ duyệt/).waitFor()
  await screenshot('pipeline-approval')
