@@ -1,6 +1,6 @@
 # Kiểm soát quyền AI • Phase 04.1
 
-[Mở Quản lý API](http://127.0.0.1:4286/api-settings.html#overview) trực tiếp hoặc dùng nút Quản lý API trên trang dựng, Xưởng và thư viện. Không cần tạo dự án. Trang tổng quan hiển thị các nhóm. Tab chi phí đọc nhật ký cục bộ. Mỗi tab nhóm có lựa chọn chế độ, nhà cung cấp và model, quản lý khóa và trạng thái. Máy chủ hiện tại tắt kết nối Cloud. Chưa chọn model sản xuất.
+[Mở Quản lý API](http://127.0.0.1:4286/api-settings.html#overview) từ thanh bên. Trong Local, **Kết nối** mở thẳng AI văn bản. Chọn **Nâng cao** để đến nhóm khác, danh sách model, ngân sách và lịch sử. Các đường dẫn như `#text` và `#video` vẫn mở đúng nhóm. Việc mở trang không tự động thiết lập kết nối.
 
 ## Luồng xử lý
 

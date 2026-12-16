@@ -62,7 +62,7 @@ export async function renderTextTest(card,state){
  const sceneField=label('Cảnh áp dụng',scene),chapterField=label('Chương số',chapter)
  const output=node('pre'),report=element('details');report.append(node('summary','Kết quả và nhật ký kiểm thử'),output)
  const validation=node('p')
- const commands=node('div');commands.className='lineup'
+ casesField.value='ideas'
  let running
  const action=(title,fn)=>{
   const button=node('button',title);button.type='button'
@@ -72,7 +72,7 @@ export async function renderTextTest(card,state){
    try{await fn()}catch(error){status.textContent=error.message}
    finally{button.disabled=false}
   }
-  commands.append(button);return button
+  return button
  }
  const projectApi=(op,args={})=>post('studio',{id:project.value,op,...args})
  async function refresh(selected=project.value){
@@ -87,42 +87,56 @@ export async function renderTextTest(card,state){
   sceneField.hidden=!['shots','enhance','motion','revision'].includes(current()[2])
   chapterField.hidden=current()[2]!=='chapter'
   const selected=scene.value
-  const v=project.value?await projectApi('get'):null
+  sampleButton.hidden=!caseBrief[casesField.value]
+  assemble.hidden=chapterField.hidden
+  const id=project.value
+  sampleButton.disabled=assemble.disabled=historyButton.disabled=!id
+  editor.hidden=!id
+  const linkOnly=!current()[2]
+  link.hidden=!linkOnly&&connected
+  activate.hidden=preview.hidden=true
+  guidance.textContent=linkOnly?'Kiểm tra khóa và model trong mục Kết nối.':
+   !connected?'Kết nối AI văn bản để chạy bài thử.':!id?'Chọn dự án ở bước 1.':''
+  const v=id?await projectApi('get'):null
+  if(id!==project.value)return
+  if(connected&&v&&!linkOnly){
+   activate.hidden=!!v.connection.active
+   preview.hidden=!activate.hidden
+   guidance.textContent=activate.hidden?'Xem dự toán và xác nhận trước khi gửi.':'Bật Live cho phiên này để xem dự toán.'
+  }
   scene.replaceChildren(new Option('Chọn cảnh',''),...(v?.studio?.script?.scenes??[]).map(s=>new Option(s.sceneNumber+' · '+s.title,s.sceneId)))
   if([...scene.options].some(o=>o.value===selected))scene.value=selected
   validation.textContent=v?.duration?.some(row=>row.overrun)?'Có cảnh vượt thời lượng đọc ước tính. Xem dữ liệu thời lượng ở phần kết quả.':''
  }
- function connectLink(){const el=node('a','Mở cấu hình Text AI');el.href='#text';return el}
+ function connectLink(){const el=node('a','Mở kết nối AI văn bản');el.href='#text';return el}
+ const connected=state.enabled&&state.entries.some(x=>x.group==='text'&&x.state==='READY')
  const audit=element('details');audit.append(node('summary','Ghi hóa đơn đã kiểm tra'),label('Yêu cầu',invoices),label('Số tiền thực tế (USD)',invoice))
- const links=node('p');links.append(connectLink())
- const choices=node('div');choices.className='pairs'
- choices.append(label('Dự án',project),label('Bài thử',casesField),sceneField,chapterField)
- card.append(node('p',state.enabled?'Máy chủ cho phép kiểm tra kết nối. Mỗi yêu cầu có phí cần bật Live cho phiên, xem dự toán và xác nhận.':'Live đang tắt. Bạn có thể tạo dự án thử và xem tiêu chí nghiệm thu.'),
-  links,choices,criteria,validation,status,commands,report,audit)
  project.onchange=casesField.onchange=()=>show().catch(error=>{status.textContent=error.message})
- action('Tạo dự án thử và đặt trần 0,10 USD',async()=>{
+ const create=action('Tạo dự án thử và đặt trần 0,10 USD',async()=>{
   const withTime=new Date().toLocaleTimeString('vi')
   const created=await post('create',{doc:{title:'Kiểm thử Text AI · '+withTime,ratio:'16:9',secs:4,count:3,shots:[],audio:false}})
   await post('ai-settings',{op:'save-budget',project:created.id,scope:'PROJECT',usd:'0.10',warn:80,parallel:1,retries:0,regenerations:0,revision:0})
   await refresh(created.id)
   status.textContent='Đã tạo dự án thử độc lập và đặt ngân sách.'
  })
- action('Nạp brief mẫu vào dự án',async()=>{
+ const sampleButton=action('Dùng nội dung mẫu',async()=>{
   const sample=caseBrief[casesField.value]
   if(!project.value||!sample)throw Error('Chọn dự án và bài thử có brief mẫu.')
   const v=await projectApi('get')
+  if(v.studio.brief.topic&&!confirm('Thay nội dung hiện tại của dự án bằng mẫu đã chọn?'))return
   await projectApi('save',{rev:v.rev,brief:{...v.studio.brief,...sample,language:'Tiếng Việt'}})
-  status.textContent='Đã lưu brief mẫu.'
+  status.textContent='Đã lưu nội dung mẫu.'
  })
- action('Bật Live Text AI cho phiên',async()=>{
+ const activate=action('Bật Live cho phiên này',async()=>{
   if(!project.value)throw Error('Chọn dự án thử.')
   const v=await projectApi('get')
   if(!v.connection.ready)throw Error('Hãy nhập khóa trong cấu hình Text AI và kiểm tra kết nối.')
   if(!confirm('Bật Live cho phiên này? Mỗi lần gửi vẫn cần xem dự toán và xác nhận.'))return
   await projectApi('activate',{rev:v.rev,provider:v.access.provider,model:v.access.model,confirm:true})
+  await show()
   status.textContent='LIVE TEXT AI · Sẽ yêu cầu xác nhận từng lần gửi.'
  })
- action('Xem trước và chạy bài thử',async()=>{
+ const preview=action('Xem trước và chạy bài thử',async()=>{
   if(!project.value)throw Error('Chọn dự án thử.')
   const [id,name,step,outputLimit]=current()
   if(!step){location.hash='text';return}
@@ -135,6 +149,7 @@ export async function renderTextTest(card,state){
   const quote=await projectApi('preview',args)
   if(!await confirmTextQuote(quote))return
   status.textContent='Đang chờ phản hồi của '+quote.provider
+  cancel.hidden=false
   running={id:project.value,token:args.token}
   const start=performance.now()
   try{
@@ -144,17 +159,17 @@ export async function renderTextTest(card,state){
     validation:'Đạt kiểm tra dữ liệu và điều kiện lưu',ledger:ledger.find(row=>row.id===args.token),draft:result.studio.proposal,
     recent:result.studio.intelligence?.proposals,duration:result.duration},null,2)
    report.open=true;status.textContent='Đã nhận kết quả. Đối chiếu tiêu chí trước khi duyệt.'
-  }finally{running=null}
+  }finally{running=null;cancel.hidden=true}
  })
- action('Hủy yêu cầu đang chạy',async()=>{
+ const cancel=action('Hủy yêu cầu đang chạy',async()=>{
   if(running)await post('studio',{op:'cancel',...running})
  })
- action('Ghép các chương đã hoàn thành',async()=>{
+ const assemble=action('Ghép các chương đã hoàn thành',async()=>{
   const v=await projectApi('get')
   await projectApi('assemble-chapters',{rev:v.rev})
   status.textContent='Mở Xưởng biên kịch để kiểm tra bản ghép.'
  })
- action('Xem lịch sử và đối soát',async()=>{
+ const historyButton=action('Xem lịch sử và đối soát',async()=>{
   if(!project.value)throw Error('Chọn dự án thử.')
   const rows=await post('ai-settings',{op:'history',project:project.value})
   output.textContent=JSON.stringify(rows,null,2);report.open=true
@@ -181,6 +196,24 @@ export async function renderTextTest(card,state){
  audit.append(saveInvoice)
  const editor=node('a','Mở Xưởng biên kịch của dự án');editor.href='./studio.html'
  editor.onclick=event=>{event.preventDefault();if(project.value)location.assign('./studio.html?id='+encodeURIComponent(project.value))}
- card.append(editor)
+ card.classList.add('test-setup')
+ function step(title,...children){
+  const group=node('div')
+  group.className='api-step'
+  group.append(node('h3',title),...children)
+  return group
+ }
+ const link=connectLink(),guidance=node('p')
+ const controls=node('div');controls.className='lineup'
+ cancel.hidden=true
+ activate.className=preview.className='aiPrimary'
+ controls.append(link,activate,preview,cancel)
+ const tools=element('details')
+ tools.append(node('summary','Lịch sử và đối soát chi phí'),historyButton,audit)
+ card.append(node('p',state.enabled?'Thử từng tác vụ trước khi dùng trong dự án chính.':'Live đang tắt. Bạn có thể chuẩn bị dự án và xem tiêu chí mà không gửi yêu cầu.'),
+  step('Chọn dự án thử',label('Dự án',project),create),
+  step('Chọn bài thử',label('Bài thử',casesField),criteria,sceneField,chapterField,validation,sampleButton,assemble),
+  step('Kiểm tra và xác nhận',guidance,controls,status),
+  report,tools,editor)
  await refresh(new URLSearchParams(location.hash.split('?')[1]).get('project')??'')
 }

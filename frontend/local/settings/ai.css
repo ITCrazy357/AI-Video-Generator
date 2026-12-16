@@ -25,9 +25,6 @@
 .apiPage h1{font-size:30px;letter-spacing:-1px;margin:5px 0 24px}
 .apiPage h2{font-size:21px;margin:0 0 12px}
 .apiPage small,.apiPage p,.apiPage label{color:var(--muted);font-size:14px}
-.apiPage .layout{display:grid;grid-template-columns:236px 1fr;gap:24px}
-.apiPage #settingsNav a{display:block;padding:12px 14px;border-radius:8px;color:#c6c7cc;font-size:14px}
-.apiPage #settingsNav a.active{background:var(--kh-accent-soft);color:var(--gold)}
 .apiPage article{background:#1a1b1f;border:1px solid var(--edge);border-radius:14px;padding:24px;margin-bottom:16px}
 .apiPage .pairs{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:16px 0}
 .apiPage select,.apiPage input{background:#131417;font-weight:400;width:100%;margin-top:6px}
@@ -54,9 +51,7 @@
 .apiPage dialog .kh-btn{margin-top:8px}
 .apiPage article>details{margin-block:12px}
 @media(max-width:760px){
- .apiPage .layout,.apiPage .pairs{grid-template-columns:1fr}
- .apiPage #settingsNav{display:flex;overflow:auto}
- .apiPage #settingsNav a{flex:none}
+ .apiPage .pairs{grid-template-columns:1fr}
  .apiPage main{margin-top:16px}
  .apiPage article{padding:16px}
  .apiPage h1{margin-bottom:10px;font-size:25px}
@@ -70,3 +65,66 @@
  #aiNotice{padding:18px}
  #aiNotice dl{grid-template-columns:100px 1fr}
 }
+
+/* Một hàng điều hướng, giữ các đường dẫn riêng cho từng công cụ. */
+.kh-ui.apiPage[data-kh-page=settings] main{width:min(1000px,calc(100% - 40px));margin-block:clamp(18px,3vw,34px) 64px}
+.apiPage h1{margin:0 0 14px;font-size:clamp(24px,2.1vw,30px);line-height:1.2}
+.apiPage #settingsNav{position:relative;display:flex;align-items:center;gap:6px;margin:0 0 18px;padding:4px;background:var(--kh-rail);border:1px solid var(--kh-border);border-radius:12px}
+.apiPage #settingsNav :is(a,summary){display:block;padding:10px 14px;border-radius:8px;color:var(--kh-secondary);font:600 14px/1.35 var(--kh-font);cursor:pointer}
+.apiPage #settingsNav :is(a,summary):hover{background:var(--kh-raised);color:var(--kh-text)}
+.apiPage #settingsNav :is([aria-current],.selected){color:var(--kh-accent);background:var(--kh-accent-soft)}
+.apiPage .api-more{margin:0 0 0 auto}
+.api-more summary::-webkit-details-marker{display:none}
+.api-more summary::after{content:'⌄';display:inline-block;margin-left:8px}
+.api-more[open] summary::after{transform:rotate(180deg)}
+.api-menu{position:absolute;inset:calc(100% + 6px) 0 auto;z-index:5;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--kh-surface);border:1px solid var(--kh-border);box-shadow:var(--kh-shadow);border-radius:12px;padding:12px}
+.api-menu b{display:block;font:650 12px/1.2 var(--kh-font);letter-spacing:.04em;color:var(--kh-accent);text-transform:uppercase;padding:10px 14px}
+.apiPage article{background:var(--kh-surface);border-color:var(--kh-border)}
+.apiPage .api-setup,.apiPage .test-setup{counter-reset:setup}
+.apiPage .api-setup>h2{display:inline-block;margin:0 12px 4px 0;vertical-align:middle}
+.api-setup .badge{vertical-align:middle}
+.api-setup .badge[data-ready=true]{background:#203c31;color:var(--kh-positive)}
+.api-setup .badge[data-ready=true]::before{content:'Đã kết nối · '}
+.apiPage .intro,.apiPage .api-step p{margin:6px 0}
+.apiPage .api-step{position:relative;counter-increment:setup;padding:17px 0 17px 44px;border-top:1px solid var(--kh-border)}
+.apiPage .api-step:first-of-type{margin-top:16px}
+.apiPage .api-step:last-child{padding-bottom:0}
+.apiPage .api-step::before{content:counter(setup);position:absolute;left:0;top:14px;width:29px;height:29px;display:grid;place-items:center;background:var(--kh-accent-soft);color:var(--kh-accent);border:1px solid #675039;border-radius:50%;font:700 14px var(--kh-font)}
+.apiPage .api-step h3,.apiPage .api-step h3 label{font:650 16px/1.45 var(--kh-font);color:var(--kh-text);margin:0 0 9px}
+.service-fields{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:14px}
+.apiPage .service-fields:has(#providerField[hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+.apiPage .api-step :is(select,input:not([type=checkbox])){padding:9px 12px;font:14px/1.5 var(--kh-font);background:var(--kh-field)}
+.apiPage .api-step .password{margin-bottom:6px}
+.apiPage .api-step .lineup{margin:10px 0 0}
+.apiPage .api-step p:empty,.apiPage .api-step small:empty{display:none}
+.apiPage .api-step #support{color:var(--kh-muted);margin:10px 0 0}
+.apiPage .api-step #message{color:var(--kh-accent)}
+.apiPage .api-step #message.failure{color:var(--kh-negative)}
+.apiPage .key-links{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px;font-size:13px}
+.apiPage .api-step small,.apiPage .share-key{font-size:13px}
+.apiPage .share-key{display:block;margin-top:5px}
+.apiPage .share-key input{margin:0 5px 0 0;vertical-align:middle}
+.apiPage #management,.apiPage .test-extra{margin-top:16px}
+.apiPage summary{cursor:pointer;color:var(--kh-secondary);font-size:14px}
+.apiPage #management small{display:block;margin-top:10px}
+.apiPage #continueTest{font-size:14px}
+.apiPage :is(#management,.test-extra) .lineup button{font-size:13px;padding:7px 10px}
+@media(max-width:740px){
+ .kh-ui.apiPage[data-kh-page=settings] main{width:calc(100% - 24px)}
+ .apiPage #settingsNav{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+ .apiPage #settingsNav :is(a,summary){font-size:13px;padding:10px 6px;text-align:center}
+ .apiPage .api-more{margin:0}
+ .apiPage .api-menu{grid-template-columns:1fr;max-height:58vh;overflow:auto}
+ .apiPage #settingsNav .api-menu a{text-align:left;padding-left:14px}
+ .apiPage .service-fields,.apiPage .service-fields:has(#providerField[hidden]){grid-template-columns:1fr;gap:8px}
+ .apiPage .api-step{padding:17px 0}
+ .apiPage .api-step h3{padding-left:38px}
+ .apiPage .api-step .lineup{gap:8px}
+ .apiPage .api-step .lineup button{padding:10px 12px}
+ .apiPage .api-setup>h2{font-size:19px}
+}
+
+.apiPage .test-setup .api-step > button { margin-top: 10px; }
+.apiPage .test-setup [role=status] { color: var(--kh-accent); }
+.apiPage .test-setup > details { border-top: 1px solid var(--kh-border); padding: 12px 0; }
+.apiPage .test-setup summary { cursor: pointer; }

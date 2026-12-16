@@ -99,6 +99,8 @@ try{
  mode=''
  assert((await connect('openai','gpt-4.1-mini')).connection.ready)
  pass('Auth, zero credits, missing and forbidden model, missing parameters, optional credits and provider switch')
+ await page.selectOption('#provider','openrouter')
+ await page.fill('#model',model)
  await page.fill('#secret',secret)
  await page.click('#test')
  await page.waitForFunction(()=>document.querySelector('#state')?.textContent==='READY')

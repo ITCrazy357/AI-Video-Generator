@@ -28,6 +28,18 @@ let defaults={},data,runId,projectId,stream,refreshTimer,focusStage,actionBusy=f
 let createToken,textPending
 let eta
 const wizard = [...document.querySelectorAll('.wizard-step')]
+const stepHints = [
+ 'Mô tả chủ đề và điều bạn muốn người xem ghi nhớ.',
+ 'Kiểm tra tên dự án, thời lượng và ngôn ngữ.',
+ 'Chọn tỉ lệ khung hình, phong cách và ảnh tham chiếu nếu có.',
+ 'Chọn lời đọc, nhạc nền và phụ đề nếu cần.',
+ 'Để thử miễn phí, chọn Mock cho cả video và văn bản.',
+ 'Kiểm tra đầu vào → Ước tính → Bắt đầu sản xuất. Theo dõi tiến độ để duyệt và tải MP4 hoặc ZIP.'
+]
+wizard.forEach((section,index)=>{
+ const hint=el('p',`Bước ${index+1}/${wizard.length} · ${stepHints[index]}`,'wizard-hint')
+ section.querySelector('h3').after(hint)
+})
 let currentStep = 0
 const groupNames = ['Ý tưởng và kịch bản','Nhân vật và bối cảnh','Storyboard và prompt','Tạo video','Kiểm tra chất lượng','Dựng phim','Âm thanh và phụ đề','Xuất và bàn giao']
 const groupEnds = [4,7,11,12,14,16,19,22]
@@ -111,15 +123,18 @@ function buildBrief(){
  if(guest)brief.limits.timeoutSeconds=900
  return brief
 }
+function usesCloud(){
+ return $('provider').value==='cloud'||$('textMode').value==='CLOUD'
+}
 function showSummary(){
  const brief=buildBrief(),names={mock:'Mock · mô phỏng',local:'Local',cloud:'Cloud · cần quyền AI'}
  const {duration,title}=brief.general,{ratio,fps,profile}=brief.output
  const values=[['Dự án',title||'Chưa nhập tên'],['Thời lượng',duration+' giây'],['Khung hình',ratio+' · '+fps+' FPS'],
   ['Độ phân giải',profile?String(profile.resolution):'Theo Timeline'],['Nguồn xử lý',names[$('provider').value]],
-  ['ETA','Đang ước tính'],['Chi phí API',$('provider').value==='cloud'?'Chưa có ước tính':'0']]
+  ['Văn bản',$('textMode').selectedOptions[0].textContent],['Chi phí API',usesCloud()?'Kiểm tra dự toán trước khi xác nhận':'0 USD']]
  $('briefSummary').replaceChildren(...values.flatMap(([label,value])=>[el('dt',label),el('dd',value)]))
  $('briefWarnings').textContent=!title?'Cần nhập tên dự án trước khi tiếp tục.':
-  'Chạy Kiểm tra đầu vào để xem dữ liệu có sẵn và phần cần xử lý.'
+  $('provider').value==='mock'?'Video Mock dùng hình mô phỏng để thử quy trình.':''
 }
 function showStep(index,focus=false){
  currentStep=index
@@ -636,7 +651,7 @@ $('estimate').onclick=safe(async()=>{
  const value=await api('estimate',await configuration())
  $('estimation').value=[value.scenes==null?null:value.scenes+' cảnh dự kiến',value.shots==null?null:value.shots+' shot dự kiến',
   value.duration+' giây',value.diskBytes==null?null:'MP4 khoảng '+Math.ceil(value.diskBytes/1048576)+' MiB',
-  value.estimatedCost===0?'0 chi phí API':'Chưa có ước tính chi phí'].filter(Boolean).join(' · ')
+  !usesCloud()&&value.estimatedCost===0?'0 chi phí API':'Chưa có ước tính chi phí API đầy đủ'].filter(Boolean).join(' · ')
 })
 $('preflight').onclick=safe(async()=>{
  const value=await api('preflight',await configuration())
@@ -645,7 +660,11 @@ $('preflight').onclick=safe(async()=>{
   ...value.missing.map(x=>el('li',x.reason)),...value.stages.filter(x=>x.action!=='RUN').map(x=>el('li',display(x.key)+' · '+(x.action==='REUSE'?'Dùng dữ liệu có sẵn':'Cần xác nhận'))))
 })
 $('resources').addEventListener('toggle',safe(refreshResources))
-$('brief').addEventListener('input',()=>{createToken=null})
+$('brief').addEventListener('input',()=>{
+ createToken=null
+ $('intakePlan').replaceChildren()
+ $('estimation').value=''
+})
 $('brief').onsubmit=safe(async event=>{
  event.preventDefault()
  const submit=event.submitter

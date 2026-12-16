@@ -1,3 +1,11 @@
+# Giao diện hướng dẫn từng bước · 16/12/2026
+
+- Trang chủ Local có ba bước, hướng dẫn tạo MP4 và tùy chọn thể loại, phong cách thu gọn. Thanh bên gom tám công cụ theo thứ tự sản xuất. Ctrl+K vẫn tìm toàn bộ màn hình.
+- Quản lý API mở thẳng Kết nối AI văn bản ở Local, có Kiểm thử AI văn bản, Dự toán chi phí và Nâng cao. OpenAI là lựa chọn ban đầu cho văn bản Cloud chưa cấu hình. Giữ nhà cung cấp đã chọn và đường dẫn từng nhóm. Không thay đổi thông tin xác thực, backend hay dữ liệu.
+- Xưởng tự động có hướng dẫn từng bước. Màn hình xác nhận tách nguồn văn bản và video, tránh hiển thị miễn phí khi chọn Cloud cho văn bản trên video Mock. Xóa dự toán và kết quả kiểm tra cũ khi sửa đầu vào.
+- Đã thử bằng Chromium trên Linux với kho tạm, SQLite và FFmpeg. `node tests/guided-ui.mjs` đạt ở 1366, 768, 390 và 360 px, kiểm tra bảy nhóm AI, chuyển chế độ, các bước và trường hợp kết hợp Cloud với Mock. Phase 12 xuất MP4 Mock 12 giây, 288 frame, ZIP. Phase 13.1, 13.2 và Portfolio đạt với dữ liệu thử.
+- Lượt hồi quy 01–09 đầu tiên đạt 15/16. Phase 03.1 ngầm dựa vào thứ tự nhà cung cấp, đã sửa bài kiểm thử chọn OpenRouter và model giả lập một cách tường minh. Chạy lại riêng Phase 03.1 đạt 8/8 và Phase 04.1 đạt 18/18. Không dùng khóa thật, không gọi API trả phí. Chưa kiểm tra trên Windows hay điện thoại vật lý trong lượt này.
+
 # Phase 13.2 · Text AI, kịch bản và Pipeline · 16/12/2026
 
 - Bản sao trước sửa gồm source ở commit `92ab39e` và SQLite online. Kiểm tra toàn vẹn đạt, không có lỗi khóa ngoại, 6 dự án. Các thao tác có ghi chạy trong kho thử riêng.

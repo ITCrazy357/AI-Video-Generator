@@ -25,6 +25,6 @@ Xem thêm [Quản lý khóa](API_KEY_MANAGEMENT.md) và [Bảy bài kiểm thử
 ## Phase 13.2 · Kết nối Local lần đầu
 
 1. Tạo khóa dành riêng cho Khung Hình và đặt giới hạn chi tiêu của khóa nếu có. [Trang quản lý khóa](https://openrouter.ai/settings/keys)
-2. Đóng máy chủ Local cũ nếu đang giữ cổng. Dùng launcher `Mo-kiem-thu-AI-van-ban.cmd`. Mở **Quản lý API → AI văn bản**, chọn OpenRouter, chọn `openai/gpt-4.1-mini`, nhập khóa ở ô mật khẩu và chọn **Kiểm tra kết nối**. Kiểm này dùng GET, xác minh quyền model và Structured Outputs. Không nhập khóa vào chat.
+2. Đóng máy chủ Local cũ nếu đang giữ cổng. Dùng launcher `Mo-kiem-thu-AI-van-ban.cmd`. Mở **Quản lý API → Kết nối**, chọn OpenRouter, chọn `openai/gpt-4.1-mini`, nhập khóa ở ô mật khẩu và chọn **Kiểm tra kết nối**. Kiểm này dùng GET, xác minh quyền model và Structured Outputs. Không nhập khóa vào chat.
 3. Mở **Kiểm thử AI văn bản**. Tạo dự án riêng và trần 0,10 USD. Nạp mẫu TEST 02 sau khi TEST 01 báo kết nối đạt. Bật Live cho phiên rồi xem nội dung, schema và ngân sách. Mỗi lần xác nhận chỉ gửi một lượt.
 4. Xem kết quả, usage và chi phí trong lịch sử. Nếu có `UNKNOWN`, tra cứu bằng mã generation trước khi xử lý yêu cầu tiếp theo. Ngắt kết nối hoặc đóng máy chủ sau kiểm thử. [Hướng dẫn thử](LIVE_TEXT_AI_TESTING.md) · [Đối soát](TEXT_AI_COST_MANAGEMENT.md)

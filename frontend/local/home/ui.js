@@ -115,7 +115,11 @@ function renderProjects(rows){
    preview.setAttribute('aria-hidden','true')
    preview.addEventListener('error',()=>{thumbnail.textContent='Không tải được hình xem trước'},{once:true})
    thumbnail.append(preview)
-  }else thumbnail.textContent='Chưa có hình xem trước'
+  }else {
+   thumbnail.classList.add('dash-placeholder')
+   thumbnail.setAttribute('aria-hidden','true')
+   thumbnail.textContent=Array.from(item.title.replace(/^Mẫu · /,'').trim())[0]?.toLocaleUpperCase('vi')||'▶'
+  }
   const status=({ACTIVE:'Đang làm',ARCHIVED:'Đã lưu trữ',DELETED:'Thùng rác'})[item.status]
   const meta=[status,item.updated?new Date(item.updated).toLocaleDateString('vi'):null,active?p.count*p.secs+' giây':null]
   const button=el('button',active?'Tiếp tục':'Mở dự án','kh-btn')
@@ -225,6 +229,12 @@ function composeAction(suggest){
   catch(error){$('dashNotice').textContent=error.message;throw error}
  })
 }
+function showNextStep(){
+ $('nextHint').textContent=portfolioMode==='official'||$('newMode').value==='MANUAL'
+  ?'Mở Xưởng biên kịch để viết và duyệt từng cảnh.'
+  :'Xem lại thiết lập trong Xưởng tự động trước khi chạy.'
+}
+$('newMode').onchange=showNextStep
 $('newBrief').onsubmit=event=>{event.preventDefault();composeAction(false)}
 $('newSuggest').onclick=()=>composeAction(true)
 $('newImport').onclick=()=>$('newScriptFile').click()
@@ -242,6 +252,7 @@ $('templateChoices').onclick=event=>{
  const choice=event.target.closest('button[data-genre]')
  if(!choice)return
  for(const [key,id] of [['genre','newGenre'],['ratio','newRatio'],['duration','newDuration']])$(id).value=choice.dataset[key]
+ $('creativeOptions').open=true
  $('newIdea').focus()
 }
 $('projects').onchange=()=>{
@@ -462,6 +473,9 @@ async function boot(){
  lock(true)
  const h=await workspaceProfile()
  portfolioMode=h.portfolioMode
+ $('quickGuide').hidden=Boolean(portfolioMode)
+ showNextStep()
+ if(portfolioMode==='official')$('newMode').closest('label').hidden=true
  $('pipeline').hidden=portfolioMode==='official'
  if(portfolioMode){
   document.querySelector('header .pill').textContent=portfolioMode==='demo'?'DEMO · MOCK':'XƯỞNG CHỈNH SỬA'

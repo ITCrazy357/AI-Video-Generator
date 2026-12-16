@@ -42,6 +42,7 @@ try {
 
  const title='Buổi sớm dưới hàng cây với những chiếc bóng dài bên dòng nước'
  await page.locator('#newIdea').fill(title+'. Một người đưa thư đi qua cầu.')
+ await page.locator('#creativeOptions summary').click()
  await page.locator('#newGenre').selectOption('Kể chuyện')
  await page.locator('#newStyle').fill('Minh họa 2D')
  await get('Tạo video').click()
@@ -98,6 +99,7 @@ try {
  assert.equal(readFileSync(path.join(evidence,'phase12-e2e.zip')).readUInt32LE(0),0x04034b50)
  await screenshot('pipeline-completed')
 
+ await page.locator('.kh-rail summary').click()
  await page.locator('.kh-rail').getByRole('link',{name:'Timeline Editor',exact:true}).click()
  await page.waitForURL('**/timeline.html?id='+project)
  await page.locator('#timelineContent .timeline-clip').first().waitFor()

@@ -4,15 +4,13 @@ const links = [
  ['Không gian làm việc', [
   ['home','Trang chủ','./#dashboard','home'],
   ['projects','Dự án','./#projectBrowser','folder'],
-  ['templates','Mẫu video','./#videoTemplates','film']
+  ['templates','Mẫu video','./#videoTemplates','film'],
+  ['pipeline','Xưởng tự động','./pipeline.html','spark']
  ]],
- ['Tiền kỳ', [
-  ['pipeline','Xưởng tự động','./pipeline.html','spark'],
+ ['Công cụ dựng phim', [
   ['studio','Xưởng biên kịch','./studio.html','edit'],
   ['library','Nhân vật & tài sản','./library.html','folder'],
-  ['storyboard','Storyboard','./storyboard.html','grid']
- ]],
- ['Sản xuất & hậu kỳ', [
+  ['storyboard','Storyboard','./storyboard.html','grid'],
   ['production','Sản xuất video','./video-production.html','film'],
   ['quality','Kiểm tra chất lượng','./quality.html','check'],
   ['timeline','Timeline Editor','./timeline.html','timeline'],
@@ -69,15 +67,25 @@ function target(key, path) {
  return url.href
 }
 
-function navigation(query = '') {
+function navigation(query = '', full = false) {
  const nav = document.createElement('nav')
  nav.className = 'kh-nav'
  nav.setAttribute('aria-label','Không gian làm việc')
  const selected = activeRoute()
  for (const [group, items] of links) {
-  const section = document.createElement('section')
-  const heading = document.createElement('h2')
-  heading.textContent = group
+  const tools = !full && items.some(([key]) => key === 'studio')
+  const section = document.createElement(tools ? 'details' : 'section')
+  const heading = document.createElement(tools ? 'summary' : 'h2')
+  if (tools) {
+   section.open = items.some(([key]) => key === selected)
+   heading.title = group
+   heading.setAttribute('aria-label',group)
+   const name = document.createElement('span')
+   name.className = 'kh-link-text'
+   name.textContent = group
+   heading.innerHTML = svg('timeline')
+   heading.append(name)
+  } else heading.textContent = group
   section.append(heading)
   for (const [key,label,path,icon] of items) {
    if (key === 'pipeline' && (!profile || profile?.portfolioMode === 'official')) continue
@@ -196,7 +204,7 @@ search.placeholder = 'Tìm màn hình…'
 search.setAttribute('aria-label','Tìm màn hình')
 palette.append(paletteHeading,search,navigation())
 function paletteSearch() {
- const nav = navigation(search.value.trim().toLocaleLowerCase('vi'))
+ const nav = navigation(search.value.trim().toLocaleLowerCase('vi'),true)
  if (!nav.childElementCount) nav.textContent = 'Không tìm thấy màn hình.'
  palette.lastElementChild.replaceWith(nav)
 }

@@ -53,3 +53,5 @@ dialog::backdrop{background:#000a}
 @media(max-width:430px){
  #wizardSteps { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
+
+.wizard-step .wizard-hint { color: var(--kh-secondary); font-size: .9rem; line-height: 1.5; margin: 4px 0 14px; }
