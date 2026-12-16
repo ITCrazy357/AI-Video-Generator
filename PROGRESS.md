@@ -1,3 +1,9 @@
+# Khởi động Local trên Windows · 16/12/2026
+
+- Tái hiện thông báo khởi động chung khi cổng đã bị chiếm. Chưa xác minh nguyên nhân trên máy người dùng.
+- Hai launcher dùng CRLF và kiểm tra /health trên loopback trước khi khởi tạo dữ liệu. Dùng lại phiên cùng chế độ, chờ tối đa hai phút nếu cần đổi chế độ và báo lỗi khi không xác nhận được dịch vụ. Không dừng tiến trình khác hoặc tự ý mở kho mới. Hiển thị mã lỗi cục bộ cho sự cố cổng, tệp và SQLite.
+- Trên Linux, Node.js với kho tạm đạt tests/local-launch.mjs, tests/phase071.mjs và tests/phase132.mjs. Đã thử dịch vụ lạ, dùng lại cả hai chế độ, chờ chuyển chế độ và SQLite phiên bản cao hơn. Chưa chạy tệp CMD trực tiếp trên Windows. Không gọi API AI thật.
+
 # Giao diện hướng dẫn từng bước · 16/12/2026
 
 - Trang chủ Local có ba bước, hướng dẫn tạo MP4 và tùy chọn thể loại, phong cách thu gọn. Thanh bên gom tám công cụ theo thứ tự sản xuất. Ctrl+K vẫn tìm toàn bộ màn hình.

@@ -1,8 +1,21 @@
 import http from 'node:http'
 import {execFile} from 'node:child_process'
 
+let launcher=false,port
 async function start(){
  const {config}=await import('./backend/config.mjs')
+ launcher=config.features.localWorkspace&&process.argv.includes('--local-launcher')
+ port=config.port
+ if(launcher){
+  // Do not run migrations, recovery or workers while a previous instance is still active.
+  const {prepareLauncher}=await import('./backend/local-launch.mjs')
+  const action=await prepareLauncher(config)
+  if(action==='blocked'){process.exitCode=1;return null}
+  if(action==='reuse'){
+   if(process.platform==='win32'&&config.autoBrowser)execFile('explorer.exe',[config.origin],()=>{})
+   return null
+  }
+ }
  const publicMode=config.features.demoWorkspace||config.features.portfolioWorkspace
  const {handleRequest,closeGuests}=config.features.portfolioWorkspace
   ?await import('./backend/http/portfolio-router.mjs')
@@ -71,7 +84,22 @@ async function start(){
 export const server=await start().catch(error=>{
  const safe=String(error.message).startsWith('Cấu hình không hợp lệ: ')?
   error.message:'Không thể khởi động. Kiểm tra cấu hình, cổng và trạng thái migration.'
- console.error(safe)
+ if(launcher){
+  const reason={
+   EADDRINUSE:'Cổng '+port+' vừa được sử dụng. Kiểm tra cửa sổ Khung Hình đang chạy.',
+   EACCES:'Không có quyền mở cổng hoặc truy cập thư mục dự án.',
+   EPERM:'Windows từ chối truy cập. Kiểm tra quyền ghi thư mục dự án.',
+   ENOSPC:'Ổ đĩa không đủ chỗ trống.',
+   ENOENT:'Thiếu tệp cần thiết. Kiểm tra các tệp dự án và thư mục dữ liệu.',
+   ERR_MODULE_NOT_FOUND:'Thiếu mô-đun. Kiểm tra mã nguồn và thư viện Node.js.',
+   ERR_SQLITE_ERROR:({5:'SQLite đang bận.',6:'SQLite đang bị khóa.',8:'Cơ sở dữ liệu chỉ cho phép đọc.',
+    13:'Ổ đĩa chứa SQLite đã đầy.',14:'Không mở được tệp SQLite.'})[error.errcode&255]??'Lỗi SQLite. Giữ nguyên dữ liệu để kiểm tra.'
+  }
+  const code=String(error.code??'')
+  const detail=error.message==='Cần ứng dụng mới hơn để đọc database.'?error.message:
+   Object.hasOwn(reason,code)?reason[code]:safe
+  console.error(detail+(/^[A-Z0-9_]{2,40}$/.test(code)?' ['+code+']':''))
+ }else console.error(safe)
  process.exitCode=1
  return null
 })

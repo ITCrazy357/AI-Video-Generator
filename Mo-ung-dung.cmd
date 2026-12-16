@@ -18,6 +18,9 @@ echo Can Node.js 22.16+ ho tro node:sqlite backup. Tai tu https://nodejs.org/
 pause
 exit /b 1
 :run
-"%runtime%" app.mjs
-pause
-
+"%runtime%" app.mjs --local-launcher
+if errorlevel 1 (
+ pause
+ exit /b 1
+)
+exit /b 0
