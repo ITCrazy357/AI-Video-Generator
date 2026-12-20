@@ -4,6 +4,12 @@ Khung Hình là xưởng dựng video cá nhân trên Windows. Từ kịch bản
 
 [Portfolio](https://khung-hinh-portfolio.onrender.com/portfolio) · [Demo rút gọn](https://khung-hinh-portfolio.onrender.com/preview) · [Hướng dẫn sử dụng](docs/user-guide/USER_FLOWS.md) · [Tài liệu kỹ thuật](docs/README.md)
 
+## Dùng thử trên trình duyệt
+
+Chọn [Mở xưởng chỉnh sửa](https://khung-hinh-portfolio.onrender.com/portfolio) → **Tạo video**. Dán kịch bản, mỗi dòng một cảnh. Chọn **Dùng nguyên văn**, duyệt nội dung rồi tải ảnh và chọn **Dựng ảnh tĩnh bằng FFmpeg** hoặc nhập clip có sẵn. Duyệt clip, thêm giọng đọc hoặc chọn xuất không lời. Tải MP4 hoặc gói CapCut trước khi phiên kết thúc.
+
+Xem hạn mức OpenAI trong **Cài đặt**. Chủ ứng dụng tài trợ kịch bản và ảnh khi dịch vụ được cấu hình và còn hạn mức. Khách không cần nhập khóa. Video dùng tệp hoặc FFmpeg. [Chi tiết phiên và giới hạn](docs/user-guide/PORTFOLIO_GUIDE.md).
+
 ## Chạy trên máy
 
 1. Cài Node.js từ 22.16 có `node:sqlite` và `backup`.

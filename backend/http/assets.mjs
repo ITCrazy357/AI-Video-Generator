@@ -39,10 +39,11 @@ export function assetPath(name){
  return file?resolve(root,file):null
 }
 export function serveAsset(req,res,name,send){
- if(pages.has(name)&&!config.features.portfolioGuest&&!(config.mode==='test'&&!config.localControl&&config.aiMode==='mock'))name='workspace.html'
+ const workspace=config.features.portfolioMode!=='demo'&&!(config.mode==='test'&&!config.localControl&&config.aiMode==='mock')
+ if(pages.has(name)&&workspace)name='workspace.html'
  const target=aliases.get(name)
  if(target){res.writeHead(307,{Location:'/'+target});res.end();return}
- const file=name==='workspace.html'&&!config.features.portfolioGuest?resolve(root,'frontend/local/pipeline/workspace.html'):assetPath(name)
+ const file=name==='workspace.html'&&workspace?resolve(root,'frontend/local/pipeline/workspace.html'):assetPath(name)
  const stat=file&&fs.statSync(file,{throwIfNoEntry:false})
  if(!stat?.isFile())return send({},404)
  const size=stat.size

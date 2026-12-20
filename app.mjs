@@ -42,7 +42,7 @@ async function start(){
   const {startPipeline}=await import('./backend/pipeline/worker.mjs')
   await recover()
   stops.push(startScheduler(),startQuality(),startTimeline(),stopMediaProcesses)
-  if(config.features.portfolioMode!=='official')stops.push(startPipeline())
+  stops.push(startPipeline())
  }
  const server=http.createServer({requestTimeout:publicMode?15000:120000,headersTimeout:10000,maxHeaderSize:16384},(req,res)=>{
   if(config.features.portfolioGuest&&req.headers['x-kh-guest-gateway']!==process.env.KH_GUEST_GATEWAY){

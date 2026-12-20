@@ -5,7 +5,7 @@
 ## Kiểm tra sau mỗi lần phát hành
 
 1. Mở dịch vụ `khung-hinh-portfolio` trong Render Dashboard, đối chiếu commit trong Events. Khi Blueprint chưa áp dụng thay đổi, đồng bộ Blueprint trước. Dùng **Manual Deploy → Deploy latest commit** nếu dịch vụ vẫn chạy commit cũ sau khi cấu hình đã đồng bộ. [Hướng dẫn Render](https://render.com/docs/deploys)
-2. Kiểm tra `/ready` trả `appMode: portfolio`. Từ `/portfolio`, mở cả hai lựa chọn trong hai tab của cùng một trình duyệt riêng tư. Xưởng chỉnh sửa bắt đầu với dự án trống và báo cần API key khi tạo ý tưởng hoặc kịch bản. Demo đầy đủ tại `/demo-workspace/` dùng cùng giao diện, cho phép tạo ý tưởng Mock và giữ riêng dự án. Bộ offline tương ứng là `node tests/portfolio.mjs`.
+2. Kiểm tra `/ready` trả `appMode: portfolio` và `/health` trả đúng commit cùng phiên bản. Từ `/portfolio`, mở hai lựa chọn trong hai tab riêng. Xưởng chỉnh sửa có bốn bước. Cài đặt chỉ hiện hạn mức của khách. Demo tại `/demo-workspace/` giữ riêng dự án mẫu và chỉ dùng Mock. Bộ offline tương ứng là `node tests/portfolio.mjs`.
    Khi đã kín ba phiên, trang chọn xưởng vẫn trả HTML với một nút **Mở bản Demo**. Nút này vào phiên Demo hiện có hoặc chuyển khách mới sang `/preview`. Yêu cầu mở thêm xưởng chỉnh sửa trả 503 và vẫn có nút Demo.
 3. Khi chạy bản Demo rút gọn, dùng `node tests/phase094.mjs` để kiểm tra live. Thêm `--match` để đối chiếu HTML và JavaScript với checkout tương ứng.
 
@@ -24,7 +24,13 @@ Thời gian từng request trong bảng kết quả gồm cả mạng. Để đo
 | Health Check Path | `/ready` |
 | Auto-Deploy | Off |
 
-Blueprint và Dockerfile đặt `APP_MODE=portfolio`, `NODE_ENV=production` và `HOST=0.0.0.0`. Render cấp `PORT` và `RENDER_EXTERNAL_URL`; dịch vụ dùng URL đó làm origin mặc định. Có thể đặt `PUBLIC_ORIGIN` thành URL HTTPS của domain riêng. Giữ `DATABASE_URL` và toàn bộ khóa AI trống. [Biến môi trường Render](https://render.com/docs/environment-variables) · [Cổng Web Service](https://render.com/docs/web-services)
+Blueprint và Dockerfile đặt `APP_MODE=portfolio`, `NODE_ENV=production` và `HOST=0.0.0.0`. Render cấp `PORT` và `RENDER_EXTERNAL_URL`. Có thể đặt `PUBLIC_ORIGIN` thành URL HTTPS của domain riêng. Giữ `DATABASE_URL` trống và `KH_TEXT_LIVE=0`. [Biến môi trường Render](https://render.com/docs/environment-variables) · [Cổng Web Service](https://render.com/docs/web-services)
+
+### OpenAI cho khách
+
+1. Kiểm tra vùng và suất PostgreSQL miễn phí trước khi đồng bộ [Blueprint](../../render.yaml). Blueprint yêu cầu `khung-hinh-trial-ledger` gói free, chặn IP bên ngoài và liên kết `KH_PORTFOLIO_DATABASE_URL` bằng mạng riêng. Với Web Service quản lý thủ công, đặt **Internal Database URL** của PostgreSQL riêng cùng vùng vào biến này trong **Environment**. Hết suất miễn phí thì giữ xưởng ở chế độ thủ công. Không tái sử dụng kho dự án. Render Free có thời hạn 30 ngày cho PostgreSQL. Khi hết hạn, giữ chức năng trả phí tắt nếu chưa khôi phục đầy đủ sổ.
+2. Chủ ứng dụng đặt khóa dự án OpenAI dành riêng cho bản dùng thử vào `KH_PORTFOLIO_OPENAI_KEY` tại đây rồi triển khai. Không đưa giá trị vào Git, Blueprint, ảnh hoặc chat. Không dùng khóa Kling. Bỏ biến khóa và triển khai lại để tắt. Thiếu một biến thì chỉ mở thao tác thủ công và Demo.
+3. Mở Cài đặt để kiểm tra [hạn mức](../architecture/BUDGET_CONTROL.md) mà không gọi OpenAI. Xác nhận dự toán mới gửi yêu cầu có phí. Kiểm thử ngoại tuyến bằng `node tests/portfolio-credit.mjs` với NODE_ENV=test, KH_TEXT_LIVE=0, TEMP riêng và KH_TEST_DATABASE_URL trỏ đến PostgreSQL loopback mới tên kh_trial_test. Bộ thử dùng khóa giả, chặn gọi nhà cung cấp và dùng hết sổ thử.
 
 Mỗi lựa chọn có cookie HttpOnly riêng theo đường dẫn, SQLite và kho media theo phiên. Phiên ngừng hoạt động 15 phút sẽ hết hạn. Dữ liệu tạm mất khi dịch vụ khởi động lại. Tải JSON để giữ bản nháp. Hai lựa chọn dùng chung giới hạn ba phiên đồng thời, một worker media mỗi phiên và 12 MiB mỗi tệp tải lên. Yêu cầu ghi bị từ chối khi kho tạm vượt 96 MiB. Export Timeline giới hạn 60 giây, 1.440 frame và 720p. Bản Linux hỗ trợ nhập hoặc thu âm trong trình duyệt, tùy quyền mic. Windows Speech chạy trên Local Windows.
 

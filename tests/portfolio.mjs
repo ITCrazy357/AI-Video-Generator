@@ -5,6 +5,7 @@ import {createServer} from 'node:net'
 import {spawn} from 'node:child_process'
 import {createRequire} from 'node:module'
 import {setTimeout as delay} from 'node:timers/promises'
+import {scene} from '../shared/story.mjs'
 import {apiKeyRequired,groups} from '../shared/ai-contract.mjs'
 
 const probe=createServer().listen(0,'127.0.0.1')
@@ -13,7 +14,7 @@ const port=probe.address().port
 await new Promise(resolve=>probe.close(resolve))
 const url='http://127.0.0.1:'+port
 const server=spawn(process.execPath,['app.mjs'],{windowsHide:true,stdio:['ignore','pipe','inherit'],env:{
- ...process.env,APP_MODE:'portfolio',NODE_ENV:'test',HOST:'127.0.0.1',PORT:String(port),PUBLIC_ORIGIN:url,
+ ...process.env,KH_PORTFOLIO_OPENAI_KEY:'',KH_PORTFOLIO_DATABASE_URL:'',APP_MODE:'portfolio',NODE_ENV:'test',HOST:'127.0.0.1',PORT:String(port),PUBLIC_ORIGIN:url,
  DATABASE_URL:'',DATABASE_DRIVER:'none',STORAGE_PROVIDER:'public',KH_TEXT_LIVE:'0',MEDIA_WORKERS_ENABLED:'0',KH_PORTFOLIO_MAX_GUESTS:'3'
 }})
 let browser
@@ -49,7 +50,7 @@ try{
  assert.notEqual(cookie,other)
  assert.match(a.headers.get('set-cookie'),/HttpOnly; SameSite=Strict/)
  assert.match(b.headers.get('set-cookie'),/Path=\/demo-workspace\/; HttpOnly; SameSite=Strict/)
- assert.match(await (await get('/',cookie)).text(),/Xưởng biên kịch/)
+ assert.match(await (await get('/',cookie)).text(),/pipeline\/workspace.js/)
  const access=await post('/access',cookie,{op:'list'})
  assert.equal(access.portfolio,true)
  assert.equal(access.portfolioMode,'official')
@@ -97,7 +98,8 @@ try{
  for(const [group,[,,capabilities]] of Object.entries(groups))for(const capability of capabilities){
   const blocked=await post('/access',cookie,{op:'check',group,capability})
   assert.equal(blocked.state,'MISSING_API_KEY')
-  assert.equal(blocked.message,apiKeyRequired)
+  if(blocked.hosted)assert.match(blocked.message,/tạm ngưng/)
+  else assert.equal(blocked.message,apiKeyRequired)
  }
  const saved=await post('/studio',cookie,{id:officialId,op:'get'})
  const denied=await post('/studio',cookie,{id:officialId,op:'generate',rev:saved.rev,step:'ideas',count:3,operation:crypto.randomUUID(),token:crypto.randomUUID(),expectedProvider:'mock',expectedModel:'fixture-v1'},403)
@@ -129,6 +131,33 @@ try{
  assert.equal((await get(clipUrl,other)).status,401)
  assert.equal((await get(demo+clipUrl,cookie+'; '+other)).status,404)
  console.log('PASS official AI permissions, manual drafts, Demo mock ideas, FFmpeg import, byte ranges and mode isolation')
+
+ const story=(action,extra={},status=200)=>post('/pipeline',cookie,{op:'story',action,id:officialId,...extra},status)
+ const opened=await story('open')
+ const d={...opened.story,duration:4,scenes:[scene('Một buổi sáng')],approved:true,silent:true}
+ const save={title:opened.title,rev:opened.rev,story:d}
+ await story('save',{...save,story:{...d,duration:61}},400)
+ await story('quote',{kind:'kling'},403)
+ await story('poll',{kind:'poll'},403)
+ await story('quote',{kind:'text'},403)
+ await post(demo+'/pipeline',other,{op:'story',action:'projects'},403)
+ d.scenes[0].shots[0].video=clip.id
+ d.scenes[0].shots[0].approved=true
+ const savedStory=await story('save',save)
+ const cap=await story('capcut',{rev:savedStory.rev})
+ assert.equal((await get('/'+cap.files[0],cookie)).status,200)
+ await story('render',{rev:savedStory.rev})
+ let mp4
+ for(let i=0;i<360;i++){
+  mp4=(await story('status')).result
+  assert(!mp4.error,JSON.stringify(mp4))
+  if(mp4.file)break
+  await delay(300)
+ }
+ assert(mp4.file,JSON.stringify(mp4))
+ assert.equal((await get('/'+mp4.file,cookie)).status,200)
+ assert.equal((await get(demo+'/'+mp4.file,other)).status,404)
+ console.log('PASS official story import, CapCut, verified MP4, isolation and guest limits')
 
  const brief={general:{title:'Pipeline Portfolio',topic:'Dòng sông',duration:12},audio:{voiceMode:'none'},
   output:{height:144},limits:{timeoutSeconds:900,allowDraft:true}}
@@ -167,37 +196,23 @@ try{
    page.getByRole('button',{name:'Mở xưởng chỉnh sửa'}).click()
   ])
   assert.equal(opening.status(),303,opening.status()===303?undefined:await opening.text())
-  await page.locator('.kh-mode').filter({hasText:/^Xưởng chỉnh sửa$/}).waitFor()
-  assert.equal(await page.getByRole('button',{name:'Hướng dẫn tạo video',exact:true}).count(),0)
-  await page.waitForFunction(()=>document.querySelector('#projects option'))
-  await page.locator('#projectEditor').getByRole('heading',{name:'Dự án mới',exact:true}).waitFor()
-  await page.getByRole('button',{name:/Gợi ý 3 ý tưởng/}).click()
-  await page.getByText(apiKeyRequired,{exact:true}).waitFor()
+  await page.getByRole('heading',{name:'Dự án gần đây'}).waitFor()
+  assert.equal(await page.locator('nav a').count(),3)
+  await page.locator('nav').getByText('Cài đặt').click()
+  await page.getByText('OpenAI · Tạm ngưng').waitFor()
+  assert.equal(await page.locator('input[type=password]').count(),0)
+  if(process.env.KH_PHASE133_EVIDENCE)await page.screenshot({path:process.env.KH_PHASE133_EVIDENCE+'/portfolio-settings.png'})
+  await page.locator('nav').getByText('Tạo video').click()
+  await page.locator('[data-key=source]').fill('Lời kể đầu tiên')
+  await page.locator('[data-do=text]').click()
+  await page.locator('#aiNotice').getByText(/OpenAI đang tạm ngưng/).first().waitFor()
   await page.locator('#aiNotice').getByRole('button',{name:'Đóng'}).click()
-  await page.getByRole('button',{name:/Xưởng biên kịch/}).click()
-  await page.getByRole('button',{name:'Ý tưởng',exact:true}).click()
-  await page.getByRole('button',{name:'Tạo ý tưởng',exact:true}).click()
-  await page.getByText(apiKeyRequired,{exact:true}).waitFor()
-  await page.locator('#aiNotice').getByRole('button',{name:'Đóng'}).click()
-  await page.getByRole('button',{name:'Kịch bản',exact:true}).click()
-  await page.getByRole('button',{name:'Viết kịch bản',exact:true}).click()
-  await page.getByText(apiKeyRequired,{exact:true}).waitFor()
-  await page.locator('#aiNotice').getByRole('button',{name:'Đóng'}).click()
-  await page.getByRole('button',{name:'Tự soạn kịch bản'}).click()
-  await page.getByRole('button',{name:'Duyệt bản này',exact:true}).waitFor()
-  await page.getByLabel('Hành động',{exact:true}).fill('Nhân vật mở cửa và bật đèn.')
-  await page.getByRole('button',{name:'Duyệt bản này',exact:true}).click()
-  await page.locator('#stats').getByText(/Đã duyệt/).waitFor()
-  await page.locator('#storyboard').click()
-  await page.waitForURL('**/storyboard.html*')
-  await page.getByRole('button',{name:'Tạo storyboard',exact:true}).click()
-  await page.locator('#popup select').nth(1).selectOption('director')
-  await page.getByRole('button',{name:'Lập storyboard',exact:true}).click()
-  await page.getByText(apiKeyRequired,{exact:true}).waitFor()
-  await page.locator('#aiNotice').getByRole('button',{name:'Đóng'}).click()
-  await page.locator('#popup select').nth(1).selectOption('local')
-  await page.getByRole('button',{name:'Lập storyboard',exact:true}).click()
-  await page.locator('#content .card').first().waitFor()
+  await page.locator('[data-do=split]').click()
+  await page.locator('[data-do=approve]').click()
+  await page.locator('[data-do=skip]').click()
+  await page.locator('[data-file=video]').waitFor({state:'attached'})
+  assert.equal(await page.locator('[data-do=kling],[data-do=remaining]').count(),0)
+  if(process.env.KH_PHASE133_EVIDENCE)await page.screenshot({path:process.env.KH_PHASE133_EVIDENCE+'/portfolio-clip.png'})
   await context.addCookies([{name:'khPortfolioDemo',value:other.split('=')[1],domain:'127.0.0.1',path:demo+'/',httpOnly:true,sameSite:'Strict'}])
   const demoPage=await context.newPage()
   demoPage.on('pageerror',error=>errors.push(error.message))
@@ -234,7 +249,7 @@ try{
   await tour.waitFor({state:'hidden'})
   assert.deepEqual(requests,[])
   await page.reload()
-  await page.locator('#content .card').first().waitFor()
+  await page.locator('[data-file=video]').waitFor({state:'attached'})
   assert.deepEqual(errors,[])
   console.log('PASS same Chrome context can use independent Official and Demo tabs with the same Local interface')
  }else assert.equal((await open()).status,303)

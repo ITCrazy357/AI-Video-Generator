@@ -8,7 +8,11 @@ import {config,root} from '../config.mjs'
 import {check,PublicError} from '../errors.mjs'
 import {handleError,sendJSON} from './request.mjs'
 import {handleRequest as preview,isPreviewAsset} from './demo-router.mjs'
+import {workspaceVersion} from '../local-launch.mjs'
+import {trialLedger} from '../ai/portfolio-ledger.mjs'
 
+const trial=trialLedger(process.env.KH_PORTFOLIO_DATABASE_URL,process.env.KH_PORTFOLIO_OPENAI_KEY)
+const commit=/^[0-9a-f]{40}$/.test(process.env.RENDER_GIT_COMMIT)?process.env.RENDER_GIT_COMMIT:undefined
 const guests=new Map()
 const guestHome=fs.mkdtempSync(path.join(os.tmpdir(),'kh-portfolio-'))
 const app=path.join(root,'app.mjs')
@@ -86,7 +90,8 @@ function startGuest(token,mode){
    KH_PORTFOLIO_GUEST:'1',KH_PORTFOLIO_MODE:mode,KH_GUEST_GATEWAY:guest.key,KH_HOME:dir,DATABASE_DRIVER:'sqlite',DATABASE_URL:'',STORAGE_PROVIDER:'local',
    KH_LOCAL_CATALOG_PORT:'0',KH_TEXT_LIVE:'0',KHUNG_HINH_NO_BROWSER:'1',MEDIA_WORKERS_ENABLED:'1',
    MAX_MEDIA_WORKERS:'1',MAX_JSON_BYTES:String(writeBodyLimit)}
-  guest.child=fork(app,[],{env,execArgv:['--max-old-space-size=64'],windowsHide:true,
+  if(mode==='official'&&trial.enabled)env.KH_TRIAL_CREDIT='1'
+  guest.child=fork(app,[],{env,serialization:'advanced',execArgv:['--max-old-space-size=64'],windowsHide:true,
    detached:process.platform!=='win32',stdio:['ignore','ignore','inherit','ipc']})
   guest.port=new Promise((resolve,reject)=>{
    const timeout=setTimeout(()=>{
@@ -94,6 +99,12 @@ function startGuest(token,mode){
     reject(new PublicError('Phiên Portfolio khởi động quá lâu. Vui lòng thử lại.',503))
    },30000)
    guest.child.on('message',msg=>{
+    if(msg?.type==='trial-credit'&&mode==='official'&&!guest.failed&&!stopping){
+     trial.request(guest.client,msg).then(result=>{
+      if(!guest.failed&&guest.child.connected)guest.child.send({type:msg.type,id:msg.id,...result},()=>{})
+     }).catch(()=>{})
+     return
+    }
     if(!Number.isInteger(msg?.port))return
     clearTimeout(timeout);resolve(msg.port)
    })
@@ -153,7 +164,7 @@ function limited(guest){
  if(now-guest.window>=minute){guest.window=now;guest.requests=0}
  check(guest.requests++<360,'Bạn đang thao tác quá nhanh. Vui lòng thử lại sau.',429)
 }
-async function bodyFor(req,name,binary){
+async function bodyFor(req,name,binary,mode){
  const limit=binary?uploadLimit:writeBodyLimit
  const length=req.headers['content-length']
  if(length!==undefined)check(/^\d+$/.test(length)&&Number(length)<=limit,'Tệp hoặc dữ liệu vượt giới hạn Portfolio.',413)
@@ -172,6 +183,7 @@ async function bodyFor(req,name,binary){
  const buffer=Buffer.concat(chunks,size)
  const body=JSON.parse(buffer)
  check(body&&typeof body==='object'&&!Array.isArray(body),'Dữ liệu không hợp lệ.')
+ if(name==='pipeline'&&mode==='official')check(body.op==='story','Không tìm thấy.',404)
  if(name==='access')check(['list','check'].includes(body.op),'Kết nối mô hình chưa được mở trên Portfolio.',403)
  if(name==='ai-settings')check(['catalog','routing','estimate','save-routing'].includes(body.op),'Thao tác AI không mở trên Portfolio.',403)
  if(name==='studio')check(navigation.has(body.op),'Portfolio không hỗ trợ kết nối mô hình.',403)
@@ -222,7 +234,6 @@ export async function handleRequest(req,res){
   const candidate=guests.get(token),guest=candidate?.mode===mode&&!candidate.failed?candidate:null
   if(req.method==='POST'&&pathname===workspace.session)return await openWorkspace(req,res,guest,mode)
   const name=pathname.slice(workspace.base.length)
-  if(mode==='official'&&['pipeline','pipeline.html'].includes(name))return send({error:'Không tìm thấy.'},404)
   const upstreamPath='/'+req.url.slice(workspace.base.length)
   const binary=uploaded.test(name)
   if(read){
@@ -232,7 +243,7 @@ export async function handleRequest(req,res){
    check(req.headers.origin===config.origin&&!req.headers['x-key']&&!req.headers.authorization,'Yêu cầu Portfolio không hợp lệ.',403)
   }
   if(!guest){
-   if(read&&name==='health')return send({ok:true,appMode:'portfolio',liveText:'disabled'})
+   if(read&&name==='health')return send({ok:true,appMode:'portfolio',workspaceVersion,commit,liveText:'disabled',trialConfigured:trial.enabled})
    if(read&&pages.has(name)){
     sweep()
     return showEntry(req,res,hasGuestCapacity()?'':busyMessage)
@@ -249,7 +260,7 @@ export async function handleRequest(req,res){
   if(!read)guest.writes++
   if(binary)uploading=true
   try{
-   const payload=read?null:await bodyFor(req,name,binary)
+   const payload=read?null:await bodyFor(req,name,binary,mode)
    if(!read&&(binary||!readRoutes.has(name)&&!readOps[name]?.includes(payload?.op))){
     guest.touched=Date.now()
     const size=binary?Number(req.headers['content-length']):payload.buffer.length
@@ -270,5 +281,6 @@ export async function closeGuests(){
  const done=all.map(guest=>new Promise(resolve=>guest.child?.pid&&guest.child.exitCode===null&&guest.child.signalCode===null?guest.child.once('exit',resolve):resolve()))
  for(const guest of all)if(!guest.failed)discard(guest)
  await Promise.all(done)
+ await trial.close()
  try{fs.rmdirSync(guestHome)}catch{}
 }

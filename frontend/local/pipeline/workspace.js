@@ -1,3 +1,4 @@
+import {workspaceProfile} from '../../common/ai-ui.js'
 export const $=(q,parent=document)=>parent.querySelector(q)
 export const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 export const page=$('#page')
@@ -37,7 +38,22 @@ document.addEventListener('keydown',e=>{
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#search').click()}
 })
 document.title=groups[index]+' · Khung Hình'
+export let portfolio=false
+const usd=n=>(n/1e9).toLocaleString('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:2})+' USD'
+async function trialSettings(){
+ const balance=await api('access',{op:'list'})
+ const available=balance.enabled&&Math.min(balance.session,balance.trial)>=100000000
+ page.innerHTML='<div class="row between title"><h1>Cài đặt</h1><a class="btn" href="/portfolio">Về trang giới thiệu</a></div>'+
+  '<section class="panel stack"><h2>OpenAI · '+(available?'Dùng thử':balance.enabled?'Đã hết hạn mức':'Tạm ngưng')+'</h2>'+
+  '<p>Chủ ứng dụng chi trả cho kịch bản và ảnh. Mỗi lần gửi đều có bản xem trước để bạn xác nhận. Vui lòng tránh gửi thông tin riêng tư.</p>'+
+  (balance.enabled?'<div class="row"><b>Phiên này còn '+usd(balance.session)+' / 0,50 USD</b><span>Hạn mức chung còn '+usd(balance.trial)+' / 2,00 USD</span></div>'+
+  '<p>Mỗi kịch bản giữ 0,10 USD. Mỗi ảnh giữ 0,20 USD cộng 0,05 USD cho mỗi ảnh tham chiếu. Khoản đã giữ không tự hoàn lại.</p>':'')+
+  '<p>Bạn luôn có thể tự viết kịch bản, nhập clip hoặc dựng từ ảnh tĩnh bằng FFmpeg.</p></section>'+
+  '<section class="panel stack"><h2>Dữ liệu phiên</h2><p>Tối đa 60 giây, 30 clip và 4 lần dựng. Mỗi tệp tải lên tối đa 12 MiB, kho tạm 96 MiB. Tải kết quả trước khi rời xưởng. Phiên có thể mất khi máy chủ khởi động lại hoặc sau 15 phút không hoạt động.</p></section>'
+}
 safe(async()=>{
+ portfolio=(await workspaceProfile()).portfolioMode==='official'
+ if(portfolio&&index===2)return trialSettings()
  const module=await [()=>import('./projects.js'),()=>import('./story.js'),()=>import('./connections.js')][index]()
  await module.start(path)
 })

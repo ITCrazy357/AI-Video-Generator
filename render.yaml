@@ -17,3 +17,15 @@ services:
         value: "0.0.0.0"
       - key: PORTFOLIO_REPOSITORY_URL
         value: https://github.com/ITCrazy357/AI-Video-Generator
+      - key: KH_PORTFOLIO_DATABASE_URL
+        fromDatabase:
+          name: khung-hinh-trial-ledger
+          property: connectionString
+      - key: KH_PORTFOLIO_OPENAI_KEY
+        sync: false
+
+databases:
+  - name: khung-hinh-trial-ledger
+    plan: free
+    postgresMajorVersion: "17"
+    ipAllowList: []

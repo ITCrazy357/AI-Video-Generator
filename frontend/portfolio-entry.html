@@ -18,13 +18,13 @@
    <div>
     <p class="entry-label">Xưởng video Khung Hình</p>
     <h1 id="entry-title">Từ ý tưởng đến video hoàn chỉnh.</h1>
-    <p class="entry-lead">Viết kịch bản, lập storyboard, kiểm tra từng shot và dựng phim trên Timeline trong cùng một xưởng.</p>
+    <p class="entry-lead">Viết kịch bản, chọn hình, dựng clip rồi lồng tiếng và xuất MP4. Bạn cũng có thể tải từng phần để dựng tiếp trên CapCut.</p>
     <!-- portfolio-status -->
     <div class="kh-row entry-actions">
      <form method="post" action="/portfolio/session"><button class="kh-btn kh-primary" type="submit">Mở xưởng chỉnh sửa</button></form>
      <form method="post" action="/demo-workspace/session"><button class="kh-btn" type="submit">Mở bản Demo</button></form>
     </div>
-    <p class="entry-note">Xưởng chỉnh sửa mở bản nháp riêng. Demo có dự án mẫu và AI mô phỏng.</p>
+    <p class="entry-note">Xưởng mở phiên riêng trong trình duyệt. OpenAI dùng hạn mức chung khi được bật. Bản Demo có dự án mẫu và AI mô phỏng.</p>
    </div>
    <figure>
     <video controls playsinline preload="none" poster="/portfolio-media/train.r1.jpg" aria-label="Video mẫu Chuyến tàu cuối">
@@ -37,13 +37,13 @@
    <h2 id="flow-title">Quy trình sản xuất</h2>
    <ol class="entry-flow">
     <li><strong>Viết kịch bản</strong><p>Phát triển ý tưởng, chia cảnh và duyệt kịch bản.</p></li>
-    <li><strong>Lên storyboard</strong><p>Chuẩn bị nhân vật, bối cảnh và tham chiếu cho từng shot.</p></li>
-    <li><strong>Sản xuất và kiểm tra</strong><p>Quản lý take, xem khung hình và xử lý cảnh có lỗi.</p></li>
-    <li><strong>Dựng và xuất</strong><p>Cắt theo frame, trộn âm thanh, thêm phụ đề và xuất MP4.</p></li>
+    <li><strong>Chọn hình ảnh</strong><p>Tải ảnh lên hoặc tạo bằng OpenAI khi còn hạn mức.</p></li>
+    <li><strong>Dựng clip</strong><p>Nhập video có sẵn hoặc dựng từ ảnh đã duyệt.</p></li>
+    <li><strong>Lồng tiếng và xuất</strong><p>Thêm lời đọc, nhạc, phụ đề và tải video dài tối đa 60 giây.</p></li>
    </ol>
   </section>
   <section class="entry-section entry-workspace" aria-labelledby="workspace-title">
-   <div><h2 id="workspace-title">Dựng phim trên Timeline</h2><p>Video xem trước, media, thuộc tính và các track nằm cùng một màn hình. Điều chỉnh từng clip theo frame và chọn thiết lập xuất khi bản dựng đã sẵn sàng.</p></div>
+   <div><h2 id="workspace-title">Timeline trong bản Demo</h2><p>Mở bản Demo để xem cách căn chỉnh hình, tiếng và phụ đề theo từng khung hình trên dự án mẫu.</p></div>
    <img src="/portfolio-media/timeline-workspace.r1.webp" width="1120" height="630" loading="lazy" alt="Timeline Khung Hình đang mở một dự án mẫu có ba shot và track phụ đề">
   </section>
   <section class="entry-section entry-details" aria-label="Hướng dẫn và công nghệ">
@@ -51,6 +51,5 @@
    <div><h2>Công nghệ</h2><p>Node.js, SQLite, PostgreSQL, FFmpeg và Docker. REST API phục vụ các trình chỉnh sửa, SSE cập nhật hàng đợi và tiến độ.</p><a href="https://github.com/ITCrazy357/AI-Video-Generator">Xem mã nguồn và tài liệu</a></div>
   </section>
  </main>
-</body>
 </body>
 </html>

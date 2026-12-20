@@ -1,5 +1,7 @@
 # Cơ sở dữ liệu
 
+Portfolio 13.4.4 dùng PostgreSQL riêng cho hạn mức, tách khỏi kho dự án. Migration 1 trong `backend/ai/portfolio-ledger.mjs` kiểm tra checksum ở `kh_trial_schema`. Bảng `kh_trial_reservations` chỉ lưu token UUID duy nhất, mã khách UUID do máy chủ cấp, số tiền theo phần tỷ USD và thời điểm. Sau khi mở lại, máy chủ cộng toàn bộ khoản đã giữ. Không thay sổ bằng database trống trong cùng đợt. Khi mất sổ, giữ OpenAI tắt cho đến khi phục hồi và đối chiếu toàn bộ khoản đã gửi. SQLite và media của từng khách vẫn là dữ liệu tạm.
+
 Tệp data/khung.sqlite, WAL, synchronous FULL, foreign_keys ON, busy_timeout 5000 ms. Migration backend/migrations/001.sql chạy trong transaction. Ban đầu PRAGMA user_version = 1, sau 002.sql là 2. Thêm bước mới cuối danh sách migrations, không sửa migration đã phát hành. Từ chối mở schema mới hơn. Sao lưu trước nâng cấp. Khôi phục bằng bản sao tương ứng thay vì hạ phiên bản tại chỗ.
 
 ```mermaid

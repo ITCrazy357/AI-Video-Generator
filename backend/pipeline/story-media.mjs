@@ -97,7 +97,8 @@ export async function capcut(p,only){
   d.subtitles?'Mốc phụ đề do người dùng nhập.':'Mốc phụ đề ước lượng theo cảnh.',
   missing.length?'Chưa đủ cảnh · thiếu '+missing.join(', '):'Đủ clip đã duyệt.',
   'Danh sách toàn bộ tư liệu',...entries.map(e=>e.name)].join('\r\n'))
- const parts=partition(entries)
+ const parts=partition(entries,config.features.portfolioGuest?24*1024*1024:undefined)
+ if(config.features.portfolioGuest)check(parts?.length===1,'Gói vượt 24 MiB. Hãy tải riêng từng clip.',413)
  const base='storage/'+id+'/pipeline/'+uid()
  if(!parts){
   // A single media file cannot fit a ZIP. Use only generated relative names.

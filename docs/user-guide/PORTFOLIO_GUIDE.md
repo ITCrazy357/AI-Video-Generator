@@ -1,6 +1,10 @@
 # Hướng dẫn portfolio
 
-Bắt đầu ở trang chọn xưởng. **Mở bản Demo** để thử dự án mẫu, tạo ý tưởng Mock, chỉnh prompt, đưa shot vào hàng đợi Mock, rồi mở Timeline để sửa phụ đề. **Mở xưởng chỉnh sửa** để tự soạn trên dự án trống, nhập media và xuất tệp. Các thao tác AI ở xưởng chỉnh sửa hiển thị yêu cầu API key. Bản công khai hiện giữ Live tắt.
+[Mở xưởng chỉnh sửa](https://khung-hinh-portfolio.onrender.com/portfolio) rồi chọn **Tạo video**. Làm theo [bốn bước](USER_FLOWS.md) với kịch bản tự soạn, ảnh, clip và giọng đọc của bạn. Nếu chỉ có ảnh, duyệt ảnh rồi chọn **Dựng ảnh tĩnh bằng FFmpeg**. Bạn có thể tải riêng lời đọc, gói CapCut hoặc MP4. Bản dùng thử hỗ trợ tối đa 60 giây, 30 clip, 12 tệp giọng đọc, 4 lần dựng và 12 MiB mỗi tệp tải lên. Kho tạm 96 MiB. Hãy tải kết quả trước khi rời xưởng. Bản sao trong phiên cũng mất khi máy chủ khởi động lại hoặc phiên hết hạn sau 15 phút không hoạt động.
+
+**Cài đặt** hiển thị hạn mức OpenAI do chủ ứng dụng cấp. Bạn được xem trước nội dung, hình tham chiếu và dự toán trước khi gửi đến OpenAI. Tránh đưa thông tin riêng tư vào yêu cầu. Hết hạn mức hoặc AI tạm ngưng vẫn dùng được các bước thủ công. Kling chỉ có trên Local.
+
+**Mở bản Demo** để thử dự án mẫu, tạo ý tưởng Mock, chỉnh prompt, đưa shot vào hàng đợi Mock, rồi mở Timeline để sửa phụ đề.
 
 Trong Demo, chọn **Hướng dẫn tạo video**. Mỗi bước làm nổi bật khu vực được giải thích. Dùng **Tiếp theo**, **Quay lại** hoặc **Esc** để đóng. Bản đầy đủ đưa bạn qua các màn hình của dự án đang chọn. Bản xem nhanh dùng một ví dụ tạm để minh họa cách gắn clip mẫu và tải JSON hoặc SRT. Trong khi xem hướng dẫn, ứng dụng chỉ đổi màn hình và cuộn tới khu vực cần xem.
 

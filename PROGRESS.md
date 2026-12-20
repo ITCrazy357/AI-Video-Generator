@@ -1,3 +1,11 @@
+# Phase 13.4.4 · Xưởng bốn bước trên Portfolio
+
+Từ `4f33bdb`, đồng bộ giao diện Local lên GitHub và chuẩn bị triển khai [Render Free](docs/development/RENDER_DEPLOYMENT.md) theo yêu cầu. Dữ liệu, media riêng và thông tin xác thực Local nằm ngoài bản phát hành.
+
+- Xưởng chính dùng chung giao diện bốn bước. Tải lời đọc, nhập clip, dựng ảnh tĩnh, tải CapCut và xuất MP4 qua worker. Khách không lưu khóa, không đổi model hay gọi Kling. Demo tiếp tục dùng Mock.
+- Kịch bản và ảnh OpenAI cần xác nhận, khóa riêng trên máy chủ và sổ PostgreSQL. Mỗi phiên giữ tối đa 0,50 USD và toàn đợt 2 USD theo [dự toán](docs/architecture/BUDGET_CONTROL.md). Không đặt lại khi khởi động lại. Không thử API có phí. Không xác nhận hóa đơn thật bằng kết quả giả lập.
+- Đạt kiểm tra cú pháp 100 tệp JS/MJS trong phạm vi phát hành, `npm test` 16/16, test:demo, phase1321, phase133, phase134, phase1341, phase134-browser, phase134-cloud và portfolio. Đã xem ảnh Chrome bước Clip và Cài đặt của khách. Docker Linux giới hạn 512 MiB đã thử mở phiên, MP4, gói CapCut và Demo tách biệt. `tests/portfolio-credit.mjs` đạt trên PostgreSQL 17 riêng qua loopback với HTTP giả, xác nhận một lần, tranh chấp giữa hai pool, mở lại, từ chối khi mất kết nối và khi hết hạn mức. Cần đối chiếu commit thực tế ở Render và cấu hình trong Cài đặt sau triển khai.
+
 # Phase 13.4.3 · Chuyển bước Clip sang Kling AI
 
 Nhánh `codex/phase-13-4`, bắt đầu từ `2949502`. Chỉ commit local, chờ duyệt trước khi push, merge hoặc deploy.

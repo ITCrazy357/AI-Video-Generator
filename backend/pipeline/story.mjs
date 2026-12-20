@@ -69,6 +69,8 @@ async function validateStory(p,d){
    return value
   })}
  check(shotsOf(result).length<=250&&lengthFrames(result)<=172800&&ids.size<=1200,'Tối đa 250 clip, 2 giờ và 1.200 mã nội dung.')
+ if(config.features.portfolioGuest)check(result.duration<=60&&lengthFrames(result)<=1440&&shotsOf(result).length<=30&&voices.length<=12,
+  'Phiên dùng thử hỗ trợ tối đa 60 giây, 30 clip và 12 tệp giọng đọc.')
  const shots=new Set(shotsOf(result).map(x=>x.shot.id))
  check((await pendingShots(p.id)).every(row=>shots.has(row.shot)),'Còn clip đang chờ. Kiểm tra tác vụ trước khi bỏ cảnh hoặc chia lại kịch bản.',409)
  check(!result.approved||result.scenes.length&&result.scenes.every(s=>s.visual.trim()||s.lines.some(l=>l.text.trim())),'Còn cảnh trống.')
@@ -88,7 +90,12 @@ async function resultOf(p){
  return {id,state:r.state,progress:Math.round(stages.reduce((a,s)=>a+s.progress,0)*100/stages.length),file:verified?.file,error:message}
 }
 export async function storyAction(b,client,add,command){
- check(!config.features.portfolioGuest&&config.features.localWorkspace,'Chỉ dùng trong Local.',403)
+ check(config.features.localWorkspace&&config.features.portfolioMode!=='demo','Không mở trong Demo.',403)
+ if(config.features.portfolioGuest){
+  const manual=['projects','open','status','save','still','capcut','render']
+  check(manual.includes(b.action)||['quote','submit'].includes(b.action)&&['text','imageAI'].includes(b.kind),
+   'Thao tác chưa mở trên bản dùng thử.',403)
+ }
  if(b.action==='projects'){
   return Promise.all((await list()).filter(x=>x.status!=='DELETED').reverse().map(async row=>{
    const p=await read(row.id),s=p.story?.scenes.find(x=>x.image)

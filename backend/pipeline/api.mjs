@@ -27,7 +27,11 @@ const locked=['RUNNING','CANCELLED','UNKNOWN']
 const revision=(r,b)=>check(Number.isInteger(b.revision)&&r.revision===b.revision,'Quy trình đã thay đổi ở tab khác. Tải lại trạng thái.',409)
 const allowed=()=>check(!config.features.portfolioGuest||config.features.portfolioMode==='demo','Xưởng tự động công khai chỉ mở trong bản Demo.',403)
 function limits(settings){
- if(config.features.portfolioGuest){
+ if(config.features.portfolioMode==='official'){
+  const {brief:b,provider}=settings
+  check(provider==='local'&&b.general.duration<=60&&b.output.fps===24&&!b.output.profile&&b.audio.voiceMode==='none',
+   'Phiên dùng thử chỉ dựng từ tư liệu đã chọn, tối đa 60 giây ở 24 fps.',403)
+ }else if(config.features.portfolioGuest){
   const {brief:b,provider}=settings
   check(provider==='mock'&&b.general.duration<=30&&b.general.duration*b.output.fps<=1440&&b.output.height<=540&&
    !b.output.profile&&b.audio.voiceMode!=='local'&&b.limits.concurrency===1&&b.limits.timeoutSeconds<=900,
@@ -72,7 +76,7 @@ async function add(b,client){
   }
   if(config.features.portfolioGuest){
    const {n}=await one('SELECT count(*) AS n FROM pipeline_runs')
-   check(n<4,'Mỗi phiên Demo hỗ trợ tối đa bốn lần sản xuất.',429)
+   check(n<4,'Mỗi phiên dùng thử hỗ trợ tối đa bốn lần sản xuất.',429)
   }
   const project=b.id?await read(b.id):await create({title:spec.brief.general.title||'Dự án sản xuất',ratio:spec.brief.output.ratio==='9:16'?'9:16':'16:9',
    count:3,secs:4,audio:true,shots:[],idea:spec.brief.general.idea,style:spec.brief.visual.style})
@@ -244,8 +248,8 @@ async function command(b){
  return full(direction.id)
 }
 export async function pipeline(b,client){
- allowed()
  if(b.op==='story')return storyAction(b,client,add,command)
+ allowed()
  if(b.op==='resources'){
   check(!config.features.portfolioGuest,'Chỉ mở số liệu hệ thống ở Local.',403)
   return workspaceResources()

@@ -1,4 +1,4 @@
-import {page,$,api,story,project,params,esc,download,button,field,link,upload,check,report,safe,go} from './workspace.js'
+import {page,$,api,story,project,params,esc,download,button,field,link,upload,check,report,safe,go,portfolio} from './workspace.js'
 import {scene,shot,line,splitScript,shotsOf,ready,readings,retime,lengthFrames,captions} from '../../../shared/story.mjs'
 import {allow} from '../../common/ai-ui.js'
 
@@ -78,7 +78,7 @@ function scriptPanel(){
  '<details '+(!editor&&!d.source?'open':'')+'><summary>Viết từ ý tưởng với OpenAI</summary>'+
  field('Ý tưởng','idea',d.idea,'area')+button('Xem dự toán kịch bản','text')+'</details></section>'+
  '<section class="panel stack"><h2>Khung phim</h2>'+
- field('Thời lượng mong muốn (giây)','duration',d.duration,'number','min="1" max="7200" step="0.1"')+
+ field(portfolio?'Thời lượng (tối đa 60 giây)':'Thời lượng mong muốn (giây)','duration',d.duration,'number','min="1" max="'+(portfolio?60:7200)+'" step="0.1"')+
  '<label>Tỷ lệ<select data-key="ratio">'+option('9:16','9:16 · Dọc',d.ratio)+option('16:9','16:9 · Ngang',d.ratio)+'</select></label>'+
  field('Phong cách','style',d.style,'text','placeholder="Tùy chọn"')+(editor?button('Khớp cảnh với thời lượng','fit'):'')+'</section></div>'+editor+
  (editor?'<div class="dock">'+button('Duyệt nội dung và chọn hình','approve',true)+'</div>':'')
@@ -104,10 +104,10 @@ function clips(s,items){
  (m?row(button(ready(q)?'Tiếp tục':'Duyệt clip','approveClip',true),ready(q)?button('Tải clip sạch','single'):''):'')+
  field('Chuyển động và góc máy','motion',s.motion,'area')+field('Giây dùng trong bản dựng','seconds',seconds(q.frames),'number','min="0.04" max="7200" step="0.01"')+
  (m?'<small>'+esc(m.label)+' · nguồn '+m.seconds+' giây</small>':'')+
- row(upload(m?'Thay clip':'Nhập clip','video','.mp4,.mov,.webm,.mkv,.avi'),pending?'':button('Dự toán Kling','kling'))+
+ row(upload(m?'Thay clip':'Nhập clip','video','.mp4,.mov,.webm,.mkv,.avi'),pending||portfolio?'':button('Dự toán Kling','kling'))+
  (s.accepted?button('Dựng ảnh tĩnh bằng FFmpeg','still'):'')+
  picker('video','video',q.video)+(p.legacy[index]?button('Nhập clip từ dự án cũ','legacy'):'')+
- '<details><summary>Tùy chỉnh</summary>'+button('Dự toán lần lượt clip còn thiếu','remaining')+(s.shots.length>1&&!pending?button('Bỏ clip này','removeShot'):'')+
+ '<details><summary>Tùy chỉnh</summary>'+(portfolio?'':button('Dự toán lần lượt clip còn thiếu','remaining'))+(s.shots.length>1&&!pending?button('Bỏ clip này','removeShot'):'')+
  ((q.takes||[]).length>1?'<h3>Các bản clip đã lưu</h3>'+q.takes.map((id,i)=>button('Bản '+(i+1)+(q.video===id?' · đang chọn':''),'take:'+i)).join(''):'')+'</details>'+
  button('Tải tư liệu cho CapCut','capcut')+'</section></div>'
 }
@@ -210,8 +210,8 @@ function confirmSend(preview){
  return new Promise(resolve=>{
   const box=document.createElement('dialog')
   box.id='consent'
-  box.innerHTML='<h2>Xem trước yêu cầu có phí</h2>'+row(...preview.images.map(id=>img(source(id))))+
-   '<pre>'+esc(preview.summary)+'</pre><form method="dialog" class="row"><button value="cancel" autofocus>Hủy</button><button class="main" value="send">Xác nhận gửi và tính phí</button></form>'
+  box.innerHTML='<h2>'+(portfolio?'Xem trước yêu cầu OpenAI':'Xem trước yêu cầu có phí')+'</h2>'+row(...preview.images.map(id=>img(source(id))))+
+   '<pre>'+esc(preview.summary)+'</pre><form method="dialog" class="row"><button value="cancel" autofocus>Hủy</button><button class="main" value="send">'+(portfolio?'Xác nhận dùng hạn mức':'Xác nhận gửi và tính phí')+'</button></form>'
   document.body.append(box)
   box.onclose=()=>{box.remove();resolve(box.returnValue==='send')}
   box.showModal()
