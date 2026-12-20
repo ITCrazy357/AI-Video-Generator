@@ -1,3 +1,4 @@
+import {mediaTools} from '../backend/media-tools.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {execFileSync} from 'node:child_process'
@@ -7,7 +8,7 @@ import {sample} from './phase06-fixtures.mjs'
 import {clip,track,uid} from '../shared/timeline-model.mjs'
 import {baseMix,clipMix,mixerOf} from '../shared/audio-model.mjs'
 
-const ff=fs.realpathSync('ffmpeg.exe')
+const ff=mediaTools().ffmpeg
 const enc=(...args)=>execFileSync(ff,['-hide_banner','-nostdin','-v','error','-y',...args],{windowsHide:true,maxBuffer:12e6})
 async function upload(id,path,name,status=200,stream=0){
  const response=await fetch(url+'/audio-upload/'+id,{method:'POST',headers:{Origin:url,'Content-Type':'application/octet-stream',

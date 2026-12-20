@@ -19,7 +19,7 @@ CMD ["node", "app.mjs"]
 FROM node:22-alpine AS demo
 WORKDIR /app
 COPY --chown=node:node app.mjs ./
-COPY --chown=node:node backend/config.mjs backend/errors.mjs ./backend/
+COPY --chown=node:node backend/config.mjs backend/errors.mjs backend/media-tools.mjs ./backend/
 COPY --chown=node:node backend/http/demo-router.mjs backend/http/request.mjs ./backend/http/
 COPY --chown=node:node backend/text/mock.mjs backend/text/schema.mjs backend/text/errors.mjs ./backend/text/
 COPY --chown=node:node frontend/demo/portfolio.html frontend/demo/portfolio.css frontend/demo/portfolio.js frontend/demo/entry.css ./frontend/demo/

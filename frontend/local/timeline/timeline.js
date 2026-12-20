@@ -130,9 +130,6 @@ function setLibrary(entries){
  drawMedia()
 }
 function px(){return +( $('zoom').value)/Math.max(1,doc?.fps??24)}
-function trackLabelWidth(){
- return $('timelineContent').querySelector('.head')?.getBoundingClientRect().width||145
-}
 function movePlayhead(frame){
  const el=$('playhead')
  if(el)el.style.left='calc(var(--trackLabel) + '+frame*px()+'px)'

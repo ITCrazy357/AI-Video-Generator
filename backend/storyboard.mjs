@@ -1,5 +1,5 @@
 import {isDeepStrictEqual as equal} from 'node:util'
-import {all,run,tx,now} from './database.mjs'
+import {run,tx,now} from './database.mjs'
 import {current,read} from './repository.mjs'
 import {check,PublicError,conflict} from './errors.mjs'
 import {load} from './library.mjs'

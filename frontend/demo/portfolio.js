@@ -34,10 +34,6 @@ function area(value,length=500){
  return Object.assign(node('textarea'),{value,maxLength:length,rows:3})
 }
 function num(value,min,max){return Object.assign(input(value,80,'number'),{min,max,step:1,required:true})}
-function pick(options,value){
- const x=node('select','',options.map(([id,caption])=>new Option(caption,id)))
- x.value=value;return x
-}
 function form(fn,...fields){
  const f=node('form','',fields)
  f.onsubmit=e=>{e.preventDefault();try{fn()}catch(error){notice(error.message)}}

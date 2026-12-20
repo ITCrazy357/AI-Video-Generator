@@ -1,5 +1,5 @@
 import {find} from '../../shared/creative.mjs'
-import {ratio,summary,timeline} from '../../shared/planning.mjs'
+import {ratio,timeline} from '../../shared/planning.mjs'
 import {signature} from '../../shared/production.mjs'
 export function download(name,blob){
  const a=document.createElement('a')

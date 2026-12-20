@@ -24,7 +24,7 @@ export function validateSettings(value={}){
  const settings={...defaults,...value}
  const range={flatRatio:[.5,1],dark:[0,120],light:[140,255],brightnessJump:[5,240],freeze:[.25,60],freezeDelta:[0,12],blur:[0,2000],
   color:[0,1],cut:[5,250],minWidth:[0,8192],minHeight:[0,8192],expectedFPS:[0,120],tolerance:[.01,10],sampling:[1,24],maxConcurrent:[1,2],near:[.1,20]}
- for(const [k,v] of Object.entries(value))check(Object.hasOwn(defaults,k),'Tham số preset không hợp lệ.')
+ for(const k of Object.keys(value))check(Object.hasOwn(defaults,k),'Tham số preset không hợp lệ.')
  for(const [k,[min,max]] of Object.entries(range))check(typeof settings[k]==='number'&&settings[k]>=min&&settings[k]<=max,'Kiểm tra '+k)
  check(['Quick','Standard','Deep'].includes(settings.mode)&&['any','required','silent'].includes(settings.audio))
  check(Array.isArray(settings.checks)&&settings.checks.every(x=>checkKinds.includes(x)))

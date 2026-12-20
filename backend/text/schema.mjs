@@ -1,6 +1,6 @@
 import {check} from '../errors.mjs'
 import {isDeepStrictEqual} from 'node:util'
-const str={type:'string'},num={type:'number'},int={type:'integer'},bool={type:'boolean'}
+const str={type:'string'},num={type:'number'},int={type:'integer'}
 const obj=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false})
 const arr=items=>({type:'array',items})
 const fields=names=>Object.fromEntries(names.split(' ').map(k=>[k,str]))

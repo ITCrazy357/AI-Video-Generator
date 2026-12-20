@@ -1,5 +1,4 @@
-import {allow,notify,settings as apiSettings,access} from '../../common/ai-ui.js'
-import {confirmTextQuote} from '../settings/text-test.js'
+import {allow,notify,settings as apiSettings,access,confirmTextQuote} from '../../common/ai-ui.js'
 const $=id=>document.getElementById(id)
 const locationParams=new URL(location.href)
 let id=locationParams.searchParams.get('id')
@@ -12,7 +11,7 @@ const stage={ideas:'Ý tưởng',direction:'Định hướng',outline:'Dàn ý',
  characters:'Hồ sơ nhân vật',environments:'Hồ sơ bối cảnh',shots:'Đề xuất shot',enhance:'Visual prompt',motion:'Motion prompt',chapter:'Viết chương'}
 const tabs={brief:'Yêu cầu',ideas:'Ý tưởng',outline:'Dàn ý',script:'Kịch bản',intelligence:'Phân tích sản xuất',review:'Đánh giá',versions:'Phiên bản',settings:'Cấu hình'}
 const status={DRAFT:'Bản nháp',GENERATING:'Đang viết',IN_REVIEW:'Đang duyệt',APPROVED:'Đã duyệt',ARCHIVED:'Lưu trữ',REVISION_REQUESTED:'Chờ xem sửa đổi'}
-let v,s,page=Object.hasOwn(tabs,location.hash.slice(1))?location.hash.slice(1):'brief',timer,inflight,dirty={},busy=false,blocked=false
+let v,s,page=Object.hasOwn(tabs,location.hash.slice(1))?location.hash.slice(1):'brief',timer,inflight,dirty={},busy=false
 const content=$('content')
 function button(label,fn,cls=''){
  const e=node('button',label,cls);e.onclick=()=>act(fn);return e
@@ -346,8 +345,8 @@ function settings(){
  const c=s.config
  const e=panel(v.offline?'Biên kịch ngoại tuyến':'Kết nối AI văn bản',v.access.reason)
  e.append(button('Cấu hình API',()=>apiSettings('text')))
- const testLink=node('a','Kiểm thử, ngân sách Cloud và đối soát')
- testLink.href='./api-settings.html#text-testing?project='+encodeURIComponent(id)
+ const testLink=node('a','Cài đặt và ngân sách')
+ testLink.href='./api-settings.html?id='+encodeURIComponent(id)
  e.append(testLink)
  const summary=panel('Lịch sử chi phí văn bản','Ngân sách Cloud nằm trong Quản lý API. Giới hạn bên dưới dùng cho các lượt cũ và Mock.')
  const a=v.accounting,metrics=div('metrics')
@@ -390,9 +389,6 @@ function settings(){
 }
 function intelligence(){
  const e=panel('Phân tích sản xuất','Các đề xuất lưu theo revision. Kiểm tra nội dung trước khi dùng trong thư viện hoặc storyboard.')
- const lab=node('a','Mở Kiểm thử AI văn bản')
- lab.href='./api-settings.html#text-testing?project='+encodeURIComponent(id)
- if(!v.access.portfolio)e.append(lab)
  if(s.script){
   const chosen=select([['','Chọn cảnh'],...s.script.scenes.map(scene=>[scene.sceneId,scene.sceneNumber+' · '+scene.title])],'')
   const selection=node('label','Cảnh áp dụng');selection.append(chosen);e.append(selection)

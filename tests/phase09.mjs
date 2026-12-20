@@ -1,3 +1,4 @@
+import {mediaTools} from '../backend/media-tools.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {execFileSync,spawnSync} from 'node:child_process'
@@ -13,8 +14,7 @@ import {exportSubtitles,parseCues} from '../shared/subtitle-model.mjs'
 const dir=home+'/fixtures'
 const out=process.env.KH_PHASE09_EVIDENCE||home+'/evidence'
 fs.mkdirSync(out,{recursive:true})
-const ff=fs.realpathSync('ffmpeg.exe')
-process.env.FFMPEG_PATH=ff
+const ff=mediaTools().ffmpeg
 const sync=(mode,name,p)=>execFileSync(process.execPath,['tests/audio-sync.mjs',mode,name,p],{windowsHide:true,encoding:'utf8'}).trim()
 const timeline=(id,op,b={},status=200)=>api('timeline',{id,op,...b},status)
 const audio=(id,op,b={},status=200)=>api('audio',{id,op,...b},status)
@@ -130,11 +130,9 @@ try{
   if(name==='short'||process.env.KH_KEEP_LONG_WAV==='1')fs.copyFileSync(home+'/'+a.file,out+'/'+name+'.wav')
   if(name==='short'){
    const en=saved.doc.voiceCues.find(c=>c.lang==='en')
-   if(caps.voices.length){
-    const voice=await audio(id,'voice',{sequence,revision,cue:en.id,mode:'local',voice:caps.voices[0].name})
-    assert(voice.samples48>0&&voice.origin==='local'&&voice.cost===0)
-    pass('Windows Speech tiếng Anh tạo WAV thật', {voice:voice.voice,samples:voice.samples48})
-   }
+   assert.deepEqual(caps.voices,[])
+   await audio(id,'voice',{sequence,revision,cue:en.id,mode:'local',voice:'legacy'},403)
+   pass('Từ chối tổng hợp giọng Windows và giữ nguyên take đã lưu')
    const bare=await render(id,sequence,revision,{burnSubtitles:false})
    const capture=(job,frame)=>cmd(['-ss',String(frame/fps),'-i',home+'/'+job.file,'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-'])
    assert(capture(v,12).compare(capture(bare,12))!==0)

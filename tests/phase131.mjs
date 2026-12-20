@@ -1,3 +1,4 @@
+import {mediaTools} from '../backend/media-tools.mjs'
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {execFile as callbackExec} from 'node:child_process'
@@ -179,7 +180,7 @@ try{
   assert.equal(final.seconds,12)
   const media=readFileSync(path.join(home,final.file))
   const output=path.join(evidence,'phase131-pipeline.mp4');writeFileSync(output,media)
-  const {stdout}=await execFile(process.env.FFMPEG_PATH??(process.platform==='win32'?path.resolve('ffmpeg.exe'):'ffmpeg'),
+  const {stdout}=await execFile(mediaTools().ffmpeg,
    ['-v','error','-i',output,'-map','0:v:0','-f','framemd5','-'])
   assert.equal(stdout.split(/\r?\n/).filter(line=>/^0,/.test(line)).length,288)
   const mocked=await recentUsage(created.project)

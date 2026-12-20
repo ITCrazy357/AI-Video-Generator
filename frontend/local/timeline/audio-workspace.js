@@ -105,28 +105,23 @@ export class AudioWorkspace {
   const notes=area(c.notes,2),emotion=input('text',c.emotion,{maxLength:100})
   const role=select(voiceRoles.map(r=>[r,roles[r]]),c.role),lang=language(c.lang)
   const frame=number(c.frame,0,500000),frames=number(c.frames,1,500000),pause=number(c.pauseMs,0,30000)
-  const matches=(this.cap?.voices||[]).filter(v=>v.lang.split('-')[0].toLowerCase()===c.lang.split('-')[0].toLowerCase())
-  const voice=select([['','Chọn giọng Windows'],...matches.map(v=>[v.name,v.name])],matches.some(v=>v.name===c.voice)?c.voice:'')
   const f=this.form(node('div','',row(field('Người nói',speaker),field('Vai',role),field('Ngôn ngữ',lang)),
    field('Lời đọc',text),field('Phụ đề riêng',caption),row(field('Sắc thái',emotion),field('Nghỉ sau câu (ms)',pause)),
-   field('Ghi chú',notes),row(field('Vào (frame)',frame),field('Độ dài (frame)',frames),field('Giọng Windows',voice))),()=>{
+   field('Ghi chú',notes),row(field('Vào (frame)',frame),field('Độ dài (frame)',frames))),()=>{
    this.saveCue(c.id,x=>Object.assign(x,{speaker:speaker.value,role:role.value,lang:lang.value,text:text.value,caption:caption.value,
-    emotion:emotion.value,notes:notes.value,pauseMs:+pause.value,frame:+frame.value,frames:+frames.value,voice:voice.value,timing:'manual'}))
+    emotion:emotion.value,notes:notes.value,pauseMs:+pause.value,frame:+frame.value,frames:+frames.value,timing:'manual'}))
   })
-  const speed=number(0,-5,5)
-  const voiceAction=mode=>async()=>{
+  const mockSignal=async()=>{
    await this.hooks.flush()
-   const media=await this.api('voice',{...this.snapshot(),cue:c.id,mode,voice:voice.value,speed:+speed.value,confirmMock:mode==='mock'})
-   this.addTake(c,media,mode)
+   const media=await this.api('voice',{...this.snapshot(),cue:c.id,mode:'mock',confirmMock:true})
+   this.addTake(c,media,'mock')
   }
-  const skip=node('span',matches.length?'':'Chưa có giọng Windows phù hợp ngôn ngữ. Có thể thu âm hoặc nhập take.')
-  const local=this.button('Tạo take Windows',voiceAction('local'));local.disabled=!matches.length
   const split=this.button('Tách tại đầu phát',()=>this.splitCue(c))
   const merge=this.button('Gộp với câu kế tiếp',()=>this.mergeCue(c))
   const takeEdit=this.takeEditor(c)
   return node('section','',node('h3',c.speaker),f,
    row(split,merge,this.button('Xóa câu',()=>this.deleteCue(c))),
-   row(field('Tốc độ đọc Windows',speed),local,this.official?null:this.button('Tạo tín hiệu MOCK',voiceAction('mock')),skip),takeEdit)
+   row(this.official?null:this.button('Tạo tín hiệu MOCK',mockSignal)),takeEdit)
  }
  splitCue(c){
   const offset=this.hooks.state().frame-c.frame
@@ -463,7 +458,6 @@ export class AudioWorkspace {
  export(){
   const output=node('output')
   const file=input('file','',{accept:'.json,application/json'})
-  const cloud=select([['tts','Tạo giọng'],['stt','Nhận dạng lời'],['music','Nhạc AI'],['lip','Đồng bộ môi']],'tts')
   return node('div','',node('p','WAV 48 kHz dùng chung mốc 0 và chiều dài. Các nhóm ở trước xử lý master.'),
    row(this.button('Xuất WAV tổng',()=>this.hooks.render({audio:true,stems:false}),'accent'),
     this.button('Xuất WAV tổng và từng vai',()=>this.hooks.render({audio:true,stems:true})),
@@ -480,8 +474,7 @@ export class AudioWorkspace {
     const old=listOf(this.host,'rebuildAudio');old?.remove()
     const rebuild=this.button('Tái dựng WAV từ v'+verified.revision,()=>this.hooks.render({audio:true,stems:true,revision:verified.revision}))
     rebuild.id='rebuildAudio';output.after(rebuild)
-   })),output,
-   row(field('Quyền AI',cloud),this.button('Kiểm tra quyền AI',()=>this.api('cloud',{operation:cloud.value}))))
+   })),output)
  }
 }
 

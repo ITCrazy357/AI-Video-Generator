@@ -5,7 +5,6 @@ const types=['video','audio','subtitle']
 const ids=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/
 export const isId=value=>typeof value==='string'&&ids.test(value)
 export const uid=()=>globalThis.crypto.randomUUID()
-export const fpsValues=[24,25,30,50,60]
 export function assert(ok,message='Dữ liệu Timeline không hợp lệ.'){if(!ok)throw Error(message)}
 const int=(value,min,max)=>Number.isInteger(value)&&min<=value&&value<=max
 const num=(value,min,max)=>typeof value==='number'&&Number.isFinite(value)&&value>=min&&value<=max

@@ -28,3 +28,7 @@ docs
 tests
 ffmpeg.exe
 ffprobe.exe
+tools/
+docker/
+**/ffmpeg.exe
+**/ffprobe.exe

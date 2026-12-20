@@ -1,3 +1,4 @@
+import {mediaTools} from '../backend/media-tools.mjs'
 // Dùng với sequence thử trống, không nhạc, hiệu ứng, đổi tốc độ hoặc ducking.
 import {strict as assert} from 'node:assert'
 import {spawnSync} from 'node:child_process'
@@ -47,7 +48,7 @@ if(mode==='make') {
   save('json',JSON.stringify({num,den,count,rate,total,frames,starts},null,2))
   console.log(profile,total,starts)
 } else {
-  const r=spawnSync(process.env.FFMPEG_PATH||'ffmpeg',
+  const r=spawnSync(mediaTools().ffmpeg,
     ['-nostdin','-v','error','-xerror','-i',path,'-map','0:a:0','-ac','1','-ar','48000',
      '-c:a','pcm_s16le','-f','s16le','pipe:1'],{windowsHide:true,maxBuffer:64*1024*1024})
   if(r.error) throw r.error

@@ -1,9 +1,10 @@
+import {mediaTools} from '../backend/media-tools.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {api,home,stop} from './harness.mjs'
 import {sample,makeBoard,create,complete,args,production,upload,artifact} from './phase06-fixtures.mjs'
-const cmd=(args)=>execFileSync('./ffmpeg.exe',['-v','error','-nostdin','-y',...args],{windowsHide:true})
+const cmd=(args)=>execFileSync(mediaTools().ffmpeg,['-v','error','-nostdin','-y',...args],{windowsHide:true})
 try{
  let d=await sample()
  for(const name of ['sketch.png','Storyboard.png']){

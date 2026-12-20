@@ -11,7 +11,7 @@ const features={
  home:['index.html','ui.js','dashboard.css'],
  studio:['studio.html','studio.js','studio.css'],
  library:['library.html','library.js','library.css'],
- settings:['api-settings.html','api-settings.js','model-center.js','text-test.js','text-results.js','ai.css'],
+ settings:['api-settings.html','api-settings.js','model-center.js','ai.css'],
  storyboard:['storyboard.html','storyboard.js','storyboard.css','board-pdf.js'],
  production:['video-production.html','video-production.js','video-production.css'],
  quality:['quality.html','quality.js','quality.css','quality-compare.js'],

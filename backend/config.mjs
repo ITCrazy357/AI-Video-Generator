@@ -1,3 +1,4 @@
+import {mediaTools} from './media-tools.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -79,8 +80,7 @@ export function configuration(env){
  if(portfolioGuest&&live)invalid('KH_TEXT_LIVE')
  const workers=choice(env,'MEDIA_WORKERS_ENABLED',['0','1'],production?'0':'1')==='1'
  if(production&&(live||workers))invalid(live?'KH_TEXT_LIVE':'MEDIA_WORKERS_ENABLED')
- const ffmpeg=env.FFMPEG_PATH||(process.platform==='win32'&&fs.existsSync(path.join(root,'ffmpeg.exe'))?path.join(root,'ffmpeg.exe'):'ffmpeg')
- const ffprobe=env.FFPROBE_PATH||env.KH_FFPROBE||(process.platform==='win32'&&fs.existsSync(path.join(root,'ffprobe.exe'))?path.join(root,'ffprobe.exe'):'ffprobe')
+ const {ffmpeg,ffprobe}=mediaTools(env)
  const home=path.resolve(env.KH_HOME||root)
  return Object.freeze({appMode,features,mode,production,host,port,origin:publicUrl.origin,address:publicUrl.host,dbDriver,databaseUrl,storageProvider,ffmpeg,ffprobe,home,
   live,workers,localControl:features.localWorkspace&&!portfolioGuest&&publicUrl.origin==='http://'+bindHost+':'+port&&process.argv.includes('--local-launcher'),
@@ -94,6 +94,5 @@ export function configuration(env){
 }
 export const config=configuration(process.env)
 export const {home,port,host,address,origin,ffmpeg:ff}=config
-export const real=false
 export const hasFF=!config.features.demoWorkspace&&!config.features.portfolioWorkspace&&spawnSync(ff,['-version'],{windowsHide:true,timeout:5000,stdio:'ignore'}).status===0
 if(config.features.readinessOnly&&!hasFF)invalid('FFMPEG_PATH')

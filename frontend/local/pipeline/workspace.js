@@ -7,7 +7,7 @@ export const report=(s,bad=false)=>{const m=$('#message');m.textContent=s;m.clas
 export const api=async(route,data,key)=>{
  const r=await fetch('./'+route,{method:'POST',headers:{'Content-Type':'application/json',...(key?{'X-Key':key}:{})},body:JSON.stringify(data)})
  const value=await r.json()
- if(!r.ok)throw Error(value.error||'Không thực hiện được thao tác.')
+ if(!r.ok)throw Object.assign(Error(value.error||'Không thực hiện được thao tác.'),{status:r.status})
  return value
 }
 export const story=(action,body={})=>api('pipeline',{op:'story',action,...body})

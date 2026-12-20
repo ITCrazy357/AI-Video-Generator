@@ -86,6 +86,7 @@ export async function create(input,{legacy=false,retainJobs=false,trusted=false}
  doc.final=adopt(doc.final)
  for(const s of doc.shots)s.file=adopt(s.file)
  const p=await commit(id,doc)
+ // Preserve the original provider label for imported Phase 01 jobs. No submission here.
  if(retainJobs)for(const [i,s] of doc.shots.entries()){
   if(!s.job)continue
   const shot=p.shots[i]

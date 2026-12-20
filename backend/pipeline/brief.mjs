@@ -39,7 +39,7 @@ export function productionBrief(value={}){
    pacing:pick(c.pacing??'Normal',['Slow','Normal','Fast','Dynamic','Custom']),characters:num(c.characters??-1,-1,100,true)},
   visual:{...fixed('visual',v,{}),references:list(v.references??[],x=>{check(isUuid(x));return x},100)},
   audio:{...fixed('audio',a,{voiceLanguage:'vi'}),dialogue:pick(a.dialogue??'auto',['auto','yes','no']),
-   narration:pick(a.narration??'yes',['auto','yes','no']),voiceMode:pick(a.voiceMode??'none',['none','mock','local']),
+   narration:pick(a.narration??'yes',['auto','yes','no']),voiceMode:pick(a.voiceMode??'none',['none','mock']),
    subtitles:boolean(a.subtitles??true),musicAsset:ref(a.musicAsset??null),targetLufs:num(a.targetLufs??-16,-30,-8),
    requireAudio:boolean(a.requireAudio??false)},
   output:{ratio:pick(o.ratio??'16:9',['16:9','9:16','1:1']),fps:pick(o.fps??24,[24,25,30,50,60]),

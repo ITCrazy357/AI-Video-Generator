@@ -1,7 +1,6 @@
 import {stageKeys,reviewStages} from '../../../shared/pipeline.mjs'
 import {presetOutput} from '../../../shared/export-profile.mjs'
-import {allow,notify,workspaceProfile} from '../../common/ai-ui.js'
-import {confirmTextQuote} from '../settings/text-test.js'
+import {allow,notify,workspaceProfile,confirmTextQuote} from '../../common/ai-ui.js'
 
 const $=id=>document.getElementById(id)
 const query=new URLSearchParams(location.search)
@@ -15,8 +14,8 @@ const states={CREATED:'Mới tạo',PENDING:'Đang chờ',READY:'Sẵn sàng',RU
  PAUSED:'Tạm dừng',BLOCKED:'Cần xử lý',RETRYING:'Thử lại',FAILED:'Lỗi',CANCELLED:'Đã hủy',COMPLETED:'Hoàn tất',
  SKIPPED:'Bỏ qua',OUTDATED:'Đã cũ',UNKNOWN:'Cần đối soát'}
 const fields={general:['title','topic','genre','audience','idea','duration','language'],content:['shotSeconds'],visual:['style','camera'],
- audio:['voiceMode','voice','subtitles','musicAsset','dialogue'],output:['ratio','fps'],limits:['allowDraft']}
-const aliases={voiceMode:'voice',voice:'voiceName',musicAsset:'music',allowDraft:'draft'}
+ audio:['voiceMode','subtitles','musicAsset','dialogue'],output:['ratio','fps'],limits:['allowDraft']}
+const aliases={voiceMode:'voice',musicAsset:'music',allowDraft:'draft'}
 const numeric=new Set(['duration','shotSeconds','fps'])
 const checkbox=new Set(['subtitles','allowDraft'])
 const handoffParts={video:'MP4 và ảnh đại diện',script:'Kịch bản',storyboard:'Storyboard',shots:'Danh sách shot',
@@ -431,7 +430,7 @@ function render(){
     await api('text-submit',{...args,confirmation:quote.nonce})
     report('Đã lưu bản phản hồi. Chọn Tiếp tục để dùng kết quả trong Pipeline.')
    }finally{textPending=null;cancelText.hidden=true;actionBusy=false}
-  }),cancelText,link('Cấu hình và bật Text AI','api-settings.html#text-testing?project='+encodeURIComponent(run.project)))
+  }),cancelText,link('Cấu hình và bật Text AI','api-settings.html?id='+encodeURIComponent(run.project)))
  }
  const jump=nav(selected.stage)
  if(jump)inspector.append(link(...jump))
@@ -592,7 +591,6 @@ async function boot(){
  if(guest){
   for(const item of document.querySelectorAll('.localOnly'))item.hidden=true
   $('provider').replaceChildren(new Option('Mock · mô phỏng','mock'))
-  $('voice').querySelector('[value=local]').remove()
   $('duration').max=30
  }
  select('startAt',stageKeys.map(key=>[key,display(key)]),'BRIEF_VALIDATION')

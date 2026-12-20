@@ -49,3 +49,28 @@ export async function allow(group,capability,action){
   return null
  }finally{checking=false}
 }
+
+const element=name=>document.createElement(name)
+function node(name,text){const el=element(name);el.textContent=text??'';return el}
+const usd=value=>value==null?'Chưa xác định':(value/1e9).toLocaleString('vi',{minimumFractionDigits:2,maximumFractionDigits:9})+' USD'
+export function confirmTextQuote(quote){
+ const dialog=element('dialog');dialog.className='kh-dialog'
+ const title=node('h2','Xác nhận gửi yêu cầu có phí');title.id='text-quote-title'
+ dialog.setAttribute('aria-labelledby',title.id)
+ const titles={idea:'Ý tưởng',script:'Kịch bản',analysis:'Phân tích',direction:'Định hướng',outline:'Dàn ý',dialogue:'Lời thoại',continuity:'Tính liên tục',rewrite:'Sửa cảnh',visualPrompt:'Mô tả hình ảnh',motionPrompt:'Chuyển động',characterText:'Nhân vật',environmentText:'Bối cảnh',shotText:'Chia shot',chapterText:'Viết chương'}
+ const fields=node('p',quote.provider+' / '+quote.model+' · '+(titles[quote.task]||quote.task)+' × '+(quote.count??1))
+ const balance=node('p','Dự án còn '+usd(quote.projectRemaining)+' · Đang giữ '+usd(quote.held)+' (trong đó chưa đối soát '+usd(quote.unresolved)+') · Đã xác nhận '+usd(quote.spent))
+ const account=node('p','Số dư nhà cung cấp · '+(quote.credits==null?'Không xác định':quote.credits+' USD'))
+ const quantities=node('p','Ước tính '+quote.estimatedInput+' token vào · Tối đa '+quote.maxOutput+' token ra')
+ const cost=node('p','Dự kiến '+usd(quote.estimate)+' · Dự trù tối đa '+usd(quote.maximum)+' · Có thể dùng '+usd(quote.remaining))
+ const hint=node('p','Dự trù nội bộ theo bảng giá đã ghim. Hóa đơn thực có thể khác khi đầu vào hoặc giá thay đổi.')
+ const payload=element('details')
+ payload.append(node('summary','Nội dung và schema gửi cho nhà cung cấp'),node('pre',JSON.stringify({messages:quote.messages,schema:quote.outputSchema},null,2)))
+ const actions=element('form');actions.method='dialog';actions.className='lineup'
+ const close=node('button','Hủy');close.value='cancel';close.autofocus=true
+ const send=node('button','Xác nhận gửi một yêu cầu');send.value='submit';send.className='aiPrimary'
+ actions.append(close,send);dialog.append(title,fields,cost,balance,account,hint,quantities,payload,actions)
+ if(quote.warning)cost.append(node('strong',' · Sắp chạm hạn mức'))
+ document.body.append(dialog);dialog.showModal()
+ return new Promise(resolve=>dialog.addEventListener('close',()=>{resolve(dialog.returnValue==='submit');dialog.remove()},{once:true}))
+}

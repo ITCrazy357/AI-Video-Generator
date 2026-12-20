@@ -24,13 +24,13 @@ export async function pipelineModels(project,settings,ai){
   const task=stageTasks[stage]
   const voice=settings.brief.audio.voiceMode
   const isText=stage==='IDEA_GENERATION'||stage==='SCRIPT_GENERATION'
-  const enabled=task&&(stage==='VOICE_PRODUCTION'?['mock','local'].includes(voice):
+  const enabled=task&&(stage==='VOICE_PRODUCTION'?voice==='mock':
    stage==='VIDEO_GENERATION'||settings.provider==='mock'||isText&&ai.textMode!=null)
   if(!enabled)return [stage,{needsAI:false,mode:'LOCAL',task:null,selection:null,estimatedCost:0}]
   const mode=stage==='VOICE_PRODUCTION'?voice.toUpperCase():isText&&ai.textMode?ai.textMode:settings.provider.toUpperCase()
   const choice=ai.models[task]
   const selection=mode==='LOCAL'&&!choice?{
-   task,mode,provider:'local',model:stage==='VOICE_PRODUCTION'?'local:windows-speech':'local:ffmpeg',source:'APP',pricing:null
+   task,mode,provider:'local',model:'local:ffmpeg',source:'APP',pricing:null
   }:routeTask(rows,task,mode,{taskModel:choice})
   check(selection.mode!=='CLOUD'||isText&&selection.pricing,'Pipeline chỉ mở Cloud cho văn bản có dữ liệu giá.',403)
   return [stage,{needsAI:selection.mode!=='LOCAL',mode,task,group:tasks[task][0],capability:tasks[task][1],selection,

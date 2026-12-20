@@ -1,7 +1,6 @@
 import {DatabaseSync} from 'node:sqlite'
 import {createHash} from 'node:crypto'
 import {resolve} from 'node:path'
-import fs from 'node:fs'
 import {inspectSqlite,backupSqlite} from './sqlite-file.mjs'
 import {migratePostgres,pgTransaction,writeLock} from './postgres.mjs'
 

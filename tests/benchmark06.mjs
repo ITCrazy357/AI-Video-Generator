@@ -3,7 +3,7 @@ import {DatabaseSync} from 'node:sqlite'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import {stop,home,url} from './harness.mjs'
-import {extended,makeBoard,args,create,production,when,complete} from './phase06-fixtures.mjs'
+import {extended,makeBoard,args,create,production,when} from './phase06-fixtures.mjs'
 
 const browser=await createRequire(import.meta.url)(process.env.PW||'playwright-core').chromium.launch({channel:'chrome'})
 const db=new DatabaseSync(home+'/data/khung.sqlite',{readOnly:true})

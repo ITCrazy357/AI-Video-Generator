@@ -1,3 +1,4 @@
+import {mediaTools} from '../backend/media-tools.mjs'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
@@ -12,7 +13,7 @@ try{
  const timeline=await request('create',{title:'Timeline recovery smoke'})
  const sequence=timeline.id,doc=timeline.doc
  const fixture=home+'/static.png'
- execFileSync('./ffmpeg.exe',['-v','error','-f','lavfi','-i','color=blue:size=256x144','-threads','1','-frames:v','1','-update','1',fixture],{windowsHide:true})
+ execFileSync(mediaTools().ffmpeg,['-v','error','-f','lavfi','-i','color=blue:size=256x144','-threads','1','-frames:v','1','-update','1',fixture],{windowsHide:true})
  const res=await fetch(url+'/timeline-upload/'+id,{method:'POST',headers:{Origin:url,'Content-Type':'application/octet-stream','X-File-Name':'static.png'},body:fs.readFileSync(fixture)})
  assert.equal(res.status,200)
  const image=await res.json()

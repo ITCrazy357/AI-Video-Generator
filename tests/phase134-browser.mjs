@@ -1,3 +1,4 @@
+import {mediaTools} from '../backend/media-tools.mjs'
 import {createRequire} from 'node:module'
 import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
@@ -55,7 +56,7 @@ try{
  await click('Dùng nguyên văn')
  await click('Duyệt nội dung và chọn hình')
  await page.waitForSelector('[data-key=image]')
- const ff=process.env.FFMPEG_PATH||(process.platform==='win32'?'./ffmpeg.exe':'ffmpeg')
+ const ff=mediaTools().ffmpeg
  execFileSync(ff,['-v','error','-f','lavfi','-i','color=c=0x487e91:s=360x640','-frames:v','1',home+'/cover.png'],{windowsHide:true})
  await file('image','cover.png')
  await capture('image')

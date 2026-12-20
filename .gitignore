@@ -3,6 +3,7 @@
 /output/
 /ffmpeg.exe
 /ffprobe.exe
+/tools/*.exe
 node_modules/
 *.sqlite*
 *.db

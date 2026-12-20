@@ -1,9 +1,9 @@
+import {mediaTools} from '../backend/media-tools.mjs'
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import fs from 'node:fs'
 import path from 'node:path'
 
-const ff=(file,...args)=>execFileSync(process.env.FFMPEG_PATH||'ffmpeg',
+const ff=(file,...args)=>execFileSync(mediaTools().ffmpeg,
  ['-hide_banner','-loglevel','error','-xerror','-threads','1','-i',file,...args,'pipe:1'],{windowsHide:true,maxBuffer:64*1024*1024})
 
 // Match the upper half of every cut against the decoded take. Subtitles are below it.

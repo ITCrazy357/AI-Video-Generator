@@ -1,3 +1,4 @@
+import {mediaTools} from '../backend/media-tools.mjs'
 // Real 240 MiB boundaries. Allocate up to 1.5 GiB only in this harness's fresh test store.
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
@@ -7,7 +8,7 @@ import {tmpdir} from 'node:os'
 import {api,url,home,stop} from './harness.mjs'
 import {fromProject,splitScript} from '../shared/story.mjs'
 
-const ff=process.env.FFMPEG_PATH||(process.platform==='win32'?'./ffmpeg.exe':'ffmpeg')
+const ff=mediaTools().ffmpeg
 const limit=240*1024**2
 const root=fs.realpathSync(home)
 assert.equal(path.dirname(root),fs.realpathSync(tmpdir()))

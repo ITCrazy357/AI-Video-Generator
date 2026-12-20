@@ -258,7 +258,6 @@ help.onclick=()=>{
  const key=activeRoute()
  let i=steps.findIndex(([route])=>route===key)
  if(key==='studio'&&location.hash&&!['#ideas','#brief'].includes(location.hash))i=2
- if(key==='settings'&&location.hash.startsWith('#text-testing'))i=1
  if(key==='timeline')i=6
  if(key==='pipeline')i=1
  i=Math.max(i,0)

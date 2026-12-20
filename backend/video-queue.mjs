@@ -3,7 +3,7 @@ import {gzipSync,gunzipSync} from 'node:zlib'
 import {randomUUID as uid} from 'node:crypto'
 import {all,one,run,tx,now,databaseContention} from './database.mjs'
 import {local} from './storage.mjs'
-import {check,PublicError} from './errors.mjs'
+import {check} from './errors.mjs'
 import {signalProject} from './project-events.mjs'
 import {watchHeartbeat,MAX_MEDIA_WORKERS,leaseExpiry as expiry,workersBusy,timelineBusy,wakeWorker,watchWorker,drainWorker} from './worker-runtime.mjs'
 import {guard} from './access.mjs'
@@ -43,10 +43,6 @@ async function updateJob(j,state,stage,error=null){
  check(transitions[current.status]?.includes(state),'Trạng thái tác vụ đã đổi.')
  return await run('UPDATE generation_jobs SET status=?,stage=?,updated=?,error=?,progress=? WHERE id=? AND lease=?',
   state,stage,now(),error,state==='COMPLETED'?1:null,j.id,j.lease)
-}
-async function change(j,state,stage,error){
- await updateJob(j,state,stage,error)
- signalProject(j.project)
 }
 function queueTick(){if(!stopping)wakeWorker(schedule,'Production scheduler')}
 export async function createBatch(b,client){

@@ -14,12 +14,24 @@ function status(group){
  button('Kiểm tra '+targets[group][0].toLowerCase(),'test:'+group)+button('Bật Live','activate:'+group)+'</div></div>'
 }
 async function load(){
+ let canReview=true
  info=await access({op:'list'})
  const projects=(await story('projects')).filter(p=>p.status==='ACTIVE')
  selected=selected||project||projects[0]?.id
  if(selected){
   policy=(await settings('budgets')).find(x=>x.scope==='PROJECT')
   history=await settings('history')
+  if(policy?.unresolved||history.some(r=>r.state==='UNKNOWN')){
+   try{
+    // Include unresolved charges that predate the latest 100 transactions.
+    const pending=await settings('unresolved')
+    const ids=new Set(pending.map(r=>r.id))
+    history=[...pending,...history.filter(r=>!ids.has(r.id))]
+   }catch(error){
+    if(error.status!==404)throw error
+    canReview=false
+   }
+  }
  }
  const saved=info.entries.find(x=>x.group==='text').hasKey
  const disk=info.vault.saved.includes('openai')
@@ -37,9 +49,9 @@ async function load(){
  '<label>Trần dự án (USD)<input id="budget" inputmode="decimal" value="'+(policy?policy.cap/1e9:'')+'"></label>'+
  '<label>Số yêu cầu tối đa đang chờ kết quả hoặc đối soát<input id="parallel" type="number" min="1" max="32" value="'+(policy?.parallel||8)+'"></label>'+
  '<small>Đang giữ '+money(policy?.held||0)+' · còn '+money(policy?.remaining||0)+'. Đây là trần nội bộ.</small>'+button('Lưu giới hạn','budget')+
- '<details><summary>Lịch sử phí và đối soát</summary>'+history.map((r,i)=>'<div class="panel"><b>'+esc(r.provider)+' · '+esc(r.task)+'</b><p>'+esc(states[r.state]||r.state)+(r.actual!=null?' · '+money(r.actual):'')+'</p><small>'+new Date(r.created).toLocaleString('vi')+' · dự toán '+money(r.reserved)+'</small>'+
+ '<details><summary>Lịch sử phí và đối soát</summary>'+(canReview?'':'<p>Máy chủ hiện tại chỉ hỗ trợ xem lịch sử. Cần cập nhật để đối soát.</p>')+history.map((r,i)=>'<div class="panel"><b>'+esc(r.provider)+' · '+esc(r.task)+'</b><p>'+esc(states[r.state]||r.state)+(r.actual!=null?' · '+money(r.actual):'')+'</p><small>'+new Date(r.created).toLocaleString('vi')+' · dự toán '+money(r.reserved)+'</small>'+
  (r.provider_job?'<small>Mã nhà cung cấp · '+esc(r.provider_job)+'</small>':'')+
- (r.state==='UNKNOWN'?button('Đối soát bằng chứng từ','review:'+i):'')+'</div>').join('')+'</details>':'<p>Giới hạn được đặt riêng cho từng dự án. Mở dự án để đặt trần.</p>')+'</article></div></div>'+
+ (canReview&&r.state==='UNKNOWN'?button('Đối soát bằng chứng từ','review:'+i):'')+'</div>').join('')+'</details>':'<p>Giới hạn được đặt riêng cho từng dự án. Mở dự án để đặt trần.</p>')+'</article></div></div>'+
  (project?'<p><a class="btn" href="'+go('pipeline.html')+'">Quay lại dự án</a></p>':'')
 }
 async function handle(value){
@@ -57,6 +69,7 @@ async function handle(value){
   await settings('review-missing',{request:row.id,updated:row.updated,documentId,provider:row.provider,model:row.model,
    providerReference:ref?prompt('Nhập mã yêu cầu trên chứng từ để đối chiếu'):null,confirmed:true,
    decision:usd==='0'?'NOT_BILLED':'BILLED',usd:usd==='0'?undefined:usd})
+  report('Đã đối soát theo chứng từ.')
  }else{
   const [,provider,model]=targets[group]
   const shared=$('#share').checked

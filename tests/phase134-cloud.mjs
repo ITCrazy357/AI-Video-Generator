@@ -1,3 +1,4 @@
+import {mediaTools} from '../backend/media-tools.mjs'
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {randomUUID as uid} from 'node:crypto'
@@ -8,7 +9,7 @@ import fs from 'node:fs'
 import {home,api,url,stop,boot} from './harness.mjs'
 
 await stop()
-const ff=process.env.FFMPEG_PATH||(process.platform==='win32'?'./ffmpeg.exe':'ffmpeg')
+const ff=mediaTools().ffmpeg
 const make=args=>execFileSync(ff,['-v','error','-y','-f','lavfi','-i','color=red:r=24:s=720x1280:d=4',...args],{windowsHide:true})
 make(['-frames:v','1',home+'/image.png'])
 make(['-an','-c:v','libx264','-preset','ultrafast',home+'/source.mp4'])

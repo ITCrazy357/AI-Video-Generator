@@ -7,7 +7,7 @@ import {budgets,usageEntry,settle} from './ledger.mjs'
 import {modelFor,tasks} from './registry.mjs'
 import {resolveModel} from './routing.mjs'
 import {modelSettings,routeTask} from './settings.mjs'
-import {quote,usd,usdScale} from './pricing.mjs'
+import {quote,usd} from './pricing.mjs'
 import {executeMetered,submitTextAdapter} from './gateway.mjs'
 
 const sessions=new WeakMap()

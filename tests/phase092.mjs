@@ -6,7 +6,7 @@ import {once} from 'node:events'
 import {createServer} from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
-import {setTimeout as delay} from 'node:timers/promises'
+
 
 const probe=createServer().listen(0,'127.0.0.1')
 await once(probe,'listening')

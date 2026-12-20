@@ -1,5 +1,6 @@
 @echo off
 setlocal
+set "NODE_ENV=development"
 set "APP_MODE=local"
 set "KH_TEXT_LIVE=0"
 set "HOST=127.0.0.1"

@@ -44,7 +44,6 @@ export async function connections({api,url,home,start,stop,key,directKey,router,
   })
   const page=await context.newPage()
   const goto=async p=>{await p.goto(url+'/api-settings.html#overview');await p.waitForSelector('#key')}
-  const click=selector=>page.click(selector)
   const action=name=>page.getByRole('button',{name,exact:true}).click()
   const idle=()=>page.waitForFunction(()=>!document.querySelector('#page').inert)
   const marked=async()=>{await idle();await page.getByText('Đã lưu khóa',{exact:false}).waitFor()}

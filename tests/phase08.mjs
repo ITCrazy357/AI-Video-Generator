@@ -1,16 +1,17 @@
+import {mediaTools} from '../backend/media-tools.mjs'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import {execFileSync,spawnSync} from 'node:child_process'
 import {createRequire} from 'node:module'
 import {setTimeout as delay} from 'node:timers/promises'
-import {api,home,url,stop,boot} from './harness.mjs'
-import {sample,makeBoard,args,production,create,complete} from './phase06-fixtures.mjs'
+import {api,home,url,stop} from './harness.mjs'
+import {sample,makeBoard,args,create,complete} from './phase06-fixtures.mjs'
 import {clip,defaults,dissolve,exportSRT,lengthOf,parseSRT,remove,split,track,trim,validate} from '../shared/timeline-model.mjs'
 
 const folder='examples/phase08'
 fs.mkdirSync(folder,{recursive:true})
 const srt='1\n00:00:00,500 --> 00:00:02,500\nChuyến tàu cuối\n\n2\n00:00:04,000 --> 00:00:05,000\nMột lời chào.\n'
-const cmd=args=>execFileSync('./ffmpeg.exe',['-v','error','-nostdin','-y',...args],{encoding:'utf8',windowsHide:true})
+const cmd=args=>execFileSync(mediaTools().ffmpeg,['-v','error','-nostdin','-y',...args],{encoding:'utf8',windowsHide:true})
 const ts=(id,op,b={},status=200)=>api('timeline',{id,op,...b},status)
 const report=[]
 let browser
@@ -33,7 +34,7 @@ const val=fn=>assert.doesNotThrow(fn)
 try{
  const doc=defaults('Đơn vị test')
  doc.tracks[0].clips=[clip('video',0,96,{source:crypto.randomUUID()}),clip('video',96,96,{source:crypto.randomUUID()})]
- const first=doc.tracks[0].clips[0],second=doc.tracks[0].clips[1]
+ const second=doc.tracks[0].clips[1]
  dissolve(doc,second.id,12);assert.equal(second.start,84);assert.equal(lengthOf(doc),180)
  val(()=>validate(doc))
  assert.throws(()=>split(doc,second.id,86))
@@ -80,12 +81,12 @@ try{
  assert.equal(rich.result.frames,288);assert(rich.result.burnSubtitles);assert.match(rich.result.meta.audio,/48000 Hz/)
  const md5=cmd(['-i',home+'/'+rich.file,'-map','0:v:0','-f','framemd5','-'])
  assert.equal(md5.split('\n').filter(x=>x.startsWith('0,')).length,288)
- const audioLevel=spawnSync('./ffmpeg.exe',['-hide_banner','-nostdin','-i',home+'/'+rich.file,'-map','0:a:0','-af','volumedetect','-f','null','-'],{encoding:'utf8',windowsHide:true})
+ const audioLevel=spawnSync(mediaTools().ffmpeg,['-hide_banner','-nostdin','-i',home+'/'+rich.file,'-map','0:a:0','-af','volumedetect','-f','null','-'],{encoding:'utf8',windowsHide:true})
  const level=/max_volume: (-?[\d.]+) dB/.exec(audioLevel.stderr)
  assert(level&&+level[1]>-35,'Kết quả trộn âm không có sóng kiểm chứng.')
  const bare=await ts(id,'render',{sequence,revision:2,token:crypto.randomUUID(),burnSubtitles:false,allowDraft:true})
  const noCaption=await wait(id,sequence,bare.id)
- const pixel=(file,filter,time)=>execFileSync('./ffmpeg.exe',['-v','error','-ss',time,'-i',home+'/'+file,'-vf',filter,'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-'],{windowsHide:true})
+ const pixel=(file,filter,time)=>execFileSync(mediaTools().ffmpeg,['-v','error','-ss',time,'-i',home+'/'+file,'-vf',filter,'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-'],{windowsHide:true})
  const color=pixel(rich.file,'scale=1:1','1.300')
  assert(color[0]>color[1]+35,'Ảnh đỏ không xuất hiện ở lớp overlay.')
  const caption=pixel(rich.file,'crop=200:40:28:104','1.300')

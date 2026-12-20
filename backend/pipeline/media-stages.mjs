@@ -2,12 +2,11 @@ import fs from "node:fs";
 import { all,one,run,now } from "../database.mjs";
 import { MAX_MEDIA_WORKERS } from "../worker-runtime.mjs";
 import { check } from "../errors.mjs";
-import { board } from "../storyboard.mjs";
 import { production } from "../video-production.mjs";
 import { quality } from "../quality.mjs";
 import { timeline } from "../timeline.mjs";
 import { audio } from "../audio.mjs";
-import { makeVoice } from "../audio-voice.mjs";
+import { makeMockVoice } from "../audio-voice.mjs";
 import { getSource, available, sourceFrames } from "../timeline-media.mjs";
 import { getVersion } from "../timeline-store.mjs";
 import { inspectVideo, sha256 } from "../video-media.mjs";
@@ -430,12 +429,11 @@ export const mediaStages = {
     if (takes.length === cues.length)
       return done({ ...value, takes, source: opts.voiceMode });
     const cue = cues[takes.length];
-    const voice = await makeVoice(
+    const voice = await makeMockVoice(
       {
         id: c.id,
         mode: opts.voiceMode,
         confirmMock: opts.voiceMode === "mock",
-        voice: opts.voice,
       },
       cue,
       {takeId:tokenFor(c.stage.id,c.stage.doc.generation,takes.length,cue.text),signal:c.signal},

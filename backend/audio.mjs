@@ -9,7 +9,7 @@ import {available,getSource} from './timeline-media.mjs'
 import {renders} from './timeline-queue.mjs'
 import {audioCapabilities,sourceSamples} from './audio-engine.mjs'
 import {extractAudio,inspectAudio,waveform} from './audio-media.mjs'
-import {cloudVoice,localVoices,makeVoice} from './audio-voice.mjs'
+import {makeMockVoice} from './audio-voice.mjs'
 import {audioPlan,cueFields,ratioOf,rate,textStamp,unitsAt} from '../shared/audio-model.mjs'
 import {subtitleWarnings} from '../shared/subtitle-model.mjs'
 import {lengthOf} from '../shared/timeline-model.mjs'
@@ -69,10 +69,16 @@ async function manifest(b,snapshot,verify=false){
 }
 export async function audio(b,client){
  const project=await read(b.id)
- if(b.op==='voice'&&config.mode!=='test')check(false,'Hãy nhập giọng đọc từ tệp âm thanh.',403)
+ if(b.op==='voice'&&(config.mode!=='test'||b.mode!=='mock'))check(false,'Hãy nhập giọng đọc từ tệp âm thanh.',403)
  if(b.op==='voice'&&b.mode==='mock'&&config.features.portfolioMode==='official')guard(client,'audio','speech')
- if(b.op==='capabilities')return {rate,voices:await localVoices(),filters:await audioCapabilities(),network:false,offline:true}
- if(b.op==='cloud')return cloudVoice(client,b.operation)
+ if(b.op==='capabilities')return {rate,voices:[],filters:await audioCapabilities(),network:false,offline:true}
+ // Legacy clients can still request the old route. Enforce access, then refuse locally.
+ if(b.op==='cloud'){
+  const retired={tts:['audio','speech'],stt:['audio','transcribe'],music:['music','music'],lip:['lip-sync','sync']}
+  check(Object.hasOwn(retired,b.operation),'Tác vụ AI không hợp lệ.')
+  guard(client,...retired[b.operation])
+  check(false,'Hãy nhập tệp âm thanh hoặc phụ đề từ bên ngoài.',403)
+ }
  if(b.op==='waveform')return await waveform(b)
  if(b.op==='inspect')return inspectAudio(b)
  if(b.op==='extract'){
@@ -99,7 +105,7 @@ export async function audio(b,client){
   check(project.status==='ACTIVE','Dự án chưa hoạt động.')
   const cue=(snapshot.doc.voiceCues||[]).find(c=>c.id===b.cue)
   check(cue?.text.trim(),'Hãy lưu câu thoại có nội dung trước.')
-  return makeVoice(b,cue)
+  return makeMockVoice(b,cue)
  }
  check(false,'Thao tác âm thanh không hợp lệ.')
 }

@@ -1,3 +1,4 @@
+import {mediaTools} from '../backend/media-tools.mjs'
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {execFileSync} from 'node:child_process'
@@ -90,7 +91,7 @@ try {
   page.waitForEvent('download'),page.getByRole('link',{name:'Tải MP4',exact:true}).click()
  ])
  await mp4Download.saveAs(mp4)
- assert.equal(execFileSync(process.env.FFMPEG_PATH || (process.platform==='win32'?'./ffmpeg.exe':'ffmpeg'),
+ assert.equal(execFileSync(mediaTools().ffmpeg,
   ['-v','error','-i',mp4,'-map','0:v:0','-f','framemd5','-'],{encoding:'utf8',windowsHide:true}).split(/\r?\n/).filter(line=>/^0,/.test(line)).length,288)
  const [delivery]=await Promise.all([
   page.waitForEvent('download'), page.getByRole('link',{name:'Tải gói ZIP',exact:true}).click()

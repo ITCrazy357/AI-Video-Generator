@@ -10,10 +10,6 @@ export function unitsAt(doc,frame,units=rate){
  if(f<0)return -Number((-2n*f+n)/(2n*n))
  return Number((2n*f+n)/(2n*n))
 }
-export function ceilFrame(doc,samples,units=rate){
- if(!Number.isFinite(samples)||samples<0)return null
- return Math.ceil(samples/units/secondsAt(doc,1)-1e-9)
-}
 export function floorFrame(doc,samples,units=rate){
  if(!Number.isFinite(samples)||samples<0)return null
  return Math.floor(samples/units/secondsAt(doc,1)+1e-9)

@@ -1,3 +1,4 @@
+import {mediaTools} from '../backend/media-tools.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {createRequire} from 'node:module'
@@ -12,7 +13,7 @@ const pass=name=>console.log(++count,'PASS',name)
 const mock={mode:'MOCK_GENERATION',height:144}
 const local={mode:'LOCAL_RENDER',height:144}
 const assertRender=result=>{
- const raw=execFileSync('./ffmpeg.exe',['-v','error','-i',home+'/'+result.file,'-map','0:v:0','-f','framemd5','-'],{encoding:'utf8',windowsHide:true})
+ const raw=execFileSync(mediaTools().ffmpeg,['-v','error','-i',home+'/'+result.file,'-map','0:v:0','-f','framemd5','-'],{encoding:'utf8',windowsHide:true})
  assert.equal(raw.split('\n').filter(x=>x.startsWith('0,')).length,result.meta.frames)
  assert.match(raw,/1\/24/)
 }

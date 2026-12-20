@@ -1,7 +1,7 @@
 import {allow,notify,workspaceProfile} from '../../common/ai-ui.js'
-import {groups,kinds,find,MockImageProvider} from '../../../shared/creative.mjs'
-import {defaults,states,approved,uid,limits,edit,touch,editable,key,pin,inherit,fieldsOf,timing,timeline,duration,breakdown,shot,plan,summary,estimate,assert} from '../../../shared/planning.mjs'
-import {audit,differences,types,prompt,savePrompt,manifest,input,signature,frameSignature} from '../../../shared/production.mjs'
+import {kinds,find,MockImageProvider} from '../../../shared/creative.mjs'
+import {defaults,states,approved,uid,limits,edit,touch,editable,pin,inherit,timeline,duration,breakdown,shot,plan,summary,estimate,assert} from '../../../shared/planning.mjs'
+import {audit,differences,types,prompt,savePrompt,manifest,input,frameSignature} from '../../../shared/production.mjs'
 import {cameras,sketch} from '../../../shared/camera.mjs'
 import {download,tc,surface,paint,thumbnail,resetThumbs,png,csv,sheets,movie} from '../../common/board-media.js'
 const $=s=>document.querySelector(s),modal=$('#popup'),mobile=matchMedia('(max-width:780px)'),params=new URLSearchParams(location.search)

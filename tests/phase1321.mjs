@@ -72,6 +72,7 @@ try{
  await beginSubmit(pending.token)
  await settle(pending.token,{state:'PENDING',providerJob:'pending-job'})
  await run("UPDATE ai_ledger SET updated=? WHERE id=?",legacyStamp,pending.token)
+ process.env.KH_TEST_AI_MODE='cloud'
  await boot()
  const recovered=await usageEntry(legacy.token)
  assert.equal(recovered.state,'RELEASED')
@@ -117,25 +118,30 @@ try{
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   await page.route('**/*',route=>new URL(route.request().url()).origin===url?route.continue():route.abort())
-  await page.goto(url+'/api-settings.html#text-testing?project='+adapter.project)
-  await page.getByText('Lịch sử và đối soát chi phí',{exact:true}).click()
+  const settings=url+'/api-settings.html?id='+adapter.project
+  const history=page.getByText('Lịch sử phí và đối soát',{exact:true})
+  const submit=page.getByRole('button',{name:'Đối soát bằng chứng từ'})
   await page.route('**/ai-settings',route=>route.request().postDataJSON().op==='unresolved'?
    route.fulfill({status:404,json:{error:'Legacy'}}):route.fallback())
-  await page.getByRole('button',{name:'Xem lịch sử và đối soát'}).click()
-  await page.getByText('Máy chủ hiện tại chỉ hỗ trợ đối soát',{exact:false}).waitFor()
-  assert.equal(await page.getByRole('button',{name:'Xác nhận đối soát'}).count(),0)
+  await page.goto(settings)
+  await history.click()
+  await page.getByText('Máy chủ hiện tại chỉ hỗ trợ xem lịch sử',{exact:false}).waitFor()
+  assert.equal(await submit.count(),0)
   await page.unroute('**/ai-settings')
-  await page.getByRole('button',{name:'Xem lịch sử và đối soát'}).click()
-  await page.getByRole('combobox',{name:'Yêu cầu'}).selectOption(adapter.token)
-  await page.getByRole('combobox',{name:'Bằng chứng'}).selectOption('NOT_BILLED')
-  await page.getByLabel('Mã dòng hóa đơn hoặc phiếu hỗ trợ').fill('fixture-case-0123')
+  await page.reload()
+  await history.click()
+  assert.equal(await page.locator('#project').inputValue(),adapter.project)
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
-  const submit=page.getByRole('button',{name:'Xác nhận đối soát'})
-  page.once('dialog',d=>d.dismiss())
-  await submit.click()
+  async function review(confirmed){
+   const answers=['fixture-case-0123','0']
+   const dialog=d=>d.type()==='prompt'?d.accept(answers.shift()):confirmed?d.accept():d.dismiss()
+   page.on('dialog',dialog)
+   try{await submit.click()}finally{page.off('dialog',dialog)}
+   assert.equal(answers.length,0)
+  }
+  await review(false)
   assert.equal((await usageEntry(adapter.token)).state,'UNKNOWN')
-  page.once('dialog',d=>d.accept())
-  await submit.click()
+  await review(true)
   await page.getByText('Đã đối soát theo chứng từ.',{exact:false}).waitFor()
   assert.equal((await usageEntry(adapter.token)).state,'RELEASED')
   assert.equal((await budgets(adapter.project))[0].pending,0)

@@ -12,8 +12,6 @@ const home=fs.mkdtempSync(path.join(os.tmpdir(),'kh-031-'))
 const secret='sk-test-'+uuid(),model='gpt-6.1-terra'
 let n=0,mode='',calls=[],child,logs='',sent,version,project
 function pass(label){console.log(++n,'PASS',label)}
-const params=['structured_outputs','response_format','temperature','max_completion_tokens']
-const item={id:model,supported_parameters:params,pricing:{prompt:'0.0000004',completion:'0.0000016'}}
 const mock=createServer(async(req,res)=>{
  const send=(data,status=200)=>{res.writeHead(status,{'Content-Type':'application/json','Retry-After':'17'});res.end(JSON.stringify(data))}
  const route=req.url.split('/v1/')[1]

@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import {createRequire} from 'node:module'
 import {execFileSync} from 'node:child_process'
 import {api,home,url,stop,boot,fixtureWrite,assertIntegrity} from './harness.mjs'
-import {sample,makeBoard,create,complete,state,args,production,upload} from './phase06-fixtures.mjs'
+import {sample,makeBoard,create,complete,args,production,upload} from './phase06-fixtures.mjs'
 import {clips,evaluate} from './quality-dataset.mjs'
 import {setTimeout as delay} from 'node:timers/promises'
 

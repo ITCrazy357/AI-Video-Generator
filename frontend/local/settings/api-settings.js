@@ -1,7 +1,6 @@
 import {access} from '../../common/ai-ui.js'
 import {groups,providers} from '../../../shared/ai-contract.mjs'
 import {enabledTabs,modelTabs,renderModelCenter} from './model-center.js'
-import {renderTextTest} from './text-test.js'
 const $=x=>document.querySelector(x),panel=$('main section')
 const tabs={overview:'Tổng quan',...Object.fromEntries(Object.entries(groups).map(([k,v])=>[k,v[1]])),cost:'Chi phí và hạn mức'}
 const links={
@@ -24,7 +23,7 @@ function summary(card,name,model,badge,hash){
  if(hash)title.href='#'+hash
  title.append(node('small',model));row.append(title,node('span',badge,'badge'));card.append(row)
 }
-const shortcuts={overview:'Kết nối','text-testing':'Kiểm thử AI văn bản',estimator:'Dự toán chi phí'}
+const shortcuts={overview:'Kết nối',estimator:'Dự toán chi phí'}
 const extraGroups=[
  ['Dịch vụ AI',Object.keys(groups)],
  ['Quản lý model',['providers','registry','routing']],
@@ -61,7 +60,7 @@ document.addEventListener('click',e=>{
  if(menu&&!menu.contains(e.target))menu.open=false
 })
 function render(message=''){
- const navigation={overview:tabs.overview,...enabledTabs(state.portfolio),...(!state.portfolio?{'text-testing':'Kiểm thử AI văn bản'}:{}),
+ const navigation={overview:tabs.overview,...enabledTabs(state.portfolio),
   ...Object.fromEntries(Object.entries(tabs).slice(1))}
  const [section,parameters]=location.hash.slice(1).split('?')
  const page=Object.hasOwn(navigation,section)?section:'overview'
@@ -73,7 +72,6 @@ function render(message=''){
  card.append(node('h2',primary&&!state.portfolio?'Kết nối '+tabs[tab]:navigation[tab]))
  panel.replaceChildren(card)
  $('#back').textContent='Quay lại'
- if(tab==='text-testing'){renderTextTest(card,state).catch(error);return}
  if(Object.hasOwn(modelTabs,tab)){
   renderModelCenter(card,tab,state,new URLSearchParams(parameters).get('model'))
   return
@@ -126,7 +124,7 @@ function render(message=''){
  <div class="api-step">
   <h3 id="actionTitle">Kiểm tra kết nối</h3>
   <p id="verified"></p><p id="reason"></p><p id="message" role="status"></p>
-  <div class="lineup"><button class="aiPrimary" id="test">Kiểm tra kết nối</button><button id="save">Lưu cấu hình</button><a id="continueTest" href="#text-testing">Thử tạo 3 ý tưởng →</a></div>
+  <div class="lineup"><button class="aiPrimary" id="test">Kiểm tra kết nối</button><button id="save">Lưu cấu hình</button></div>
   <details id="management"><summary>Quản lý khóa và hạn mức</summary>
    <small id="balance"></small>
    <div class="lineup"><button id="disconnect">Ngắt kết nối</button><button id="revoke">Thu hồi khóa chung</button><a id="billing" target="_blank" rel="noopener noreferrer">Thanh toán</a></div>
@@ -147,15 +145,14 @@ function render(message=''){
   const button=node('button',label)
   button.disabled=id==='google'
   button.onclick=()=>{mode.value='cloud';setup();provider.value=id;reset();provider.dispatchEvent(new Event('input',{bubbles:true}));provider.focus()}
-  const status=id==='google'?'Video và giọng nói · Chưa tích hợp':
+  const status=id==='google'?'Google Veo · Chỉ có trong Local':
    'Văn bản · '+(entry.provider===id&&ready?'Đã xác minh '+entry.model:stored(id)?'Đã lưu khóa':remembered(id)?'Đã ghi nhớ trên máy':'Chưa cấu hình')+
-   (id==='openai'?' · Hình ảnh chưa tích hợp':'')
+   (id==='openai'?' · Ảnh sản xuất trong Local':'')
   row.append(button,node('small',status));$('#accountList').append(row)
  }
  $('#state').textContent=entry.maintenance?'Đang bảo trì':ready?'READY':({MOCK:'Đang mô phỏng',LOCAL_READY:'Sẵn sàng',NOT_CONFIGURED:'Chưa kết nối',MISSING_API_KEY:'Thiếu khóa'})[entry.state]||'Cần kiểm tra'
  $('#state').dataset.ready=String(ready)
  $('#state').setAttribute('aria-label',entry.reason)
- $('#continueTest').hidden=!ready||tab!=='text'
  $('#balance').textContent=balance(entry)
  $('#message').textContent=message
  $('#reason').textContent=message===entry.reason||entry.state==='NOT_CONFIGURED'?'':entry.reason
@@ -217,7 +214,7 @@ function render(message=''){
  }
  setup();mode.onchange=setup;provider.onchange=reset;shared.onchange=sharing
  card.addEventListener('input',()=>{
-  $('#state').dataset.ready='false';$('#continueTest').hidden=true
+  $('#state').dataset.ready='false'
   $('#message').textContent='';$('#verified').textContent=''
   $('#reason').textContent='';$('#balance').textContent='';$('#state').textContent='Chưa lưu'
   $('#back').textContent='Quay lại'
@@ -227,7 +224,6 @@ function render(message=''){
   key.value='';key.readOnly=false;key.placeholder='Dán khóa mới';key.type='password'
   $('#show').hidden=false;$('#show').textContent='Hiện';$('#replace').hidden=true
   $('#persistence').hidden=!control||!state.vault?.supported
-  $('#continueTest').hidden=true
   $('#keyState').textContent='Khóa mới chỉ thay thế bản trên máy nếu chọn ghi nhớ.'
   key.focus()
  }

@@ -1,3 +1,4 @@
+import {mediaTools} from '../backend/media-tools.mjs'
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import fs from 'node:fs'
@@ -54,7 +55,7 @@ try {
  await page.waitForFunction(()=>document.querySelector('#player video').duration===12)
  const file=(await page.getAttribute('#player video','src')).slice(1)
  console.log(file)
- const frames=path=>execFileSync('./ffmpeg.exe',['-v','error','-i',home+'/'+path,'-an','-f','framemd5','-'],{encoding:'utf8'}).split('\n').filter(l=>/^0,/.test(l)).map(l=>l.split(',').pop())
+ const frames=path=>execFileSync(mediaTools().ffmpeg,['-v','error','-i',home+'/'+path,'-an','-f','framemd5','-'],{encoding:'utf8'}).split('\n').filter(l=>/^0,/.test(l)).map(l=>l.split(',').pop())
  const actual=frames(file)
  assert.equal(actual.length,288)
  assert.deepEqual(actual,demo.shots.flatMap(s=>frames(s.file)))

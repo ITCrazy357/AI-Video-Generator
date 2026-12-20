@@ -1,14 +1,14 @@
-import {api,home,url,stop,boot} from './harness.mjs'
+import {mediaTools} from '../backend/media-tools.mjs'
+import {api,url,stop} from './harness.mjs'
 import {createRequire} from 'node:module'
 import {longScript} from './long05.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {execFileSync} from 'node:child_process'
-import {performance} from 'node:perf_hooks'
-import {plan,defaults,shot,splitFrames,edit,summary,estimate,timeline,pin,touch} from '../shared/planning.mjs'
-import {audit,manifest,validateManifest,savePrompt,frameSignature,differences} from '../shared/production.mjs'
+import {plan,defaults,shot,splitFrames,edit,summary,estimate,timeline} from '../shared/planning.mjs'
+import {audit,manifest,validateManifest,savePrompt,differences} from '../shared/production.mjs'
 import {cameras} from '../shared/camera.mjs'
-import {find} from '../shared/creative.mjs'
+
 const folder='examples/phase05'
 fs.mkdirSync(folder,{recursive:true})
 const browser=await createRequire(import.meta.url)(process.env.PW||'playwright-core').chromium.launch({channel:'chrome'})
@@ -92,7 +92,7 @@ try{
  console.log(await page.locator('#popup').innerText())
  const wait=page.waitForEvent('download');await page.getByText('Tải Animatic MP4').click()
  await (await wait).saveAs(folder+'/Animatic.mp4')
- const result=execFileSync('./ffmpeg.exe',['-v','error','-i',folder+'/Animatic.mp4','-f','framemd5','-'],{encoding:'utf8',windowsHide:true})
+ const result=execFileSync(mediaTools().ffmpeg,['-v','error','-i',folder+'/Animatic.mp4','-f','framemd5','-'],{encoding:'utf8',windowsHide:true})
  assert.equal(result.split('\n').filter(x=>x.startsWith('0,')).length,288)
  assert.match(result,/960x540/);assert.match(result,/1\/24/)
  await close()

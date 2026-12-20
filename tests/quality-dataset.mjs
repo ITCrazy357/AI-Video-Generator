@@ -1,9 +1,10 @@
+import {mediaTools} from '../backend/media-tools.mjs'
 import fs from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 export function ff(args){
- return execFileSync('./ffmpeg.exe',['-v','error','-nostdin','-y','-filter_threads','1','-filter_complex_threads','1',...args],{encoding:'utf8',windowsHide:true,timeout:120000})
+ return execFileSync(mediaTools().ffmpeg,['-v','error','-nostdin','-y','-filter_threads','1','-filter_complex_threads','1',...args],{encoding:'utf8',windowsHide:true,timeout:120000})
 }
 const fps=24,width=320,height=180
 const test='testsrc2=size='+width+'x'+height+':rate='+fps
