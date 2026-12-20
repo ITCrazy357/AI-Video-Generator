@@ -1,3 +1,12 @@
+# Phase 13.2.1 · Phục hồi Gateway và đối soát ngoại tuyến · 20/12/2026
+
+- Trước sửa, nhánh main sạch tại `daeb093`. Giữ nguyên phiên Local cổng 4286. Không dùng kho đang chạy để thử. Không đổi schema SQLite 10 hay migration PostgreSQL 006.
+- Gộp giữ ngân sách và nhận quyền gửi vào cùng transaction. Token đã tồn tại không kích hoạt adapter lần nữa. Khôi phục khoản giữ cũ chưa gửi nếu có đủ bằng chứng, giữ ngân sách cho `SUBMITTING` quá hạn chuyển sang `UNKNOWN` và không tự gửi lại. [Quy tắc phục hồi](docs/BILLING_RECONCILIATION.md)
+- Quản lý API hiển thị riêng thông tin catalog, adapter, model đã kiểm tra kết nối và kết quả đã lưu trong phiên. Giao dịch văn bản thiếu mã có thể đối soát ngoại tuyến bằng chứng từ do người dùng kiểm tra. Lưu dấu băm mã chứng từ, kiểm tra trùng và cập nhật lịch sử cùng transaction. Giao diện giữ cách xem lịch sử với máy chủ cũ.
+- [Kiểm thử](docs/PHASE13_2_TESTING.md) trên bản sao trong TEMP, Node 22.23.2, Chrome hồ sơ tạm, FFmpeg, SQLite và cụm PostgreSQL 18 tạm trên loopback. Phase 13.1, 13.2 và 13.2.1 đạt trên cả hai database. Lượt thử Chrome 390 px ban đầu timeout khi tìm nhãn chọn giao dịch. Đổi sang tìm combobox theo tên truy cập, chạy lại đạt trên cả hai. Đã thử hủy xác nhận, xác nhận không tính phí, ghi phí khi mất mã, từ chối chứng từ trùng và từ chối phiên bản cũ.
+- Hồi quy Phase 01–09 đạt 16/16. Sau khi bổ sung quét muộn cho lần khởi động lại sớm và tương thích giao diện với server cũ, chạy lại riêng Phase 04.1, 07.1, 13.1, 13.2, 13.2.1, Demo 09.2, Portfolio, guided-ui, local-launch, 11 và 12 đều đạt. Pipeline và UI xuất MP4 Mock 12 giây, 288 frame và ZIP.
+- Chỉ dùng Mock, HTTP giả và dữ liệu thử. Mô phỏng gián đoạn bằng cách kết thúc tiến trình thử và kiểm tra mốc hết hạn bằng đồng hồ giả định. Chưa xác minh tài khoản, hóa đơn hoặc chất lượng đầu ra thật. Không có phí AI. Chưa triển khai Phase 13.3.
+
 # Khởi động Local trên Windows · 16/12/2026
 
 - Tái hiện thông báo khởi động chung khi cổng đã bị chiếm. Chưa xác minh nguyên nhân trên máy người dùng.

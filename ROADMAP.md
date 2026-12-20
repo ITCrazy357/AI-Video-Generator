@@ -16,6 +16,7 @@ Khung Hình phục vụ hai mục đích. Local Mode là công cụ sản xuất
 | 12 | Thiết kế lại không gian xưởng, Dashboard, Xưởng tự động, Timeline và Portfolio. [Bàn giao và phạm vi nghiệm thu](docs/PHASE12_HANDOFF.md). |
 | 13.1 | Nền tảng provider, catalog model, định tuyến, dự toán, ngân sách và sổ đối soát. Bàn giao Local/Mock, Live giữ tắt. [Phạm vi](docs/PHASE13_1_HANDOFF.md) |
 | 13.2 | Gateway Text AI có dự toán và xác nhận, kiểm thử tài khoản thủ công, ngữ cảnh chương cảnh và Pipeline kết hợp. Nghiệm thu bằng tài khoản thật còn chờ. [Bàn giao](docs/PHASE13_2_HANDOFF.md) |
+| 13.2.1 | Giữ ngân sách và nhận quyền gửi trong cùng transaction, phục hồi sau gián đoạn, [đối soát khi mất mã](docs/BILLING_RECONCILIATION.md) và phân biệt trạng thái model theo phiên. |
 | 13.3+ | Tích hợp các nhóm media theo yêu cầu từng phase sau. |
 | 14 | Portfolio Finalization, Documentation và Release. |
 

@@ -69,7 +69,10 @@ try{
  assert.deepEqual(await post('/ai-settings',cookie,{op:'routing'}),[])
  await post(demoAI,cookie,{op:'routing'},401)
  await post(demoAI,other,{op:'catalog'},403,{'X-Key':'fixture-header-value'})
- for(const op of ['budgets','history','errors'])await post(demoAI,other,{op},403)
+ for(const op of ['budgets','history','errors','unresolved','review-missing']){
+  await post(demoAI,other,{op},403)
+  await post('/ai-settings',cookie,{op},403)
+ }
  const sampleEstimate=await post(demoAI,other,{op:'estimate',input:{seconds:12,simulate:false}})
  assert.equal(sampleEstimate.basis,'MOCK_FIXTURE')
  assert.equal((await get(demo+'/demo/1.mp4',cookie)).status,401)

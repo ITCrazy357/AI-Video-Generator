@@ -3,9 +3,10 @@ import {check} from '../errors.mjs'
 import {config} from '../config.mjs'
 import {read} from '../repository.mjs'
 import {inspect} from '../access.mjs'
+import {sessionFor} from '../text/session.mjs'
 import {catalog,modelFor,tasks} from './registry.mjs'
 import {resolveModel,validateCapability} from './routing.mjs'
-import {budgets,recentUsage,saveBudget} from './ledger.mjs'
+import {budgets,recentUsage,reviewMissingReference,saveBudget} from './ledger.mjs'
 import {estimator} from './pricing.mjs'
 
 const scopes=['APP','GROUP','PROJECT','SHOT']
@@ -52,16 +53,31 @@ export async function aiSettings(b,key,client){
  const portfolio=config.features.portfolioGuest
  if(b.op==='catalog'){
   const value=catalog(portfolio)
-  const access=Object.keys(tasks).map(key=>tasks[key][0]).filter((g,i,groups)=>g!=='sfx'&&groups.indexOf(g)===i)
-   .map(group=>inspect(client,group))
-  return {...value,portfolio,portfolioMode:config.features.portfolioMode,
-   providers:value.providers.map(p=>({...p,connection:access.some(row=>row.provider===p.id&&row.state==='READY')?'READY':
-    p.mode==='MOCK'?'FIXTURE':'NOT_CONFIGURED',verifiedModels:value.models.filter(m=>m.providerId===p.id&&m.verification==='PUBLIC_DOCS').length}))}
+  const text=inspect(client,'text')
+  const models=value.models.map(m=>{
+   const adapter=value.providers.find(p=>p.id===m.providerId)?.adapter
+   const implemented=m.mode!=='CLOUD'||m.category==='text'&&adapter==='legacy-text'
+   const ready=m.mode==='CLOUD'&&implemented&&text.state==='READY'&&m.providerId===text.provider&&m.providerModelId===text.model
+   return {...m,implemented,accountAccess:m.mode!=='CLOUD'?null:ready?'READY':'NOT_CONFIGURED',
+    generatedInSession:ready&&sessionFor('text',client)?.generated===true}
+  })
+  return {...value,models,portfolio,portfolioMode:config.features.portfolioMode,
+   providers:value.providers.map(p=>{
+    const own=models.filter(m=>m.providerId===p.id)
+    const verifiedModels=own.filter(m=>m.accountAccess==='READY').length
+    return {...p,verifiedModels,documentedModels:own.filter(m=>m.verification==='PUBLIC_DOCS').length,
+     connection:verifiedModels?'READY':p.mode==='MOCK'?'FIXTURE':p.mode==='LOCAL'?'LOCAL_IMPLEMENTATION':'NOT_CONFIGURED'}
+   })}
  }
  if(b.op==='estimate')return estimator(portfolio?{...b.input,simulate:true,models:{}}:b.input??{})
  if(b.op==='routing')return modelSettings(portfolio?null:b.project)
  if(b.op==='save-routing')return saveRouting(b)
  check(!portfolio,'Nhật ký và ngân sách dành cho kho Local.',403)
+ if(b.op==='unresolved'||b.op==='review-missing'){
+  check(config.features.localWorkspace&&client,'Mở phiên Local để đối soát.',403)
+  await activeProject(b.project)
+  return b.op==='unresolved'?recentUsage(b.project,false,true):reviewMissingReference(b)
+ }
  if(b.op==='budgets'){await activeProject(b.project);return budgets(b.project)}
  if(b.op==='save-budget'){await activeProject(b.project);return saveBudget(b.project,b)}
  if(b.op==='history'||b.op==='errors')return recentUsage(b.project,b.op==='errors')

@@ -135,7 +135,31 @@ export async function settle(token,{state,actual=null,refunded=0,providerJob=nul
  })
 }
 export async function expireSubmissions(before){
- return run("UPDATE ai_ledger SET state='UNKNOWN',error_code='WORKER_INTERRUPTED',updated=? WHERE state='SUBMITTING' AND updated<=?",now(),before)
+ return tx(async()=>{
+  // Older versions committed RESERVED before claiming. A successful claim is
+  // mandatory before I/O. Never infer rejection from the age of a claimed job.
+  const stamp=now()
+  const candidates=await all(`SELECT id,project,snapshot FROM ai_ledger
+   WHERE mode='CLOUD' AND state='RESERVED' AND updated<=? AND updated=created
+   AND provider_job IS NULL AND actual IS NULL AND refunded=0 AND error_code IS NULL AND evidence_code IS NULL
+   AND NOT EXISTS (SELECT 1 FROM usage_logs u WHERE u.id=ai_ledger.id AND
+    (u.project<>ai_ledger.project OR u.operation<>ai_ledger.operation OR u.provider<>ai_ledger.provider
+     OR u.status='DONE' OR u.cost IS NOT NULL OR u.total_tokens IS NOT NULL
+     OR u.input_tokens IS NOT NULL OR u.output_tokens IS NOT NULL))`,before)
+  let released=0
+  for(const row of candidates){
+   let snapshot
+   try{snapshot=JSON.parse(row.snapshot)}catch{continue}
+   if(!snapshot?.pricing||!snapshot.providerModel||snapshot.receipt)continue
+   const claim=await run(`UPDATE ai_ledger SET state='RELEASED',updated=?,error_code='INTERRUPTED_BEFORE_SUBMIT',
+    evidence_code='NEVER_CLAIMED' WHERE id=? AND state='RESERVED' AND updated<=?`,stamp,row.id,before)
+   if(!claim.changes)continue
+   released++
+   await run("UPDATE usage_logs SET status='FAILED',cost=0 WHERE id=? AND project=? AND status IN ('UNKNOWN','GENERATING')",row.id,row.project)
+  }
+  const expired=await run("UPDATE ai_ledger SET state='UNKNOWN',error_code='WORKER_INTERRUPTED',updated=? WHERE state='SUBMITTING' AND updated<=?",stamp,before)
+  return {changes:expired.changes+released,released,unknown:expired.changes}
+ })
 }
 export const usageEntry=rowFor
 export async function markContent(token,status){
@@ -148,11 +172,46 @@ export async function markContent(token,status){
   await run('UPDATE ai_ledger SET snapshot=?,updated=? WHERE id=?',JSON.stringify(snapshot),now(),token)
  })
 }
-export async function recentUsage(project,errors=false){
+export async function recentUsage(project,errors=false,unresolved=false){
  if(project)budgetTarget(project,'PROJECT')
  const filters=[...(project?['project=?']:[]),...(errors?["(error_code IS NOT NULL OR state='UNKNOWN')"]:[])]
+ if(unresolved)filters.push("mode='CLOUD' AND state='UNKNOWN'")
  const where=filters.length?' WHERE '+filters.join(' AND '):''
- const rows=await all('SELECT id,project,run_id,stage,task,provider,model,mode,reserved,actual,refunded,state,error_code,updated,provider_job,snapshot FROM ai_ledger'+
-  where+' ORDER BY updated DESC,id DESC LIMIT 100',...(project?[project]:[]))
+ const order=unresolved?' ORDER BY updated,id':' ORDER BY updated DESC,id DESC'
+ const rows=await all('SELECT id,project,run_id,stage,task,provider,model,mode,reserved,actual,refunded,state,error_code,created,updated,provider_job,snapshot FROM ai_ledger'+
+  where+order+' LIMIT 100',...(project?[project]:[]))
  return rows.map(({snapshot,...row})=>({...row,receipt:JSON.parse(snapshot).receipt??null}))
+}
+
+// Local accounting only. No provider access, automatic retry or inferred refund.
+export async function reviewMissingReference(b){
+ const {project,request,provider,model,updated,decision,documentId,confirmed}=b
+ check(id.test(request??'')&&confirmed===true&&['BILLED','NOT_BILLED'].includes(decision),
+  'Cần xác nhận đã kiểm tra chứng từ của nhà cung cấp.')
+ check(typeof documentId==='string'&&/^[a-z0-9][a-z0-9._/-]{5,95}$/i.test(documentId)&&
+  !/^sk-/i.test(documentId)&&!id.test(documentId),'Dùng mã dòng hóa đơn hoặc mã hỗ trợ riêng cho giao dịch.')
+ const billed=decision==='BILLED'
+ const actual=billed?usd(b.usd):null
+ check(billed?actual>0:b.usd==null,'Kiểm tra khoản phí và loại chứng từ.')
+ return tx(async()=>{
+  const row=await rowFor(request)
+  check(row?.project===project&&row.mode==='CLOUD'&&tasks[row.task]?.[0]==='text'&&row.provider===provider&&
+   row.model===model&&row.state==='UNKNOWN'&&row.updated===updated,'Giao dịch đã thay đổi. Tải lại lịch sử.',409)
+  const prior=JSON.parse(row.snapshot).receipt
+  check(!row.provider_job&&!prior?.providerRequest&&!prior?.generationId&&!prior?.review&&row.actual===null,
+   'Giao dịch có mã đối soát hoặc đã được xử lý.',409)
+  const log=await one('SELECT status,meta FROM usage_logs WHERE id=? AND project=? AND operation=? AND provider=? AND model=?',
+   request,project,row.operation,provider,JSON.parse(row.snapshot).providerModel)
+  check(log&&log.status!=='GENERATING'&&JSON.parse(log.meta||'{}').metered===true,
+   'Chưa đủ thông tin để đối chiếu với lịch sử văn bản.',409)
+  const digest=hash([provider,documentId.toUpperCase()])
+  check(!await one("SELECT id FROM ai_ledger WHERE provider=? AND json_extract(snapshot,'$.receipt.review.digest')=? LIMIT 1",provider,digest),
+   'Mã chứng từ đã được dùng cho giao dịch khác.',409)
+  const review={decision,digest,reviewedAt:now(),originalError:row.error_code}
+  const result=await settle(request,{state:billed?'SETTLED':'RELEASED',actual,confirmed:true,
+   code:row.error_code,receipt:{costSource:'OPERATOR_DOCUMENT',review}})
+  await run("UPDATE usage_logs SET cost=?,status=CASE WHEN status='UNKNOWN' THEN 'FAILED' ELSE status END WHERE id=? AND project=?",
+   (actual??0)/1e9,request,project)
+  return {id:result.id,state:result.state,actual:result.actual}
+ })
 }

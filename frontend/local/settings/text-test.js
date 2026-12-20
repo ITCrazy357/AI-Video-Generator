@@ -6,7 +6,7 @@ const usd=value=>value==null?'Chưa xác định':(value/1e9).toLocaleString('vi
 async function post(route,body){
  const response=await fetch('./'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
  const value=await response.json()
- if(!response.ok)throw Error(value.error)
+ if(!response.ok)throw Object.assign(Error(value.error),{status:response.status})
  return value
 }
 export function confirmTextQuote(quote){
@@ -79,6 +79,8 @@ export async function renderTextTest(card,state){
   const rows=await post('list',{})
   project.replaceChildren(new Option('Chọn dự án thử',''),...rows.filter(p=>p.status==='ACTIVE').map(p=>new Option(p.title,p.id)))
   project.value=selected
+  resetReview()
+  output.textContent='';report.open=false
   await show()
  }
  function current(){return cases.find(([id])=>id===casesField.value)}
@@ -110,8 +112,20 @@ export async function renderTextTest(card,state){
  }
  function connectLink(){const el=node('a','Mở kết nối AI văn bản');el.href='#text';return el}
  const connected=state.enabled&&state.entries.some(x=>x.group==='text'&&x.state==='READY')
- const audit=element('details');audit.append(node('summary','Ghi hóa đơn đã kiểm tra'),label('Yêu cầu',invoices),label('Số tiền thực tế (USD)',invoice))
- project.onchange=casesField.onchange=()=>show().catch(error=>{status.textContent=error.message})
+ const audit=element('details')
+ const decision=select([['','Chọn kết quả đối chiếu'],['BILLED','Có dòng hóa đơn tính phí'],['NOT_BILLED','Nhà cung cấp xác nhận không tính phí']])
+ const documentId=element('input')
+ documentId.autocomplete='off';documentId.maxLength=96
+ const proof=element('div'),amount=label('Số tiền thực tế (USD)',invoice),summary=node('p')
+ proof.append(node('p','Thiếu mã phản hồi. Giữ ngân sách cho đến khi đối chiếu đúng lượt với hóa đơn hoặc hỗ trợ của nhà cung cấp. Chỉ nhập mã chứng từ riêng cho lượt này. Không nhập khóa hay nội dung hóa đơn.'),
+  label('Bằng chứng',decision),label('Mã dòng hóa đơn hoặc phiếu hỗ trợ',documentId))
+ audit.append(node('summary','Đối soát theo chứng từ'),label('Yêu cầu',invoices),summary,proof,amount)
+ project.onchange=()=>{
+  resetReview()
+  output.textContent='';report.open=false
+  show().catch(error=>{status.textContent=error.message})
+ }
+ casesField.onchange=()=>show().catch(error=>{status.textContent=error.message})
  const create=action('Tạo dự án thử và đặt trần 0,10 USD',async()=>{
   const withTime=new Date().toLocaleTimeString('vi')
   const created=await post('create',{doc:{title:'Kiểm thử Text AI · '+withTime,ratio:'16:9',secs:4,count:3,shots:[],audio:false}})
@@ -169,31 +183,73 @@ export async function renderTextTest(card,state){
   await projectApi('assemble-chapters',{rev:v.rev})
   status.textContent='Mở Xưởng biên kịch để kiểm tra bản ghép.'
  })
- const historyButton=action('Xem lịch sử và đối soát',async()=>{
-  if(!project.value)throw Error('Chọn dự án thử.')
-  const rows=await post('ai-settings',{op:'history',project:project.value})
-  output.textContent=JSON.stringify(rows,null,2);report.open=true
-  pendingRows=rows.filter(row=>row.state==='UNKNOWN'&&row.provider_job)
-  invoices.replaceChildren(new Option('Chọn giao dịch cần đối soát',''),...pendingRows.map(row=>new Option(row.provider+' · '+row.provider_job,row.id)))
-  const pending=pendingRows.find(row=>row.provider==='openrouter')
-  if(pending&&confirm('Tra cứu phí của yêu cầu OpenRouter '+pending.id+'?')){
-   await projectApi('reconcile-live',{request:pending.id})
-   status.textContent='Đã cập nhật chi phí từ bằng chứng OpenRouter.'
-  }
- })
- const saveInvoice=node('button','Ghi số tiền từ hóa đơn')
- saveInvoice.type='button'
- saveInvoice.onclick=async()=>{
-  const pending=pendingRows.find(row=>row.id===invoices.value&&row.project===project.value)
-  if(!pending||!invoice.value.trim()){status.textContent='Chọn đúng giao dịch và nhập số tiền.';return}
-  if(!confirm('Xác nhận hóa đơn có mã '+pending.provider_job+' và số tiền '+invoice.value+' USD?'))return
-  saveInvoice.disabled=true
-  try{await projectApi('invoice-live',{request:pending.id,reference:pending.provider_job,usd:invoice.value.trim()})
-   status.textContent='Đã ghi chi phí từ hóa đơn đã xác nhận.'
-  }catch(error){status.textContent=error.message}
-  finally{saveInvoice.disabled=false}
+ const reference=row=>row.provider_job||row.receipt?.providerRequest||row.receipt?.generationId
+ const selectedReview=()=>pendingRows.find(row=>row.id===invoices.value&&row.project===project.value)
+ function selectReview(){
+  const row=selectedReview()
+  decision.value=documentId.value=invoice.value=''
+  summary.textContent=row?[row.model,row.task,new Date(row.created).toLocaleString('vi'),usd(row.reserved),row.id].join(' · '):''
+  proof.hidden=!row||!!reference(row)
+  amount.hidden=!row||!reference(row)
+  lookup.hidden=!row?.provider_job||row.provider!=='openrouter'
+  saveInvoice.hidden=!row
  }
- audit.append(saveInvoice)
+ function resetReview(rows=[]){
+  pendingRows=rows
+  invoices.replaceChildren(new Option('Chọn giao dịch cần đối soát',''),...rows.map(row=>
+   new Option(row.provider+' · '+(reference(row)||'Thiếu mã · '+row.id),row.id)))
+  audit.hidden=!rows.length
+  audit.open=!!rows.length
+  selectReview()
+ }
+ async function loadHistory(){
+  const id=project.value
+  if(!id)throw Error('Chọn dự án thử.')
+  const history=await post('ai-settings',{op:'history',project:id})
+  // An older running server may already be serving the new static files.
+  let unresolved
+  try{unresolved=await post('ai-settings',{op:'unresolved',project:id})}
+  catch(error){if(error.status!==404)throw error}
+  if(project.value!==id)return
+  output.textContent=JSON.stringify(history,null,2);report.open=true
+  if(!unresolved){
+   resetReview(history.filter(row=>row.state==='UNKNOWN'&&reference(row)))
+   status.textContent='Máy chủ hiện tại chỉ hỗ trợ đối soát khi đã có mã giao dịch.'
+   return
+  }
+  resetReview(unresolved)
+  if(!unresolved.length)status.textContent='Không có giao dịch chờ đối soát.'
+ }
+ const historyButton=action('Xem lịch sử và đối soát',loadHistory)
+ const lookup=action('Tra cứu phí OpenRouter',async()=>{
+  const row=selectedReview()
+  if(!row||!confirm('Tra cứu phí của yêu cầu OpenRouter '+row.id+'?'))return
+  await projectApi('reconcile-live',{request:row.id})
+  if(row.project===project.value)await loadHistory()
+ })
+ const saveInvoice=action('Xác nhận đối soát',async()=>{
+  const row=selectedReview()
+  if(!row)return
+  const ref=reference(row),free=!ref&&decision.value==='NOT_BILLED'
+  if(!ref&&(!decision.value||!documentId.value.trim()))throw Error('Chọn kết quả và nhập mã chứng từ.')
+  const dollars=invoice.value.trim()
+  if(!free&&!dollars)throw Error('Nhập số tiền trên hóa đơn.')
+  const result=free?'giải phóng khoản giữ do nhà cung cấp xác nhận không tính phí':'ghi nhận '+dollars+' USD'
+  if(!confirm('Đã đối chiếu đúng giao dịch '+row.id+' với chứng từ và xác nhận '+result+'?'))return
+  if(ref)await projectApi('invoice-live',{request:row.id,reference:ref,usd:dollars})
+  else await post('ai-settings',{op:'review-missing',project:row.project,request:row.id,provider:row.provider,model:row.model,
+   updated:row.updated,documentId:documentId.value.trim(),decision:decision.value,confirmed:true,...(free?{}:{usd:dollars})})
+  if(row.project!==project.value)return
+  await loadHistory()
+  status.textContent='Đã đối soát theo chứng từ. Không gửi lại yêu cầu tạo nội dung.'
+ })
+ invoices.onchange=selectReview
+ decision.onchange=()=>{
+  amount.hidden=decision.value!=='BILLED'
+  invoice.value=''
+ }
+ audit.append(lookup,saveInvoice)
+ resetReview()
  const editor=node('a','Mở Xưởng biên kịch của dự án');editor.href='./studio.html'
  editor.onclick=event=>{event.preventDefault();if(project.value)location.assign('./studio.html?id='+encodeURIComponent(project.value))}
  card.classList.add('test-setup')

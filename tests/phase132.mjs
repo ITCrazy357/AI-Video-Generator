@@ -119,6 +119,11 @@ try{
  await api('access',connect,200,{credential:key})
  await studio('preview',args(),403)
  await activate()
+ const catalog=async()=>api('ai-settings',{op:'catalog'})
+ const connectedModel=async()=>(await catalog()).models.find(m=>m.providerId==='openrouter'&&m.providerModelId===router)
+ assert.equal((await connectedModel()).accountAccess,'READY')
+ assert.equal((await connectedModel()).generatedInSession,false)
+ assert.equal((await catalog()).models.filter(m=>m.accountAccess==='READY').length,1)
  await studio('preview',args(),409)
  await api('ai-settings',{op:'save-budget',project:id,scope:'PROJECT',usd:'0.10',parallel:1,revision:0})
  const first=args(),quote=await studio('preview',first)
@@ -133,6 +138,7 @@ try{
  assert.equal(wire.provider.allow_fallbacks,false)
  assert.deepEqual(wire.provider.max_price,{prompt:0.4,completion:1.6})
  assert.equal((await history())[0].receipt.contentStatus,'COMMITTED')
+ assert.equal((await connectedModel()).generatedInSession,true)
  await studio('generate',{...first,confirmation:quote.nonce},409)
  pass('Model discovery, session activation, price and nonce gate, exact structured contract and no double submit')
  for(const kind of ['invalid','schema','cut','empty','refusal','rate','credits','missing-cost','disconnect']){
@@ -150,6 +156,18 @@ try{
    if(kind==='missing-cost'){
     const done=await studio('reconcile-live',{request:job.token})
     assert.equal(done.actual,2000000)
+   }else{
+    const calls=count
+    const pending=await api('ai-settings',{op:'unresolved',project:id})
+    assert.equal(pending.length,1)
+    assert.equal(pending[0].provider_job,null)
+    const review={op:'review-missing',project:id,request:job.token,provider:charge.provider,model:charge.model,
+     updated:charge.updated,confirmed:true,decision:'NOT_BILLED',documentId:'support-fixture-01'}
+    await api('ai-settings',{...review,confirmed:false},400)
+    await api('ai-settings',{...review,documentId:''},400)
+    assert.equal((await api('ai-settings',review)).state,'RELEASED')
+    await api('ai-settings',review,409)
+    assert.equal(count,calls)
    }
   }else{
    assert.equal(charge.state,'SETTLED')
@@ -172,7 +190,26 @@ try{
  assert(attempts.every(x=>x.status==='fulfilled'))
  assert.equal((await history()).filter(row=>race.some(x=>x.token===row.id)).length,1)
  await stop();await start()
+ assert.equal((await connectedModel()).accountAccess,'NOT_CONFIGURED')
+ assert.equal((await connectedModel()).generatedInSession,false)
  await studio('preview',args(),403)
+ const [orphan]=await api('ai-settings',{op:'unresolved',project:id})
+ const proof={op:'review-missing',project:id,request:orphan.id,provider:orphan.provider,model:orphan.model,
+  updated:orphan.updated,decision:'BILLED',documentId:'invoice-fixture-02',usd:'0.003',confirmed:true}
+ await api('ai-settings',{...proof,documentId:'SUPPORT-fixture-01'},409)
+ await api('ai-settings',{...proof,provider:'openai'},409)
+ await api('ai-settings',{...proof,updated:'stale'},409)
+ await api('ai-settings',{...proof,project:created.id},409)
+ await api('ai-settings',{...proof,usd:'0'},400)
+ const reviewed=await api('ai-settings',proof)
+ assert.equal(reviewed.state,'SETTLED')
+ assert.equal(reviewed.actual,3000000)
+ assert.equal((await api('ai-settings',{op:'unresolved',project:id})).length,0)
+ const audited=(await history()).find(row=>row.id===orphan.id)
+ assert.equal(audited.receipt.review.originalError,'SUBMIT_UNCERTAIN')
+ assert.equal(audited.receipt.contentStatus,'FAILED')
+ assert(!JSON.stringify(audited).includes(proof.documentId))
+ pass('Offline review requires explicit evidence, binds the row, prevents reuse and never resubmits')
  fault=''
  const directProject=await api('create',{doc:{title:'Phase 13.2 · Kiểm thử OpenAI Direct',ratio:'16:9',secs:4,count:3,audio:false,shots:[]}})
  id=directProject.id;await draft()
@@ -187,6 +224,7 @@ try{
  assert(!wire.provider)
  const directRow=(await history()).find(row=>row.id===directJob.token)
  assert.equal(directRow.state,'UNKNOWN')
+ await api('ai-settings',{...proof,request:directRow.id,project:id,provider:directRow.provider,model:directRow.model,updated:directRow.updated},409)
  await studio('invoice-live',{request:directJob.token,reference:directRow.provider_job,usd:'0.002'})
  pass('Concurrent tabs, timeout, memory-only connection after restart and Direct contract with invoice evidence')
 

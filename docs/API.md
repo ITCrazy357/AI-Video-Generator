@@ -167,3 +167,16 @@ Portfolio chỉ đọc catalog Mock và mô phỏng dự toán. Demo cho lưu đ
 `/studio` có `preview` và `generate` cho Text AI Cloud. Cùng token, operation, revision, model và nội dung phải khớp nonce từ bản xem trước. `activate` yêu cầu kết nối READY và xác nhận trong phiên. `reconcile-live` truy vấn chi phí OpenRouter khi có mã generation. `invoice-live` ghi khoản đối soát có mã giao dịch khớp, do người dùng xác nhận. Các thao tác chương, hồ sơ và prompt dùng revision cũ để phát hiện chỉnh sửa đồng thời.
 
 `/pipeline` nhận `ai.textMode`. Với `CLOUD`, `text-preview` và `text-submit` chỉ dùng ở stage văn bản đang BLOCKED. Trình dựng tiếp tục dùng nguồn đã chọn và yêu cầu quyền duyệt độc lập. [Kiến trúc](TEXT_AI_ARCHITECTURE.md)
+
+## Phase 13.2.1 · Đối soát ngoại tuyến
+
+`POST /ai-settings` bổ sung hai thao tác giới hạn cho phiên Local và dự án đang hoạt động. Không yêu cầu bật Live. Demo và Portfolio từ chối cả hai.
+
+| Thao tác | Dữ liệu và điều kiện |
+| --- | --- |
+| `unresolved` | `project`. Trả tối đa 100 khoản Cloud `UNKNOWN` cũ nhất, gồm cả giao dịch thiếu mã phản hồi. |
+| `review-missing` | `project`, `request`, `provider`, `model`, `updated` phải khớp đúng bản ghi văn bản thiếu mã. Cần `confirmed: true` và `documentId` riêng cho giao dịch. `decision: BILLED` cần `usd` là chuỗi số dương. `NOT_BILLED` yêu cầu bằng chứng nhà cung cấp không tính phí và bỏ trường `usd`. |
+
+Mã chứng từ dài 6–96 ký tự, bắt đầu bằng chữ hoặc số ASCII, có thể chứa dấu chấm, gạch dưới, gạch ngang và gạch chéo. Không dùng ID nội bộ làm mã chứng từ. Giao dịch đã thay đổi, không khớp hoặc dùng lại chứng từ trả 409. [Quy trình và giới hạn](BILLING_RECONCILIATION.md)
+
+`catalog` bổ sung `implemented`, `accountAccess` và `generatedInSession` theo từng model. `documentedModels` đếm model có tài liệu công khai. `verifiedModels` đếm model có kết nối READY trong phiên hiện tại.

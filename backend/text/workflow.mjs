@@ -351,7 +351,7 @@ async function generate(b,client){
    usage=result.usage;apply(result.content)
   }
   signal.throwIfAborted()
-  return await tx(async ()=>{
+  const committed=await tx(async ()=>{
    await current(b)
    s.origins={...s.origins,[b.step]:{provider:cfg.provider,model:cfg.model,request:b.token}}
    const v=await record(p,s,b.step,{...meta,request:b.token})
@@ -359,6 +359,8 @@ async function generate(b,client){
    if(quote)await markContent(b.token,'COMMITTED')
    return await view(await read(p.id))
   })
+  if(quote)session.generated=true
+  return committed
  }catch(e){
   const row=quote&&await usageEntry(b.token)
   if(quote){

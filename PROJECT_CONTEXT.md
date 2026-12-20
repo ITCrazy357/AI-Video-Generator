@@ -104,3 +104,7 @@ Các trang Local và xưởng khách Portfolio dùng cùng hệ thống màu, th
 ## Phase 13.2 · Text AI và tư duy kịch bản
 
 Kiến trúc Local có hai lớp kích hoạt. Launcher riêng cho phép kết nối Text AI và người dùng chủ động bật quyền theo phiên sau khi xác minh tài khoản. Mỗi yêu cầu văn bản Cloud có dự toán, nonce gắn với revision và giữ ngân sách bằng Ledger. Worker Pipeline tạm dừng để người dùng xác nhận văn bản, dùng tiếp dữ liệu đã lưu và giữ quyền duyệt. Kết quả phân tích, đề xuất prompt và từng chương lưu theo revision. Xem [kiến trúc](docs/TEXT_AI_ARCHITECTURE.md) và [bàn giao](docs/PHASE13_2_HANDOFF.md).
+
+## Phase 13.2.1 · Phục hồi và đối soát
+
+Gateway ghi khoản giữ và quyền gửi cùng transaction trước khi gọi adapter. Local hỗ trợ [đối soát theo chứng từ](docs/BILLING_RECONCILIATION.md) cho giao dịch văn bản mất mã phản hồi. Giữ SQLite v10 và PostgreSQL 006. Danh mục hiển thị riêng kết nối và kết quả tạo nội dung trong phiên. Chưa nghiệm thu tài khoản thật.

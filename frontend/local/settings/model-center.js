@@ -26,7 +26,7 @@ const price=value=>value==null?'Chưa có dữ liệu giá':
 const format=(n)=>n.toLocaleString('vi')
 const stateLabel={
  AVAILABLE:'Có trong kho',UNVERIFIED:'Quyền tài khoản chưa xác minh',DEPRECATED:'Đã thông báo ngừng',UNAVAILABLE:'Không khả dụng',
- FIXTURE:'Dữ liệu Mock',MOCK_FIXTURE:'Dự toán mô phỏng',PUBLIC_DOCS:'Xác minh qua tài liệu',LOCAL_IMPLEMENTATION:'Xử lý trên máy',
+ FIXTURE:'Dữ liệu Mock',MOCK_FIXTURE:'Dự toán mô phỏng',PUBLIC_DOCS:'Có trong tài liệu',LOCAL_IMPLEMENTATION:'Xử lý trên máy',
  NOT_CONFIGURED:'Chưa cấu hình',READY:'Đã kiểm tra kết nối',UNKNOWN:'Chưa đối soát',RESERVED:'Đã giữ ngân sách',
  SUBMITTING:'Đang gửi',PENDING:'Đang chờ',SETTLED:'Đã ghi nhận',RELEASED:'Đã giải phóng',NOT_REQUESTED:'Không sử dụng'
 }
@@ -69,9 +69,19 @@ function providerList(card,registry,access){
   return [item.name,item.type,item.adapter?'Có adapter':'Chưa có adapter',stateLabel[item.connection],
    entries.some(x=>x.hasKey)?'Đã nhập':'Chưa nhập',checked?new Date(checked).toLocaleString('vi'):'Chưa kiểm tra',
    registry.models.filter(model=>model.providerId===item.id).map(model=>model.category).filter((value,i,all)=>all.indexOf(value)===i).join(', ')||'—',
-   item.verifiedModels,item.docs?link(item.docs):'—']
+   item.mode==='CLOUD'&&item.documentedModels!=null?item.documentedModels+' / '+item.verifiedModels:'—',item.docs?link(item.docs):'—']
  })
- card.append(table(['Nhà cung cấp','Loại','Thực thi','Kết nối','API key','Lần kiểm tra','Nhóm','Model xác minh','Tài liệu'],rows))
+ card.append(table(['Nhà cung cấp','Loại','Thực thi','Kết nối','API key','Lần kiểm tra','Nhóm','Model công bố / đã kết nối','Tài liệu'],rows))
+}
+
+function modelStatus(m){
+ if(m.mode!=='CLOUD')return stateLabel[m.verification]
+ if(m.implemented==null)return stateLabel[m.availability]+' · '+stateLabel[m.verification]
+ const lifecycle=['DEPRECATED','UNAVAILABLE','DISABLED'].includes(m.availability)?stateLabel[m.availability]:null
+ return [lifecycle,m.implemented?'Có adapter':'Chỉ có trong danh mục',
+  m.implemented&&(m.accountAccess==='READY'?'Đã kiểm tra kết nối':'Chưa xác minh kết nối'),
+  m.generatedInSession?'Đã tạo nội dung trong phiên':m.accountAccess==='READY'?'Chưa tạo nội dung trong phiên':null
+ ].filter(Boolean).join(' · ')
 }
 
 function modelList(card,registry){
@@ -88,7 +98,8 @@ function modelList(card,registry){
    const limits=Object.entries(item.limits).map(([key,value])=>key+' '+(Array.isArray(value)?value.join(', '):value)).join(' · ')
    const rate=item.price?item.price.rates.map(row=>price(row.amount)+' / '+format(row.per)+' '+row.unit).join(' · '):price(null)
    dialog.append(text('h3',item.name+' · '+item.providerId),text('p',item.providerModelId+' · '+stateLabel[item.verification]),
-    text('p',item.capabilities.join(', ')),text('p',limits||'Giới hạn chưa xác minh'),text('p',rate))
+    text('p',modelStatus(item)),text('p',item.capabilities.join(', ')),text('p',limits||'Giới hạn chưa xác minh'),text('p',rate))
+   if(item.mode==='CLOUD')dialog.append(text('p','Chất lượng đầu ra cần được người dùng nghiệm thu riêng.'))
    if(item.docs)dialog.append(link(item.docs))
   }
   dialog.append(button('Đóng',()=>dialog.close()))
@@ -107,7 +118,7 @@ function modelList(card,registry){
    choice.onchange=()=>{if(choice.checked)selected.add(m.id);else selected.delete(m.id);compare.disabled=selected.size<2}
    const choose=text('a','Đặt mặc định');choose.href='#routing?model='+encodeURIComponent(m.id)
    return [choice,m.name+' · '+m.providerId,m.category+' · '+m.capabilities.join(', '),m.price?'Có giá công bố':m.mode==='CLOUD'?price(null):'0 USD API',
-    stateLabel[m.availability]+' · '+stateLabel[m.verification],area('lineup',button('Chi tiết',()=>detail([m])),
+    modelStatus(m),area('lineup',button('Chi tiết',()=>detail([m])),
      ...(['DEPRECATED','UNAVAILABLE','DISABLED'].includes(m.availability)?[]:[choose]))]
   }),true)]:[text('p','Không có model phù hợp.','kh-empty')]))
   compare.disabled=selected.size<2

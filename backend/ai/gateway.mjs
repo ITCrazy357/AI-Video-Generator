@@ -1,4 +1,5 @@
 import {guard} from '../access.mjs'
+import {tx} from '../database.mjs'
 import {textProviders} from '../providers.mjs'
 import {reserve,beginSubmit,settle} from './ledger.mjs'
 import {selectionError} from './routing.mjs'
@@ -20,13 +21,19 @@ function textAdapter(access,request){
 
 export function submitTextAdapter(access,request){return textAdapter(access,request)}
 
-// Only server-owned adapters may use this path. No HTTP route submits billable work in Phase 13.1.
+// Commit the hold and the exclusive claim together, before any provider I/O.
 export async function executeMetered(request,{authorize,submit,validate,signal}){
  await authorize(request.selection)
  if(typeof submit!=='function')throw selectionError('NOT_IMPLEMENTED','Chưa có adapter thực thi.')
  signal?.throwIfAborted()
- const hold=await reserve(request)
- if(!await beginSubmit(request.token))return {...hold,repeated:true}
+ const hold=await tx(async()=>{
+  const reserved=await reserve(request)
+  if(reserved.repeated)return reserved
+  signal?.throwIfAborted()
+  if(!await beginSubmit(request.token))throw selectionError('CLAIM_FAILED','Không thể nhận quyền gửi.',409)
+  return reserved
+ })
+ if(hold.repeated)return hold
  const snapshot=JSON.parse(hold.entry.snapshot)
  const selection={...request.selection,providerModel:snapshot.providerModel,pricing:snapshot.pricing}
  let result
