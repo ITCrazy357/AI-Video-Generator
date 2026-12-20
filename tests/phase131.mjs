@@ -11,7 +11,7 @@ import {setTimeout as delay} from 'node:timers/promises'
 import path from 'node:path'
 import {api,assertIntegrity,home,stop,url} from './harness.mjs'
 import {catalog,modelFor} from '../backend/ai/registry.mjs'
-import {estimator,quote,usd} from '../backend/ai/pricing.mjs'
+import {estimator,klingPricing,quote,usd} from '../backend/ai/pricing.mjs'
 import {resolveModel,validateCapability} from '../backend/ai/routing.mjs'
 
 const execFile=promisify(callbackExec)
@@ -33,15 +33,17 @@ let browser
 
 try{
  const registry=catalog(),direct=modelFor('openai:gpt-4.1-mini'),router=modelFor('openai:gpt-6.1-terra')
- assert.deepEqual(registry.providers.filter(p=>p.mode==='CLOUD').map(p=>p.id),['openai','google'])
+ assert.deepEqual(registry.providers.filter(p=>p.mode==='CLOUD').map(p=>p.id),['openai','kling'])
  assert.equal(new Set(registry.models.map(model=>model.id)).size,registry.models.length)
  assert.equal(direct,undefined)
  assert.equal(router.accountAccess,'NOT_CONFIGURED')
  assert.equal(catalog(true).models.every(m=>m.mode==='MOCK'),true)
  assert.throws(()=>validateCapability(router,'video'),{code:'UNSUPPORTED_CAPABILITY'})
- const veo=modelFor('google:veo-3.1-generate-001')
- assert.throws(()=>validateCapability(veo,'video',{seconds:30}),{code:'UNSUPPORTED_CAPABILITY'})
- assert.throws(()=>validateCapability(veo,'video',{aspect:'47:1'}),{code:'UNSUPPORTED_CAPABILITY'})
+ assert.equal(modelFor('google:veo-3.1-generate-001'),undefined)
+ const kling=modelFor('kling:kling-3.0')
+ for(const seconds of [3,5,15])validateCapability(kling,'video',{seconds,referenceImages:1})
+ for(const seconds of [2,16])assert.throws(()=>validateCapability(kling,'video',{seconds}),{code:'UNSUPPORTED_CAPABILITY'})
+ assert.throws(()=>validateCapability(kling,'video',{aspect:'47:1'}),{code:'UNSUPPORTED_CAPABILITY'})
  assert.throws(()=>validateCapability(router,'script',{referenceImages:1}),{code:'UNSUPPORTED_CAPABILITY'})
  assert.throws(()=>resolveModel({task:'script',mode:'MOCK',taskModel:router.id}),{code:'PROVIDER_UNAVAILABLE'})
  const first=resolveModel({task:'script',mode:'MOCK',taskModel:'mock:fixture-v1',shot:'no',project:'no',group:'no',app:'no'})
@@ -65,15 +67,12 @@ try{
   estimates.push({seconds,shots,generation,amount:answer.total})
  }
  assert.equal(estimator({aiShots:3}).total,null)
- const sampleVideo={seconds:300,shots:50,aiShots:10,providerSeconds:6,regenerations:2,models:{video:veo.id},attributes:{resolution:'720p'}}
- delete process.env.KH_VEO_CONFIRMED_PROJECT
+ const sampleVideo={seconds:300,shots:50,aiShots:10,providerSeconds:6,regenerations:2,models:{video:kling.id},attributes:{resolution:'720p'}}
  assert.equal(estimator(sampleVideo).total,null)
- process.env.KH_GOOGLE_PROJECT=process.env.KH_VEO_CONFIRMED_PROJECT='fixture-test'
- process.env.KH_VEO_USD_PER_SECOND='0.20'
- const partial=estimator(sampleVideo)
- assert.equal(partial.total,14_400_000_000)
- assert.equal(partial.subtotal,14_400_000_000)
- delete process.env.KH_VEO_CONFIRMED_PROJECT
+ for(const value of ['0','-1','NaN','0.0000000001',12])assert.throws(()=>klingPricing(value))
+ const partial=estimator(sampleVideo,klingPricing('0.123'))
+ assert.equal(partial.total,8_856_000_000)
+ assert.equal(partial.subtotal,8_856_000_000)
  const rate=quote(router.price,{inputToken:12000,outputToken:4000,cachedToken:0})
  assert.equal(rate.amount,usd('0.035'))
  assert.equal(estimator({simulate:true,budget:'0.01'}).overBudget,true)
@@ -204,7 +203,7 @@ try{
    page.on('pageerror',error=>errors.push(error.message))
    await page.goto(url+'/api-settings.html#registry')
    await page.getByRole('heading',{name:'Danh sách model',exact:true}).waitFor()
-   await page.getByLabel('Tìm model').fill('Veo 3.1')
+   await page.getByLabel('Tìm model').fill('Kling 3.0')
    await page.getByRole('button',{name:'Chi tiết',exact:true}).click()
    await page.getByRole('dialog',{name:'Chi tiết model'}).waitFor()
    await page.keyboard.press('Escape')

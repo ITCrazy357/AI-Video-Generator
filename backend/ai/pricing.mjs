@@ -1,6 +1,5 @@
 import {check} from '../errors.mjs'
-import {modelFor} from './registry.mjs'
-import {veoConfirmed} from './veo.mjs'
+import {catalogVersion,modelFor} from './registry.mjs'
 
 // USD is stored as integer billionths. Round up once per quoted line.
 export const usdScale=1_000_000_000
@@ -21,6 +20,15 @@ export function moneyText(value){
  return (n/BigInt(usdScale)).toString()+'.'+fraction
 }
 function roundUp(n,d){return (n+d-1n)/d}
+
+// Pack units and cash balances do not have a universal USD conversion.
+export function klingPricing(value){
+ if(value==null||value==='')return null
+ const amount=usd(value)
+ check(amount>0&&Number.isSafeInteger(15*amount),'Kiểm tra lại đơn giá Kling theo USD mỗi giây.')
+ return {source:'OPERATOR_CONFIRMED',version:catalogVersion+'-kling-720p-silent-'+amount,
+  reference:'https://kling.ai/dev/pricing',units:['videoMs'],rates:[{unit:'videoMs',amount,per:1000}]}
+}
 
 export function quote(price,quantities,attributes={}){
  if(!price)return {state:'UNKNOWN',amount:null}
@@ -48,7 +56,7 @@ const fixturePrices={
  vision:[['request',10_000_000,1]],lipSync:[['audioMs',12_000_000,1000]]
 }
 const categories={text:'text',analysis:'text',image:'image',video:'video',speech:'audio',music:'music',sfx:'sfx',vision:'vision',lipSync:'lip-sync'}
-export function estimator(input){
+export function estimator(input,videoPrice=null){
  const count=(key,fallback,max)=>{const n=input[key]??fallback;check(Number.isSafeInteger(n)&&n>=0&&n<=max,'Giá trị không hợp lệ: '+key);return n}
  const timeline=count('seconds',12,7200),shots=count('shots',3,2000),scenes=count('scenes',1,2000)
  check(timeline&&shots&&scenes,'Nhập thời lượng, số scene và số shot lớn hơn 0.')
@@ -76,7 +84,7 @@ export function estimator(input){
   const price=simulation?{source:'FIXTURE',units:rates.map(([unit])=>unit),rates:rates.map(([unit,amount,per])=>({unit,amount,per}))}:model?.price
   const amount=!Object.values(quantity).some(Boolean)?{state:'NOT_REQUESTED',amount:0}:
    !simulation&&model&&model.mode!=='CLOUD'?{state:'NO_API',amount:0}:
-   !simulation&&model?.providerId==='google'&&!veoConfirmed(process.env.KH_GOOGLE_PROJECT)?{state:'UNKNOWN',amount:null}:quote(price,quantity,input.attributes)
+   quote(!simulation&&model?.providerId==='kling'?videoPrice:price,quantity,input.attributes)
   return {id,model:model?.id??null,quantity,...amount}
  })
  const subtotal=safeMoney(lines.reduce((total,line)=>total+(line.amount??0),0))

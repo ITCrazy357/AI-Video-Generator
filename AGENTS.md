@@ -16,8 +16,8 @@
 
 ## Quyền AI
 
-- Chỉ OpenAI trực tiếp cho văn bản và ảnh, Google Veo cho video. Không khôi phục đường gọi cũ. Giữ lịch sử và bản ghi nhớ cũ. Không tự tìm khóa, bật Live, tải model, nạp tiền hoặc thử tài khoản thật. Cần yêu cầu riêng trước mọi thử nghiệm có phí.
-- Đọc [kết nối](docs/user-guide/AI_CONNECTION_MANAGEMENT.md), [hợp đồng](docs/architecture/MEDIA_AI_INTEGRATION_PLAN.md), [ngân sách](docs/architecture/BUDGET_CONTROL.md) và [đối soát](docs/architecture/BILLING_RECONCILIATION.md). Local ghi khóa OpenAI bằng Windows DPAPI CurrentUser khi người dùng bấm Lưu khóa. Không lưu khóa rõ theo phiên hoặc chuyển sang RAM khi ghi lỗi. Chỉ mở bản lưu khi người dùng chọn. Không ghi bí mật, header hoặc phản hồi thô vào mã, log, Git, ảnh, trace, JSON, backup hay web storage.
+- Chỉ OpenAI trực tiếp cho văn bản và ảnh, Kling AI trực tiếp cho video. Không khôi phục đường gọi cũ. Giữ lịch sử và bản ghi nhớ cũ. Không tự tìm khóa, bật Live, tải model, nạp tiền hoặc thử tài khoản thật. Cần yêu cầu riêng trước mọi thử nghiệm có phí.
+- Đọc [kết nối](docs/user-guide/AI_CONNECTION_MANAGEMENT.md), [hợp đồng](docs/architecture/MEDIA_AI_INTEGRATION_PLAN.md), [ngân sách](docs/architecture/BUDGET_CONTROL.md) và [đối soát](docs/architecture/BILLING_RECONCILIATION.md). Local ghi riêng khóa OpenAI và Kling bằng Windows DPAPI CurrentUser khi người dùng bấm Lưu khóa. Không lưu khóa rõ theo phiên hoặc chuyển sang RAM khi ghi lỗi. Chỉ mở bản lưu khi người dùng chọn. Không ghi bí mật, header hoặc phản hồi thô vào mã, log, Git, ảnh, trace, JSON, backup hay web storage.
 - Dùng shared/ai-contract.mjs, frontend/common/ai-ui.js và guard backend/access.mjs trước khi ghi hoặc gửi. Không tin quyền frontend. Giữ nháp, thông báo tập trung, phân biệt quota và tần suất. Không ẩn chức năng vì thiếu khóa. Thủ công không cần API. Chỉ dùng Mock có nhãn khi được chọn.
 - Ghim model, chế độ, phiên bản giá, token và revision. Xem trước dữ liệu và xác nhận từng dự toán. Giữ ngân sách và quyền gửi trong transaction. Không chuyển provider, tự retry hoặc giải phóng khoản UNKNOWN khi thiếu bằng chứng. Phân biệt lỗi nội dung với phí thực.
 

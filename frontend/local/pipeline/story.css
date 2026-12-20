@@ -120,4 +120,4 @@ details.panel{margin-top:18px}
 .connection span{font-size:.9rem;color:#c5cbd5}
 .connection .ok{color:#96e0b3}
 .connection .failed{color:#ffada0}
-.connection button:disabled,[data-do="save:text"]:disabled{opacity:.58;cursor:not-allowed}
+.connection button:disabled,[data-do="save:text"]:disabled,[data-do="save:video"]:disabled{opacity:.58;cursor:not-allowed}

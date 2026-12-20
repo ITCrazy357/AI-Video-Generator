@@ -16,7 +16,7 @@ SQLite là mặc định. Chạy `npm ci` khi cần [PostgreSQL](docs/developmen
 
 Chọn **Tạo video** để nhập kịch bản, duyệt ảnh và clip theo cảnh, sau đó thêm âm thanh ngoài cùng SRT/VTT. Tải bộ tư liệu CapCut ngay từ bước Clip hoặc dựng và kiểm tra MP4 tại bước cuối. **Dự án** cho phép lưu, mở lại và [sao lưu](docs/user-guide/BACKUP_RECOVERY.md).
 
-Local hỗ trợ OpenAI cho văn bản và hình ảnh, Google Veo cho video. Kết nối Cloud và Live tắt khi khởi động. Mỗi lần gửi cần kiểm tra quyền, dự toán và xác nhận. Xem [Cài đặt AI](docs/user-guide/AI_CONNECTION_MANAGEMENT.md). [Portfolio](docs/user-guide/PORTFOLIO_GUIDE.md) dùng phiên cách ly, không nhận khóa API.
+Local hỗ trợ OpenAI cho văn bản và hình ảnh, Kling AI cho video. Kết nối Cloud và Live tắt khi khởi động. Mỗi lần gửi cần kiểm tra quyền, dự toán và xác nhận. Xem [Cài đặt AI](docs/user-guide/AI_CONNECTION_MANAGEMENT.md). [Portfolio](docs/user-guide/PORTFOLIO_GUIDE.md) dùng phiên cách ly, không nhận khóa API.
 
 ## Kiến trúc
 

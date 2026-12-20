@@ -34,7 +34,7 @@ export async function dispatch(path,b,key,client){
  if(path==='pipeline'&&b)return pipeline(b,client)
  if(['start','poll'].includes(path)){
   const access=guard(client,'video',path==='start'?'generate':'poll')
-  check(access.mode==='mock','Tạo và kiểm tra Veo trong bước Clip của dự án.',403)
+  check(access.mode==='mock','Tạo và kiểm tra Kling trong bước Clip của dự án.',403)
  }
  if(['ideas','write'].includes(path))guard(client,'text',path==='ideas'?'ideas':'screenplay')
  check(routes.has(path)&&b&&typeof b==='object','Yêu cầu không hợp lệ.')

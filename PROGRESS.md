@@ -1,3 +1,12 @@
+# Phase 13.4.3 · Chuyển bước Clip sang Kling AI
+
+Nhánh `codex/phase-13-4`, bắt đầu từ `2949502`. Chỉ commit local, chờ duyệt trước khi push, merge hoặc deploy.
+
+- Video mới dùng [Kling 3.0 trực tiếp](docs/architecture/MEDIA_AI_INTEGRATION_PLAN.md) từ ảnh đã duyệt, 720p, 3–15 giây, không tiếng. OpenAI tiếp tục xử lý kịch bản và ảnh. Khóa Kling có bản mã DPAPI riêng. Khi bật Live, xác nhận giá USD/giây của tài khoản hoặc để trống nếu chỉ tra cứu. Xem [Cài đặt](docs/user-guide/AI_CONNECTION_MANAGEMENT.md).
+- Ghim giá và mã tác vụ, chặn gửi trùng kể cả sau khi đổi giá. Tra cứu theo yêu cầu, kiểm tra máy chủ tải và MP4 trước khi nhập. Giữ dự toán khi chưa rõ phí. Không chuyển mã Veo sang Kling. Tác vụ Veo cũ còn chờ được xử lý bằng nhập tệp và đối soát theo chứng từ. Không thay schema.
+- Hồi quy đạt 16/16. Đã kiểm cú pháp 24 module, giao diện Chrome, launcher Windows, Demo, Portfolio, luồng biên kịch, ngân sách, phục hồi, media và [HTTP giả trên SQLite cùng PostgreSQL 17 tạm](docs/development/PHASE13_4_TESTING.md). Chưa thử khóa, hạn ngạch, giá trừ thực tế, máy chủ tải hay chất lượng clip của tài khoản thật.
+- Chuyển máy chủ Local từ 13.4.2 sau khi xác minh hàng đợi trống, sao lưu SQLite cùng 78 tệp trong storage và demo, kiểm riêng 4 MP4 ở gốc output. Sau khi khởi động lại, health và ready đạt, Live tắt. Đối chiếu 32 bảng, 17 dự án đang hoạt động và 5 giao dịch UNKNOWN không thay đổi.
+
 # Phase 13.4.2 · Lưu khóa Windows và kiểm tra kết nối
 
 Nhánh `codex/phase-13-4`, bắt đầu từ `bc531c0`. Chỉ commit local, chờ duyệt trước khi push, merge hoặc deploy.

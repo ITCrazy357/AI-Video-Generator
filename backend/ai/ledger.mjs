@@ -82,12 +82,13 @@ export async function reserve(request){
   }
   const billing=paid?quote(selection.pricing,quantities,attributes):{state:'ESTIMATED',amount:0}
   const estimate=billing.amount
-  if(estimate==null||paid&&(billing.state!=='ESTIMATED'||!['PUBLIC_DOCS','PROVIDER_VERIFIED'].includes(selection.pricing.source)))
+  const operatorPrice=request.story&&task==='video'&&selection.model==='kling:kling-3.0'&&selection.provider==='kling'&&selection.pricing?.source==='OPERATOR_CONFIRMED'
+  if(estimate==null||paid&&(billing.state!=='ESTIMATED'||!operatorPrice&&!['PUBLIC_DOCS','PROVIDER_VERIFIED'].includes(selection.pricing.source)))
    throw selectionError('PRICE_UNKNOWN','Chưa có dữ liệu giá')
   const warnings=[]
   if(paid){
    if(request.story&&task==='video'&&await one("SELECT id FROM ai_ledger WHERE project=? AND shot=? AND task='video' AND state IN ('RESERVED','SUBMITTING','PENDING')",project,shot))
-    throw selectionError('DUPLICATE_OPERATION','Veo đang xử lý clip này. Hãy kiểm tra tác vụ đã gửi.',409)
+    throw selectionError('DUPLICATE_OPERATION','Clip này đang được xử lý. Hãy kiểm tra tác vụ đã gửi.',409)
    const sameOperation=await one(`SELECT state FROM ai_ledger WHERE project=? AND operation=? AND task=?
     AND state<>'RELEASED' LIMIT 1`,project,operation,task)
    if(sameOperation)throw selectionError(unsettled.includes(sameOperation.state)?'UNKNOWN_EXECUTION':'DUPLICATE_OPERATION',
@@ -178,7 +179,7 @@ export async function markContent(token,status){
 export async function recentUsage(project,errors=false,unresolved=false){
  if(project)budgetTarget(project,'PROJECT')
  const filters=[...(project?['project=?']:[]),...(errors?["(error_code IS NOT NULL OR state='UNKNOWN')"]:[])]
- if(unresolved)filters.push("mode='CLOUD' AND state='UNKNOWN'")
+ if(unresolved)filters.push("mode='CLOUD' AND (state='UNKNOWN' OR (state='PENDING' AND provider='google' AND task='video'))")
  const where=filters.length?' WHERE '+filters.join(' AND '):''
  const order=unresolved?' ORDER BY updated,id':' ORDER BY updated DESC,id DESC'
  const rows=await all('SELECT id,project,run_id,stage,task,provider,model,mode,reserved,actual,refunded,state,error_code,created,updated,provider_job,snapshot FROM ai_ledger'+
@@ -199,7 +200,8 @@ export async function reviewMissingReference(b){
  return tx(async()=>{
   const row=await rowFor(request)
   check(row?.project===project&&row.mode==='CLOUD'&&row.provider===provider&&
-   row.model===model&&row.state==='UNKNOWN'&&row.updated===updated,'Giao dịch đã thay đổi. Tải lại lịch sử.',409)
+   row.model===model&&(row.state==='UNKNOWN'||row.state==='PENDING'&&row.provider==='google'&&row.task==='video'&&row.provider_job)
+   &&row.updated===updated,'Giao dịch đã thay đổi. Tải lại lịch sử.',409)
   const prior=JSON.parse(row.snapshot).receipt
   check(!prior?.review&&row.actual===null&&(!(row.provider_job||prior?.providerRequest||prior?.generationId)||b.providerReference===(row.provider_job||prior.providerRequest||prior.generationId)),
    'Giao dịch có mã đối soát hoặc đã được xử lý.',409)

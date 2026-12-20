@@ -167,7 +167,7 @@ try{
  assert.equal(await page.locator('.work [data-key=visual]').inputValue(),'Giữ prompt chưa lưu')
  assert.equal(await page.locator('main canvas').count(),0)
  await page.locator('[data-do=skip]').click()
- await page.locator('[data-do=veo]').click()
+ await page.locator('[data-do=kling]').click()
  await page.waitForSelector('#aiNotice[open]')
  assert.equal(await page.textContent('#aiMessage'),exact)
  await page.keyboard.press('Escape')

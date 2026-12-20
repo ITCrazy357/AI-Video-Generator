@@ -140,12 +140,12 @@ function render(message=''){
  $('#cloud').textContent=state.enabled?'Tắt Cloud':'Cho phép kết nối Cloud'
  $('#pause').hidden=!entry.active
  $('#accounts').hidden=tab!=='text'
- for(const [id,label] of [['openai','OpenAI'],['google','Google']]){
+ for(const [id,label] of [['openai','OpenAI'],['kling','Kling AI']]){
   const row=node('div','','summary')
   const button=node('button',label)
-  button.disabled=id==='google'
+  button.disabled=id==='kling'
   button.onclick=()=>{mode.value='cloud';setup();provider.value=id;reset();provider.dispatchEvent(new Event('input',{bubbles:true}));provider.focus()}
-  const status=id==='google'?'Google Veo · Chỉ có trong Local':
+  const status=id==='kling'?'Kling AI · Chỉ có trong Local':
    'Văn bản · '+(entry.provider===id&&ready?'Đã xác minh '+entry.model:stored(id)?'Đã lưu khóa':remembered(id)?'Đã ghi nhớ trên máy':'Chưa cấu hình')+
    (id==='openai'?' · Ảnh sản xuất trong Local':'')
   row.append(button,node('small',status));$('#accountList').append(row)

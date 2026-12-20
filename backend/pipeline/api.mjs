@@ -61,7 +61,7 @@ async function add(b,client){
  }
  if(spec.provider==='cloud'){
   guard(client,'video','generate')
-  check(false,'Tạo từng clip qua dự toán Veo trong bước Clip. Không gửi cả quy trình lên Cloud.',403)
+  check(false,'Tạo từng clip qua dự toán Kling trong bước Clip. Không gửi cả quy trình lên Cloud.',403)
  }
  const fingerprint=digest({project:b.id||null,spec,...(b.ai?{ai}:{})})
  return tx(async()=>{

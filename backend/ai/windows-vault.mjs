@@ -13,7 +13,7 @@ const powershell=path.join(process.env.SystemRoot||'C:\\Windows','System32','Win
 const supported=process.platform==='win32'&&!!directory&&path.isAbsolute(directory)&&config.localControl
 // Only the isolated HTTP fixtures may use their short-lived fake keys without Windows.
 export const sessionOnly=config.mode==='test'&&!supported
-const providers=['openai']
+const providers=['openai','kling']
 const filename=provider=>path.join(directory,provider+'.dpapi')
 const pending=new Set()
 // Session handles are process-local. Replacing the file must never give a

@@ -1,5 +1,7 @@
 # Cấu trúc kho mã và kiểm thử ngoại tuyến
 
+Từ 13.4.3, bộ `phase134-cloud` thử OpenAI và Kling qua HTTP giả. Xem [nghiệm thu Kling](PHASE13_4_TESTING.md). Các kết quả 13.4.1 dưới đây mô tả thời điểm dọn kho.
+
 ## Thay đổi 13.4.1
 
 | Phân loại | Quyết định và căn cứ |

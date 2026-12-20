@@ -3,6 +3,7 @@ import {check} from '../errors.mjs'
 import {request,TextError} from './adapters.mjs'
 import {models} from './config.mjs'
 import {modelFor} from '../ai/registry.mjs'
+import {checkKling} from '../ai/kling.mjs'
 
 const sessions=new Map(),running=new Map()
 const profile=(id,client)=>id+'|'+client
@@ -33,7 +34,9 @@ export async function testConnection(p,b,client,credential){
  const key=await resolveCredential(credential)
  check(client&&typeof key==='string'&&/^[!-~]{8,512}$/.test(key),'Nhập khóa API hợp lệ trong ô mật khẩu.')
  const {provider,model}=b
- check(provider==='openai'&&!key.startsWith('sk-or-')&&modelFor('openai:'+model)?.category===(p.id==='image'?'image':'text'),'Dịch vụ hoặc model không được hỗ trợ.')
+ const video=p.id==='video'
+ check(video?provider==='kling'&&model==='kling-3.0':
+  provider==='openai'&&!key.startsWith('sk-or-')&&modelFor('openai:'+model)?.category===(p.id==='image'?'image':'text'),'Dịch vụ hoặc model không được hỗ trợ.')
  drop(p.id,client)
  const start=Date.now(),controller=new AbortController()
  const info={provider,model,ready:false,authenticated:false,available:null,credits:null,limit:null,price:null,structured:null,error:null}
@@ -41,7 +44,10 @@ export async function testConnection(p,b,client,credential){
  sessions.set(profile(p.id,client),session)
  const signal=AbortSignal.any([controller.signal,AbortSignal.timeout((p.studio?.config.timeout||60)*1000)])
  try{
-  {
+  if(video){
+   await checkKling(key,signal)
+   info.authenticated=true
+  }else{
    const entry=modelFor('openai:'+model)
    check(p.id==='image'||entry?.structured,'OpenAI trực tiếp chỉ hỗ trợ model đã xác minh.')
    const data=await request('https://api.openai.com/v1/models/'+encodeURIComponent(model),key,signal)
@@ -54,7 +60,7 @@ export async function testConnection(p,b,client,credential){
   session.key=''
   info.state=e.state||(info.limit!==null&&info.limit<=0?'QUOTA_EXCEEDED':info.credits!==null&&info.credits<=0?'INSUFFICIENT_CREDITS':info.available===false||info.structured===false?'MODEL_UNAVAILABLE':'CONNECTION_ERROR')
   info.maintenance=e.maintenance===true
-  info.error=e instanceof TextError?e.message:'Không xác minh được kết nối hoặc model.'
+  info.error=video?undefined:e instanceof TextError?e.message:'Không xác minh được kết nối hoặc model.'
  }
  info.elapsed=Date.now()-start
  return info

@@ -10,16 +10,17 @@ Mở trang HTML để nhận phiên. Dùng POST cùng Origin tới `/pipeline`, 
 | still, legacy | Dựng ảnh đã duyệt bằng FFmpeg hoặc liên kết lại clip cũ thành nguồn mới. |
 | capcut | Clip đã duyệt nếu có shot, nếu không thì bộ tư liệu và danh sách thiếu. Có thể tải khi chưa render. |
 | render | Tạo sequence mới, ghim revision và chạy từ FINAL_RENDER tới FINAL_VERIFICATION và DELIVERY. Chỉ trả liên kết MP4 sau kiểm tra. |
-| quote, submit, poll | Tác vụ text, imageAI hoặc veo. Mỗi submit cần confirmation gắn với phiên, dữ liệu, model, ngân sách và revision. Poll dùng mã đã lưu của clip. |
+| quote, submit, poll | Tác vụ text, imageAI hoặc kling. Mỗi submit cần confirmation gắn với phiên, dữ liệu, model, ngân sách và revision. Poll gửi kind=poll. Máy chủ chọn mã Kling đã lưu theo dự án và clip. Trường legacyPending khi mở dự án chỉ ra các clip Veo cũ cần đối soát thủ công. |
 
-Đưa media vào `/timeline-upload/{id}` hoặc `/audio-upload/{id}`. Khóa OpenAI chỉ gửi qua X-Key khi lưu ở `/access`. Không cho phép khóa dịch vụ Google từ trình duyệt. `/ai-settings` quản lý budgets, save-budget, history và review-missing. Xem [quyền và trạng thái](../user-guide/AI_CONNECTION_MANAGEMENT.md).
+Đưa media vào `/timeline-upload/{id}` hoặc `/audio-upload/{id}`. Khóa OpenAI và Kling chỉ gửi qua X-Key khi lưu ở `/access`. `/ai-settings` quản lý budgets, save-budget, history và review-missing. Xem [quyền và trạng thái](../user-guide/AI_CONNECTION_MANAGEMENT.md).
 
-### Khóa và phiên Local 13.4.2
+### Khóa và phiên Local 13.4.3
 
 - POST /access với op=list cho biết vault.supported, vault.saved, entries[].persisted, checkedAt và active. Phản hồi không chứa khóa.
-- Nút Lưu khóa gửi op=save với group=text, remember=true, confirmed=true và challenge của phiên. Windows DPAPI CurrentUser ghi tệp bằng thao tác đổi tên nguyên tử. Khi ghi thất bại, trả lỗi và giữ nguyên bản cũ. Thay đổi quyền shared của khóa đang dùng không gửi lại X-Key.
+- Nút Lưu khóa gửi op=save với group=text cho OpenAI hoặc group=video cho Kling, remember=true, confirmed=true và challenge của phiên. Windows DPAPI CurrentUser ghi tệp bằng thao tác đổi tên nguyên tử. Khi ghi thất bại, trả lỗi và giữ nguyên bản cũ. Thay đổi quyền shared của khóa đang dùng không gửi lại X-Key.
 - restore yêu cầu xác nhận và không gọi mạng. disconnect bỏ tham chiếu trong phiên. forget với onDisk=true quên bản mã. Sau khi đổi khóa, phiên đã cấp quyền trước đó không được dùng khóa mới.
-- cloud cho phép kiểm tra. test đọc thông tin model. Kiểm tra entries[].state kể cả khi HTTP 200. activate cần READY và xác nhận hợp lệ. Local báo riêng trường hợp chưa kiểm tra, thiếu khóa, sai khóa, vượt tần suất và hết hạn mức. Không tự bật Live hay gửi lại yêu cầu.
+- cloud cho phép kiểm tra. test đọc thông tin model OpenAI hoặc kiểm tra quyền đọc tài khoản Kling. Kiểm tra entries[].state kể cả khi HTTP 200. activate cần READY và xác nhận hợp lệ. Local báo riêng trường hợp chưa kiểm tra, thiếu khóa, sai khóa, vượt tần suất và hết hạn mức. Không tự bật Live hay gửi lại yêu cầu.
+- Video dùng group=video, provider=kling, model=kling-3.0, shared=false. Khi activate, usdPerSecond là chuỗi số thập phân USD theo giây do chủ tài khoản xác nhận. Để trống chỉ cho phép poll. Giá trong body quote hoặc submit không cấp quyền tạo video. Máy chủ ghim đơn giá đã xác nhận vào giao dịch.
 
 ## API và tài liệu các phase trước
 

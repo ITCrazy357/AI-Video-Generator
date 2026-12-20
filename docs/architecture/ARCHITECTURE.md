@@ -35,7 +35,7 @@ Trình duyệt debounce 450 ms, tuần tự hóa request, đẩy thay đổi tr�
 
 Gửi có token UUID. Ghi SUBMITTING và attempt SUBMIT trước I/O. Khi nhận mã chuyển RUNNING. Poll chỉ dùng external đã có. Mỗi lần kiểm tra được ghi riêng. Hoàn thành ghi phiên bản có video, model, request, thời gian, chi phí nếu biết và liên kết asset trong một transaction. Tác vụ không rõ kết quả gửi chuyển UNKNOWN. Khởi động lại không phát sinh request AI. Người dùng cần đối soát trước khi gắn mã ngoài hoặc xác nhận chưa gửi. Dựng lại cần thao tác mới và token mới. Không tự retry generation. PENDING được schema dự phòng, luồng trực tiếp bắt đầu ở SUBMITTING.
 
-Chỉ dùng Mock khi chọn thử nghiệm. Luồng sản xuất sử dụng OpenAI trực tiếp và Google Veo. Xem [điều kiện gửi và giới hạn](MEDIA_AI_INTEGRATION_PLAN.md).
+Chỉ dùng Mock khi chọn thử nghiệm. Luồng sản xuất sử dụng OpenAI trực tiếp và Kling AI. Xem [điều kiện gửi và giới hạn](MEDIA_AI_INTEGRATION_PLAN.md).
 
 ## Phạm vi
 

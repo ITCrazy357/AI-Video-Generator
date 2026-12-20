@@ -18,7 +18,8 @@ Sau khi duyệt, sao chép hoặc tải lời đọc cho toàn phim hoặc riên
 
 - Tải ảnh, chọn lại tư liệu trong dự án hoặc tạo ảnh với OpenAI. Đánh dấu từng ảnh đã duyệt được phép dùng làm tham chiếu. Nhập chi tiết nhận diện, trang phục và bối cảnh. Việc tham chiếu không bảo đảm nhân vật giống tuyệt đối.
 - Có clip sẵn thì chuyển thẳng sang nhập. Với từng cảnh, có thể thêm nhiều clip, chỉnh giây sử dụng và chọn lại bản cũ. Tải clip sạch sau khi duyệt. FFmpeg từ ảnh tạo clip tĩnh khi bạn chọn rõ.
-- Veo dùng ảnh đầu và chuyển động tiếng Anh. Thử một clip, kiểm tra kết quả rồi mới chọn dự toán lần lượt các clip còn thiếu. **Kiểm tra tác vụ Veo** lấy kết quả theo mã đã lưu. Sau khi khởi động lại, kiểm tra quyền và bật Live cho video trước khi tra cứu. Khi chưa rõ phí, mở [Cài đặt](AI_CONNECTION_MANAGEMENT.md) để đối soát.
+- Kling 3.0 dùng ảnh đầu PNG hoặc JPEG đã duyệt, đúng tỷ lệ dự án, mỗi chiều ít nhất 300 px và tối đa 8 MiB. Nhập chuyển động và góc máy bằng tiếng Anh. Chọn **Dự toán Kling** để xem ảnh, mô tả, thời lượng và chi phí. Mỗi clip tạo dài 3–15 giây, làm tròn lên giây nguyên. Ví dụ, dùng 4,2 giây trong bản dựng cần tạo 5 giây. Với cảnh dài hơn 15 giây, hãy chia thành nhiều clip.
+- Chọn **Kiểm tra tác vụ Kling** để lấy kết quả theo mã đã lưu. Xem và duyệt từng clip. Sau khi khởi động lại, mở khóa Kling, kiểm tra và bật Live cho video trước khi tra cứu. Khi chưa rõ phí, mở [Cài đặt](AI_CONNECTION_MANAGEMENT.md) để đối soát.
 
 ## Lồng tiếng và xuất
 

@@ -17,7 +17,7 @@ async function checkLauncher(){
   const health=await (await get('/health')).json()
   assert.equal(health.appMode,'local')
   assert.equal(health.schema,10)
-  assert.equal(health.workspaceVersion,'13.4.2')
+  assert.equal(health.workspaceVersion,'13.4.3')
   assert.equal(health.localControl,true)
   assert.equal(health.liveText,'disabled')
   assert(health.hasFF&&!health.imageEnabled&&!health.videoAIEnabled)

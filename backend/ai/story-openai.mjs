@@ -1,6 +1,6 @@
 import {submitTextAdapter} from './gateway.mjs'
-import {responseJSON} from './veo.mjs'
-import {check} from '../errors.mjs'
+import {classify,reasons} from '../../shared/ai-contract.mjs'
+import {check,PublicError} from '../errors.mjs'
 import {scene,line,retime} from '../../shared/story.mjs'
 const object=properties=>({type:'object',additionalProperties:false,properties,required:Object.keys(properties)})
 const string={type:'string'}
@@ -9,7 +9,7 @@ const schema=object({scenes:array(object({visual:string,motion:string,lines:arra
 export function scriptPrompt(d){
  check(d.idea.trim(),'Nhập ý tưởng để tạo kịch bản.')
  return {output:'story',schema,messages:[
-  {role:'system',content:'Viết kịch bản tiếng Việt, chia cảnh đủ thời lượng, lời dẫn hoặc hội thoại sạch trong text, vai ở role, cảm xúc, nhấn và khoảng nghỉ ở note. Mỗi cảnh 4–8 giây. Mô tả nhất quán nhân vật, trang phục, bối cảnh, hành động và góc máy trong visual bằng tiếng Việt. Viết motion là prompt chuyển động tiếng Anh cho Veo, không chữ và thoại.'},
+  {role:'system',content:'Viết kịch bản tiếng Việt, chia cảnh đủ thời lượng, lời dẫn hoặc hội thoại sạch trong text, vai ở role, cảm xúc, nhấn và khoảng nghỉ ở note. Mỗi cảnh 4–8 giây. Mô tả nhất quán nhân vật, trang phục, bối cảnh, hành động và góc máy trong visual bằng tiếng Việt. Viết motion là prompt chuyển động tiếng Anh cho Kling AI từ ảnh đầu, tối đa 2500 ký tự, không chữ và thoại.'},
   {role:'user',content:JSON.stringify({idea:d.idea,style:d.style,seconds:d.duration,ratio:d.ratio})}]}
 }
 export async function writeStory(access,session,prompt,signal,d){
@@ -40,7 +40,12 @@ export async function openAIImage({session,prompt,images,ratio,signal}){
   headers['Content-Type']='application/json'
  }
  const r=await fetch('https://api.openai.com/v1/images/'+(images.length?'edits':'generations'),{method:'POST',headers,body,signal,redirect:'error'})
- const data=await responseJSON(r)
+ if(!r.ok){
+  const code=(await r.json().catch(()=>null))?.error?.code
+  const state=classify(r.status,code)
+  throw Object.assign(new PublicError(reasons[state],r.status),{state,notAccepted:[400,401,402,403,404,413,422,429].includes(r.status)})
+ }
+ const data=await r.json()
  const value=data?.data?.[0]?.b64_json
  check(typeof value==='string'&&value.length<12*1024*1024,'Ảnh trả về không hợp lệ.')
  const bytes=Buffer.from(value,'base64')

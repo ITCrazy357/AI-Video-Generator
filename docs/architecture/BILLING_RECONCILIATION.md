@@ -1,4 +1,4 @@
-> **Local từ Phase 13.4** · Ưu tiên [Cài đặt và đối soát](../user-guide/AI_CONNECTION_MANAGEMENT.md) và [hợp đồng OpenAI cùng Veo](MEDIA_AI_INTEGRATION_PLAN.md). Các phần dưới mô tả các phase cũ. Luồng chọn nhiều dịch vụ và script Live cũ đã gỡ.
+> **Local từ Phase 13.4** · Ưu tiên [Cài đặt và đối soát](../user-guide/AI_CONNECTION_MANAGEMENT.md) và [hợp đồng OpenAI cùng Kling AI](MEDIA_AI_INTEGRATION_PLAN.md). Các phần dưới mô tả các phase cũ. Luồng chọn nhiều dịch vụ và script Live cũ đã gỡ.
 
 # Sổ chi phí và đối soát
 
@@ -6,7 +6,7 @@
 | --- | --- |
 | `RESERVED` | Giữ dự toán cùng token, dấu vân tay và bảng giá. |
 | `SUBMITTING` | Một worker đã claim quyền gửi bằng cập nhật có điều kiện. |
-| `PENDING` | Đã ghi mã job và chờ kết quả ở adapter tương lai. |
+| `PENDING` | Đã có mã Kling và chờ người dùng tra cứu. Với Veo cũ, nhập kết quả thủ công và đối soát đúng mã trên chứng từ. |
 | `UNKNOWN` | Có thể đã nhận hoặc đã tính phí. Giữ tiền và chặn gửi tác vụ tương đương. |
 | `SETTLED` | Ghi chi phí thực tế. Hoàn tiền chỉ khi có xác nhận. |
 | `RELEASED` | Giải phóng sau khi có bằng chứng provider từ chối hoặc giao dịch không bị tính. |

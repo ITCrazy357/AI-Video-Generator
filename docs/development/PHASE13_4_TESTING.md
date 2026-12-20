@@ -1,5 +1,15 @@
 # Phase 13.4 · Nghiệm thu Local
 
+## Bản vá 13.4.3 · Kling AI
+
+Đợt này dùng `backend/ai/kling.mjs` cho video. Các phần ghi nhận Veo bên dưới là lịch sử của bản 13.4.
+
+- Trên bản sao tạm với KH_TEXT_LIVE=0, chạy `node tests/phase134-cloud.mjs` bằng khóa giả. Chặn fetch ngoài các đích giả lập và chuyển toàn bộ HTTP về loopback. Kiểm OpenAI và Kling riêng, tài khoản và hạn ngạch, giá trống chỉ tra cứu, 3–15 giây, từ chối xác nhận cũ, khởi động lại giữa tác vụ, mã sai, URL sai miền, chuyển hướng, giới hạn dung lượng, tải và giải mã MP4. Khi mất phản hồi, đổi giá không cho gửi lại. Phân biệt clip đã nhập và phí cần đối soát.
+- SQLite 10 và PostgreSQL 17 tạm trên loopback cùng đạt. Mỗi lần chạy có 14 lượt tạo giả và 11 lượt tra cứu giả, gồm các lỗi chủ đích. Thử riêng giao dịch Veo chờ có mã, từ chối đối soát khi thiếu bằng chứng, giữ phiên bản cũ và không gọi Google. Chrome 390 px kiểm giá dấu phẩy, khóa Kling độc lập, bật Live riêng và web storage.
+- Đạt `npm test` 16/16, phase131, phase132, phase1321, phase133, phase134, phase134-browser, phase1341, local-launch, test:demo và portfolio. Xem ảnh Cài đặt trên desktop, mobile và bước Clip. Chưa kiểm dịch vụ thật, giá tài khoản, URL CDN thực hoặc chất lượng AI.
+
+## Bản gốc 13.4
+
 Mốc bắt đầu `f5ae43f` trên main, cây làm việc sạch. Thực hiện trên `codex/phase-13-4`. Không push, merge, deploy, thay đổi Render, gọi dịch vụ AI thật hoặc dùng khóa thật. Không thay schema SQLite 10 và PostgreSQL 006.
 
 ## Đối chiếu trước triển khai

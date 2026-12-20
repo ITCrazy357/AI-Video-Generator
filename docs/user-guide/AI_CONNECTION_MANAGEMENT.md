@@ -4,9 +4,15 @@ Mở `Mo-ung-dung.cmd` và chọn [Cài đặt](http://127.0.0.1:4286/api-settin
 
 1. Chọn dự án và đặt trần USD cùng số yêu cầu tối đa đang chờ xử lý hoặc đối soát. Sổ giữ ngân sách nội bộ, không phản ánh số dư tài khoản.
 2. Trong **OpenAI**, nhập khóa vào ô mật khẩu và bấm **Lưu khóa**. Windows mã hóa khóa ngay cho tài khoản hiện tại. Khi thấy **Đã lưu khóa trên Windows**, ô mật khẩu trống là bình thường. Lần mở sau, chọn **Mở khóa đã ghi nhớ**. Muốn dùng cả hình ảnh, đánh dấu **Cho phép dùng cùng khóa để tạo ảnh** trước khi lưu hoặc chọn **Lưu quyền dùng ảnh** sau đó.
-3. **Google Veo** dùng [Application Default Credentials](https://docs.cloud.google.com/sdk/gcloud/reference/auth/application-default/print-access-token) qua gcloud trên máy chủ. Đặt KH_GOOGLE_PROJECT từ môi trường khởi động, xác thực bằng `gcloud auth application-default login` khi chủ tài khoản cho phép. Không nhập JSON service account vào trình duyệt. Kiểm tra quyền aiplatform.endpoints.predict và serviceusage.services.use, API, vùng us-central1, quyền model và hạn ngạch dự án. Kiểm tra IAM chưa chứng minh quyền tạo được clip.
-4. Bấm **Cho phép kiểm tra Cloud** rồi **Kiểm tra kịch bản**. Chờ thông báo thành công và thời điểm kiểm tra bên cạnh model. Nút **Bật Live** chỉ khả dụng sau khi xác minh thành công. Kiểm tra riêng từng nhóm. Kiểm tra OpenAI chỉ đọc thông tin model, chưa xác minh khả năng tạo nội dung hay số dư. Khởi động lại sẽ tắt quyền. Xem [điều kiện chặn Veo](../architecture/MEDIA_AI_INTEGRATION_PLAN.md) trước khi dùng.
+3. Trong **Kling AI**, nhập một [API Key của Kling](https://kling.ai/dev/api-key) và chọn **Lưu khóa Kling**. Lần mở sau, chọn **Mở khóa Kling đã ghi nhớ**. Không nhập cặp Access Key và Secret Key cũ. Bạn có thể dùng ảnh tự nhập và bỏ qua OpenAI.
+4. Chọn **Cho phép kiểm tra Cloud** rồi kiểm tra từng nhóm cần dùng. **Kiểm tra video** đọc thông tin tài khoản Kling. **Kiểm tra kịch bản** và **Kiểm tra hình ảnh** đọc thông tin model OpenAI. Các phép kiểm tra này chưa chứng minh tài khoản tạo được nội dung. Với video, xác minh quyền, hạn ngạch và giá như bên dưới. Chọn **Bật Live** riêng từng nhóm. Khởi động lại sẽ tắt quyền.
 5. Từ bước sản xuất, kiểm tra nội dung, hình được phép gửi, số giây tạo, dự toán và giới hạn còn lại. Mỗi lần gửi cần xác nhận riêng. Xác nhận có hiệu lực tối đa 5 phút và mất hiệu lực nếu dữ liệu liên quan thay đổi. Bấm Hủy để thoát.
+
+## Đơn giá video
+
+Kiểm tra [bảng giá API](https://kling.ai/dev/pricing) cho **Kling 3.0, 720p, không tiếng** và gói của tài khoản. Nếu tính theo Unit, lấy số USD mỗi Unit của gói nhân với số Unit mỗi giây của đúng model. Nếu trừ tiền trực tiếp, dùng đơn giá USD mỗi giây của tài khoản. Nhập kết quả vào **Đơn giá Kling 3.0** và xác nhận khi bật Live. Không dùng số credit của ứng dụng web để điền vào ô USD.
+
+Khi chưa biết giá, để trống để chỉ tra cứu tác vụ. Muốn đổi giá, bấm **Kiểm tra video** lần nữa rồi nhập giá và bật Live lại. Giá chỉ áp dụng trong phiên. Các giao dịch đã gửi giữ nguyên dự toán của từng lượt. [Chi tiết hợp đồng](../architecture/MEDIA_AI_INTEGRATION_PLAN.md).
 
 ## Bảo vệ thông tin xác thực
 
@@ -20,6 +26,7 @@ Máy chủ nhận khóa qua X-Key trên loopback khi lưu. Bản mã DPAPI nằm
 
 - Nếu thấy **Chưa kiểm tra**, hãy kiểm tra model trước. Thông báo này không có nghĩa là hết hạn mức. Nếu Windows báo lỗi, kiểm tra đúng tài khoản Windows và thư mục dự án trước khi thay khóa.
 - Thiếu quyền, 401, 403 hoặc 429 cần kiểm tra tài khoản, quyền model, hạn ngạch hoặc tần suất. Không có cơ chế chuyển model hay tự gửi lại.
-- Với Veo đang chờ có mã, chọn **Kiểm tra tác vụ Veo** ở clip tương ứng, kể cả khi lần lấy video trước bị lỗi. Chỉ thực hiện thao tác tra cứu.
+- Với Kling đang chờ, chọn **Kiểm tra tác vụ Kling** ở clip tương ứng để lấy kết quả, kể cả khi lần tải trước bị lỗi. Dùng đúng tài khoản đã gửi. Thao tác này không tạo clip mới.
+- Với tác vụ Veo cũ, tra cứu mã trong lịch sử phí, lấy clip bên Google Cloud rồi dùng **Nhập clip**. Chỉ đối soát khi đã có chứng từ. Khung Hình không gọi Google hoặc chuyển tác vụ cũ sang Kling.
 - Khi chưa rõ việc gửi hoặc phí thực, kiểm tra lịch sử theo dự án. Chọn đối soát, nhập mã dòng chứng từ và số tiền đã xác minh. Chỉ chọn 0 khi có chứng từ xác nhận không bị tính phí. Không dùng mã API làm bằng chứng. Lịch sử cũ giữ tên nhà cung cấp tại thời điểm phát sinh.
 - Khóa đã ghi nhớ của dịch vụ cũ được giữ nguyên trên ổ đĩa. Luồng mới không mở lại hoặc sử dụng chúng. Demo và Portfolio không được kết nối Cloud.

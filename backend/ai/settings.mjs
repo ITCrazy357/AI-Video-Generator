@@ -2,7 +2,7 @@ import {all,one,run,tx,now} from '../database.mjs'
 import {check} from '../errors.mjs'
 import {config} from '../config.mjs'
 import {read} from '../repository.mjs'
-import {inspect,hasTextKey} from '../access.mjs'
+import {inspect,hasProviderKey,videoPricing} from '../access.mjs'
 import {sessionFor} from '../text/session.mjs'
 import {catalog,modelFor,tasks} from './registry.mjs'
 import {resolveModel,validateCapability} from './routing.mjs'
@@ -28,7 +28,7 @@ async function saveRouting(b){
  const model=modelFor(b.model)
  check(model||b.model===null,'Model không có trong danh mục.')
  if(config.features.portfolioGuest)check(config.features.portfolioMode==='demo'&&scope==='APP'&&(!model||model.mode==='MOCK'),'Demo chỉ lưu lựa chọn Mock của phiên.',403)
- else if(config.mode!=='test'||config.localControl)check(!model||model.mode==='CLOUD','Chỉ cấu hình được OpenAI và Google Veo.',403)
+ else if(config.mode!=='test'||config.localControl)check(!model||model.mode==='CLOUD','Chỉ cấu hình được OpenAI và Kling AI.',403)
  if(model)validateCapability(model,task)
  return tx(async()=>{
   const old=await one('SELECT revision FROM ai_routing WHERE project=? AND scope=? AND target=? AND task=?',project,scope,target,taskKey)
@@ -66,7 +66,8 @@ export async function aiSettings(b,key,client){
    const access=m.mode==='CLOUD'?inspect(client,m.category):text
    const selected=implemented&&m.mode==='CLOUD'&&m.providerId===access.provider&&m.providerModelId===access.model
    const ready=selected&&access.state==='READY'
-   return {...m,implemented,keySaved:implemented&&m.mode==='CLOUD'&&hasTextKey(client,m.providerId),
+   return {...m,implemented,keySaved:implemented&&m.mode==='CLOUD'&&hasProviderKey(client,m.providerId),
+    ...(m.providerId==='kling'?{price:videoPricing(client)}:{}),
     connectionState:selected?(sessionFor(m.category,client)?.info.maintenance?'MAINTENANCE':access.state):null,modelAccess:selected?sessionFor(m.category,client)?.info.available??null:null,accountAccess:m.mode!=='CLOUD'?null:ready?'READY':'NOT_CONFIGURED',
     generatedInSession:ready&&sessionFor(m.category,client)?.generated===true}
   })
@@ -80,8 +81,8 @@ export async function aiSettings(b,key,client){
  }
  if(b.op==='estimate'){
   if(!portfolio&&(config.mode!=='test'||config.localControl))
-   check(!b.input?.simulate&&Object.values(b.input?.models||{}).every(id=>!id||modelFor(id)?.mode==='CLOUD'),'Chỉ dự toán OpenAI hoặc Google Veo.',403)
-  return estimator(portfolio?{...b.input,simulate:true,models:{}}:b.input??{})
+   check(!b.input?.simulate&&Object.values(b.input?.models||{}).every(id=>!id||modelFor(id)?.mode==='CLOUD'),'Chỉ dự toán OpenAI hoặc Kling AI.',403)
+  return estimator(portfolio?{...b.input,simulate:true,models:{}}:b.input??{},portfolio?null:videoPricing(client))
  }
  if(b.op==='routing')return modelSettings(portfolio?null:b.project)
  if(b.op==='save-routing')return saveRouting(b)

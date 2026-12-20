@@ -5,7 +5,7 @@ Khung Hình là xưởng video cá nhân trên Windows và portfolio kỹ thuậ
 ## Luồng chính
 
 - Local có **Dự án**, **Tạo video** và **Cài đặt**. Bốn bước là kịch bản, hình ảnh, clip, lồng tiếng và xuất. Giữ ảnh duyệt, từng take, lời đọc theo vai, âm thanh ngoài, nhạc, SRT/VTT và tùy chọn tiếng gốc. CapCut độc lập với MP4.
-- OpenAI trực tiếp cho văn bản và ảnh. Nút **Lưu khóa** mã hóa bằng Windows DPAPI ngoài dự án. Phiên giữ tham chiếu, cần mở lại khóa sau khi khởi động. Google Veo cho video. [Cloud và Live](docs/user-guide/AI_CONNECTION_MANAGEMENT.md) tắt khi mở. Không tự gửi lại. Chưa xác minh trên tài khoản thật. Veo cần đủ quyền, hạn ngạch và giá đã xác nhận.
+- OpenAI trực tiếp cho văn bản và ảnh. Nút **Lưu khóa** mã hóa bằng Windows DPAPI ngoài dự án. Phiên giữ tham chiếu, cần mở lại khóa sau khi khởi động. Kling AI cho video. [Cloud và Live](docs/user-guide/AI_CONNECTION_MANAGEMENT.md) tắt khi mở. Không tự gửi lại. Chưa xác minh trên tài khoản thật. Kling 3.0 dùng khóa riêng trong DPAPI. Bật Live với giá USD/giây đã xác nhận để tạo clip từ ảnh, hoặc để trống giá nếu chỉ tra cứu.
 - Portfolio phục vụ các xưởng trong phiên cách ly. Demo rút gọn dùng mẫu công khai. Không cho khách lưu khóa hay dùng Cloud. Các trang nhiều công cụ còn được Portfolio và bộ thử Mock sử dụng.
 
 ## Bản đồ mã

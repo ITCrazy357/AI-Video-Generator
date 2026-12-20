@@ -18,10 +18,10 @@ import {moneyText,quote} from './pricing.mjs'
 import {budgets,settle,markContent,usageEntry} from './ledger.mjs'
 import {executeMetered} from './gateway.mjs'
 import {scriptPrompt,writeStory,openAIImage} from './story-openai.mjs'
-import {createVeo,fetchVeo,prepareVeo,veoConfirmed} from './veo.mjs'
+import {createKling,fetchKling,downloadKling} from './kling.mjs'
 
 const offers=new WeakMap()
-const kinds={text:['text','screenplay','script'],imageAI:['image','textToImage','storyboardImage'],veo:['video','generate','video']}
+const kinds={text:['text','screenplay','script'],imageAI:['image','textToImage','storyboardImage'],kling:['video','generate','video']}
 const find=(d,id)=>shotsOf(d).find(x=>x.shot.id===id)
 const pictureHash=(s,q,d)=>digest([s.id,s.image,s.accepted,s.motion,q.id,q.video,q.frames,d.ratio])
 async function imageFile(project,id){
@@ -29,7 +29,7 @@ async function imageFile(project,id){
  check(['image/png','image/jpeg'].includes(m.type),'Chọn PNG hoặc JPEG làm tham chiếu.')
  const bytes=await fs.promises.readFile(local(m.path))
  check(bytes.length<=8388608&&createHash('sha256').update(bytes).digest('hex')===m.sha,'Ảnh vượt 8 MiB hoặc đã thay đổi.')
- return {id,sha:m.sha,bytes,type:m.type}
+ return {id,sha:m.sha,bytes,type:m.type,width:m.width,height:m.height}
 }
 async function publish(p,story,validate,token){
  return tx(async()=>{
@@ -42,14 +42,14 @@ async function publish(p,story,validate,token){
 
 export async function storyAI(b,client,validate){
  const polling=b.action==='poll'
- check(Object.hasOwn(kinds,b.kind)||polling,'Tác vụ không hỗ trợ.')
+ check(polling?b.kind==='poll':Object.hasOwn(kinds,b.kind),'Tác vụ không hỗ trợ.')
  const [group,capability,task]=polling?['video','poll','video']:kinds[b.kind]
  const session=liveSession(client,group,capability)
  const p=await current(b),d=structuredClone(p.story)
  check(d&&(polling||group==='text'||d.approved),'Lưu và duyệt nội dung trước.')
  const id=p.id,item=find(d,b.shot),s=item?.scene,q=item?.shot
  check(group==='text'||item,'Không tìm thấy clip.')
- if(polling)return finishVeo(p,q,session,validate)
+ if(polling)return finishKling(p,q,session,validate)
  const selection=resolveModel({task,mode:'CLOUD',taskModel:session.provider+':'+session.model})
  const images=[]
  let prompt,seconds,quantities,unit
@@ -68,20 +68,28 @@ export async function storyAI(b,client,validate){
   unit='1 ảnh PNG · '+d.ratio+' · dự phòng 4.096 token mỗi ảnh đầu vào và đầu ra'
  }else{
   check(s.accepted&&s.image&&s.motion.trim(),'Chọn ảnh đã duyệt và nhập chuyển động bằng tiếng Anh.')
-  seconds=[4,6,8].find(n=>n*24>=q.frames)
-  check(seconds,'Mỗi clip Veo dài tối đa 8 giây. Hãy chia nhỏ clip.')
-  check(veoConfirmed(session.project),
-   'Chưa xác minh hạn ngạch và đơn giá Veo theo giây cho dự án này.',403)
-  images.push(await imageFile(id,s.image))
+  check(!await one("SELECT id FROM ai_ledger WHERE project=? AND shot=? AND task='video' AND state IN ('RESERVED','SUBMITTING','PENDING')",id,q.id),
+   'Clip này đã có tác vụ. Kiểm tra kết quả hoặc lịch sử phí trước khi tạo tiếp.',409)
+  seconds=Math.max(3,Math.ceil(q.frames/24))
+  check(seconds<=15,'Mỗi clip Kling dài tối đa 15 giây. Hãy chia nhỏ clip.')
+  check(s.motion.length<=3072,'Mô tả chuyển động cho Kling dài tối đa 3.072 ký tự.')
+  const first=await imageFile(id,s.image)
+  const aspect=d.ratio==='9:16'?9/16:16/9
+  check(Math.min(first.width,first.height)>=300&&Math.abs(first.width/first.height/aspect-1)<0.02,
+   'Kling lấy tỷ lệ theo ảnh đầu. Chọn ảnh '+d.ratio+' có mỗi chiều ít nhất 300 px.')
+  images.push(first)
   prompt=s.motion
+  selection.pricing=session.pricing
   quantities={videoMs:seconds*1000}
-  unit='1 clip '+seconds+' giây · 720p · '+d.ratio+' · không tiếng · dùng '+(q.frames/24).toFixed(2)+' giây'
+  unit='1 clip '+seconds+' giây × '+moneyText(session.pricing.rates[0].amount)+' USD/giây (giá bạn xác nhận) · 720p · '+d.ratio+' · không tiếng · dùng '+(q.frames/24).toFixed(2)+' giây'
  }
  const shown=group==='text'?prompt.messages.map(x=>x.content).join('\n'):prompt
- const credential=group==='video'?null:await resolveCredential(session.key)
+ const credential=await resolveCredential(session.key)
  check(!credential||!shown.includes(credential),'Nội dung chứa khóa.')
  const source=images.map(m=>[m.id,m.sha])
- const inputHash=digest([selection,session.project,task,group==='text'?null:q.id,prompt,source,d.ratio,seconds,quantities])
+ // A new rate must not make an uncertain or pending video eligible for resubmission.
+ const identity=group==='video'?{model:selection.model,resolution:'720p',audio:'off'}:selection
+ const inputHash=digest([identity,null,task,group==='text'?null:q.id,prompt,source,d.ratio,seconds,quantities])
  const operation=tokenFor(id,task,inputHash,group==='text'?d.scenes.map(s=>s.id):group==='image'?s.image:q.video)
  const amount=quote(selection.pricing,quantities)
  check(amount.state==='ESTIMATED'&&amount.amount>0,'Chưa có đơn giá.',403)
@@ -89,7 +97,7 @@ export async function storyAI(b,client,validate){
  const policy=policies.find(x=>x.scope==='PROJECT')
  check(policy&&policies.every(x=>x.remaining>=amount.amount),'Thiếu ngân sách. Kiểm tra giới hạn chi phí và các khoản đang giữ.',409)
  check(policies.every(x=>x.pending<x.parallel),'Đã đạt giới hạn yêu cầu đang chờ. Kiểm tra tác vụ và đối soát trong Cài đặt.',409)
- const binding=digest([id,p.rev,inputHash,operation,amount,policies.map(x=>[x.scope,x.revision,x.remaining])])
+ const binding=digest([id,p.rev,inputHash,operation,selection.pricing,amount,policies.map(x=>[x.scope,x.revision,x.remaining])])
  const active=await one("SELECT id FROM ai_ledger WHERE project=? AND operation=? AND state<>'RELEASED'",id,operation)
  check(!active,'Đã gửi yêu cầu này. Kiểm tra trạng thái và lịch sử, không gửi lại.',409)
  if(b.action==='quote'){
@@ -101,7 +109,6 @@ export async function storyAI(b,client,validate){
  const offer=offers.get(session)
  check(b.action==='submit'&&offer&&offer.confirmation===b.confirmation&&offer.binding===binding&&offer.until>Date.now(),'Xác nhận đã dùng, hết hạn hoặc dữ liệu thay đổi.',409)
  offers.delete(session)
- const key=group==='video'?await prepareVeo(session.project):null
  const token=uid()
  const result=await executeMetered({token,project:id,task,shot:group==='text'?null:q.id,selection,operation,inputHash,quantities,
   story:{revision:p.rev,ratio:d.ratio,seconds,source:group==='video'?pictureHash(s,q,d):null}},{
@@ -109,7 +116,7 @@ export async function storyAI(b,client,validate){
   submit:async()=>{
    const signal=AbortSignal.timeout(180000)
    if(group==='video'){
-    const job=await createVeo({project:session.project,first:images[0],seconds,ratio:d.ratio,key,prompt,signal})
+    const job=await createKling({first:images[0],seconds,key:credential,prompt,signal,token})
     return {pending:true,job,receipt:{contentStatus:'PENDING'}}
    }
    let response
@@ -134,7 +141,7 @@ export async function storyAI(b,client,validate){
   }
  })
  if(result.repeated)throw new PublicError('Yêu cầu đã gửi.',409)
- if(group==='video')return {message:'Veo đang xử lý. Chọn Kiểm tra tác vụ Veo để lấy kết quả.'}
+ if(group==='video')return {message:'Kling đang xử lý. Chọn Kiểm tra tác vụ Kling để lấy kết quả.'}
  try{await publish(p,d,validate,token)}
  catch(error){
   await markContent(token,'FAILED')
@@ -144,27 +151,29 @@ export async function storyAI(b,client,validate){
  return {message:'Đã lưu kết quả mới. Chưa đối soát phí.'}
 }
 
-async function finishVeo(p,q,session,validate){
- const row=await one("SELECT id FROM ai_ledger WHERE project=? AND shot=? AND task='video' AND provider='google' AND state='PENDING' ORDER BY created DESC LIMIT 1",p.id,q.id)
+async function finishKling(p,q,session,validate){
+ const row=await one("SELECT id FROM ai_ledger WHERE project=? AND shot=? AND task='video' AND provider='kling' AND state='PENDING' ORDER BY created DESC LIMIT 1",p.id,q.id)
  check(row,'Không có tác vụ đang chờ. Nếu mất phản hồi, xem lịch sử phí trước khi làm tiếp.',409)
  const entry=await usageEntry(row.id)
  const {story:input}=JSON.parse(entry.snapshot)
- check(input&&entry.provider_job,'Thiếu mã tác vụ. Không tự gửi lại.',409)
- const data=await fetchVeo(session.project,entry.provider_job)
- if(!data.done)return {message:'Veo đang xử lý. Đã giữ mã tác vụ.'}
- if(data.error||data.response?.raiMediaFilteredCount){
-  await settle(row.id,{state:'UNKNOWN',code:'VEO_FAILED'})
-  throw new PublicError('Veo không trả clip. Cần đối soát phí.',409)
+ check(input&&entry.provider_job&&entry.model==='kling:'+session.model,'Thiếu mã tác vụ hoặc khác model. Không tự gửi lại.',409)
+ const data=await fetchKling(await resolveCredential(session.key),entry.provider_job,row.id)
+ if(data.status==='failed'){
+  await settle(row.id,{state:'UNKNOWN',code:'KLING_FAILED',receipt:{contentStatus:'FAILED'}})
+  throw new PublicError('Kling không tạo được clip. Cần đối soát phí.',409)
  }
- const file=data.response?.videos?.[0]
- check(file?.mimeType==='video/mp4'&&typeof file.bytesBase64Encoded==='string'&&file.bytesBase64Encoded.length<180*1024*1024,
-  'Veo đã xong nhưng chưa tải được MP4. Kiểm tra lại bằng mã đã lưu.',409)
- const result=await storeImport(p.id,'Veo '+q.id.slice(0,8)+'.mp4','mp4',async dest=>{
-  await fs.promises.mkdir(local(dest.slice(0,dest.lastIndexOf('/'))),{recursive:true})
-  await fs.promises.writeFile(local(dest),Buffer.from(file.bytesBase64Encoded,'base64'),{flag:'wx'})
+ if(data.status!=='succeeded')return {message:'Kling đang xử lý. Đã giữ mã tác vụ.'}
+ const result=await storeImport(p.id,'Kling '+q.id.slice(0,8)+'.mp4','mp4',async dest=>{
+  await downloadKling(data.link,dest)
+  const file=await fs.promises.open(local(dest),'r')
+  const header=Buffer.alloc(12)
+  try{await file.read(header)}finally{await file.close()}
+  check(header.toString('ascii',4,8)==='ftyp','Kết quả Kling không phải MP4.')
   const meta=await inspectVideo(dest)
-  const vertical=(input.ratio||p.story.ratio)==='9:16'
-  check(meta.frames===input.seconds*24&&meta.fps===24&&meta.width===(vertical?720:1280)&&meta.height===(vertical?1280:720),'Sai số frame, FPS hoặc kích thước clip Veo.')
+  const aspect=input.ratio==='9:16'?9/16:16/9
+  check(!meta.timingUncertain&&meta.fps>=20&&meta.fps<=60&&Math.abs(meta.frames-input.seconds*meta.fps)<=1&&
+   Math.abs(meta.seconds-input.seconds)<=1/meta.fps+.01&&Math.abs(meta.width/meta.height/aspect-1)<.02&&
+   Math.abs(Math.min(meta.width,meta.height)-720)<=16,'Sai thời lượng, FPS hoặc kích thước clip Kling.')
  })
  const applied=await tx(async()=>{
   const now=await read(p.id),d=structuredClone(now.story),item=find(d,q.id)
@@ -180,5 +189,5 @@ async function finishVeo(p,q,session,validate){
   return same
  })
  session.generated=true
- return {message:applied?'Đã kiểm tra và lưu clip Veo. Hãy xem rồi duyệt.':'Đầu vào đã đổi. Đã giữ clip trong tư liệu dự án.'}
+ return {message:applied?'Đã kiểm tra và lưu clip Kling. Hãy xem rồi duyệt.':'Đầu vào đã đổi. Đã giữ clip trong tư liệu dự án.'}
 }

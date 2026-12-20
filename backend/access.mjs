@@ -7,13 +7,13 @@ import {all} from './database.mjs'
 import {config} from './config.mjs'
 import {drop,sessionFor,testConnection} from './text/session.mjs'
 import {AsyncLocalStorage} from 'node:async_hooks'
-import {veoConfirmed} from './ai/veo.mjs'
+import {klingPricing,moneyText} from './ai/pricing.mjs'
 
 
 const clients=new Map()
 const pipelineMock=new AsyncLocalStorage()
 const testMock=config.aiMode==='mock'&&(config.mode==='test'||config.features.portfolioGuest)
-const providers=['openai']
+const providers=['openai','kling']
 export const cloudEnabled=client=>config.localControl?scope(client).cloud:config.live
 const available=group=>['text','image','video'].includes(group)
 const mockModels={text:'fixture-v1',image:'canvas',video:'demo-4s'}
@@ -37,9 +37,14 @@ setInterval(()=>{
   clients.delete(id)
  }
 },60000).unref()
-export function hasTextKey(client,provider){
+export function hasProviderKey(client,provider){
  const user=scope(client)
+ if(provider==='kling')return currentCredential(user.configs.get('video')?.key)
  return currentCredential(user.privateText.get(provider))||currentCredential(user.shared.get(provider))
+}
+export function videoPricing(client){
+ const session=sessionFor('video',client)
+ return session?.active&&inspect(client,'video').state==='READY'?session.pricing:null
 }
 export function inspect(client,group,capability){
  check(Object.hasOwn(groups,group),'Nhóm AI không hợp lệ.')
@@ -59,11 +64,6 @@ export function inspect(client,group,capability){
  if(mode==='local')return result(cfg.local?.state||'MODEL_UNAVAILABLE',cfg.local?.reason||'Chọn model và kiểm tra dịch vụ Local AI.')
  if(mode==='mock')return mockModels[group]&&!(group==='image'&&capability==='imageToImage')?result('MOCK'):result('PROVIDER_NOT_IMPLEMENTED')
  if(!cfg||!provider)return result('NOT_CONFIGURED')
- if(group==='video'){
-  if(!cloudEnabled(client)||!cfg.checkedAt)return result(cfg.checkedAt?'CONNECTION_ERROR':'NOT_CONFIGURED')
-  if(capability==='generate'&&!veoConfirmed(cfg.project))return result('MODEL_UNAVAILABLE','Chưa xác minh hạn ngạch và đơn giá Veo theo giây cho dự án này.')
-  return result('READY')
- }
  const key=cfg.shared?user.shared.get(provider):cfg.key
  if(!currentCredential(key))return result('MISSING_API_KEY')
  if(!available(group))return result('PROVIDER_NOT_IMPLEMENTED')
@@ -75,6 +75,8 @@ export function inspect(client,group,capability){
  const info=session.info
  if(info.state)return result(info.state,info.state==='QUOTA_EXCEEDED'?undefined:info.error)
  if(!info.ready||!session.key||key!==session.key)return result('CONNECTION_ERROR','Chưa xác minh kết nối.')
+ if(group==='video'&&capability==='generate'&&!session.pricing)
+  return result('MODEL_UNAVAILABLE','Trong Cài đặt, xác nhận đơn giá Kling theo giây và bật Live để tạo video.')
  if(['director','enhance'].includes(capability))return result('PROVIDER_NOT_IMPLEMENTED')
  return result('READY')
 }
@@ -89,9 +91,10 @@ async function overview(client){
   const cfg=user.configs.get(group),info=sessionFor(group,client)?.info
   const access=inspect(client,group)
   const credential=cfg?.shared?user.shared.get(cfg.provider):cfg?.key
+  const price=group==='video'?videoPricing(client):null
   return {...access,implemented:available(group),shared:!!cfg?.shared,hasKey:currentCredential(credential),
    persisted:currentCredential(credential)&&typeof credential!=='string',
-   ...(group==='video'?{priceConfirmed:veoConfirmed(cfg?.project)}:{}),
+   ...(group==='video'?{priceConfirmed:!!price,usdPerSecond:price?moneyText(price.rates[0].amount):null}:{}),
    active:access.state==='READY'&&!!(cfg?.active||sessionFor(group,client)?.active),authenticated:!!info?.authenticated,modelAccess:info?.available??null,
    generated:!!(cfg?.generated||sessionFor(group,client)?.generated),maintenance:!!info?.maintenance,credits:info?.credits??null,limit:info?.limit??null,checkedAt:cfg?.checkedAt??null}
  })
@@ -111,42 +114,31 @@ export async function manage(b,key,client){
  if(op==='activate'){
   check(config.localControl&&b.confirmed===true&&b.challenge===user.challenge&&old&&old.provider===b.provider&&old.model===b.model&&guard(client,group).state==='READY','Kiểm tra lại dịch vụ trước khi bật Live.',403)
   user.challenge=randomUUID()
-  if(group==='video')old.active=true
-  else sessionFor(group,client).active=true
-  return overview(client)
- }
- if(group==='video'&&b.mode==='cloud'){
-  check(config.localControl&&['save','test'].includes(op)&&!key&&b.provider==='google'&&b.model==='veo-3.1-generate-001','Chỉ hỗ trợ Google Veo trên Google Cloud.',403)
-  const cfg={mode:'cloud',provider:b.provider,model:b.model}
-  user.configs.set(group,cfg)
-  if(op==='test'){
-   check(user.cloud,'Bật quyền kiểm tra Cloud trước.',403)
-   user.busy.add(group)
-   try{
-    const {checkGoogle}=await import('./ai/veo.mjs')
-    cfg.project=await checkGoogle()
-    cfg.checkedAt=new Date().toISOString()
-   }finally{user.busy.delete(group)}
+  const session=sessionFor(group,client)
+  if(group==='video'){
+   check(!session.active,'Kiểm tra lại kết nối trước khi đổi giá.',409)
+   session.pricing=klingPricing(b.usdPerSecond)
   }
+  session.active=true
   return overview(client)
  }
  function revoke(provider,keepText=false){
   user.shared.delete(provider)
   for(const [g,c] of user.configs)if(c.shared&&c.provider===provider&&!(keepText&&g==='text')){drop(g,client);delete c.checkedAt}
  }
+ const video=group==='video'
  if(['cloud','forget','restore','pause'].includes(op)||b.remember===true){
-  check(config.localControl&&group==='text'&&b.confirmed===true&&b.challenge===user.challenge,'Xác nhận lại từ giao diện Local.',403)
+  check(config.localControl&&(group==='text'||video&&!['cloud','pause'].includes(op))&&b.confirmed===true&&b.challenge===user.challenge,'Xác nhận lại từ giao diện Local.',403)
   user.challenge=randomUUID()
- }else if(config.localControl&&group==='text'&&(key||op==='disconnect'))user.challenge=randomUUID()
+ }else if(config.localControl&&(group==='text'||video)&&(key||op==='disconnect'))user.challenge=randomUUID()
  if(op==='cloud'||op==='pause'){
   check(op==='pause'||typeof b.enabled==='boolean','Chọn trạng thái kết nối.')
   if(op==='cloud')user.cloud=b.enabled
   for(const [g,c] of user.configs){drop(g,client);delete c.checkedAt;delete c.failure}
-  user.configs.delete('video')
   return overview(client)
  }
  if(op==='forget'){
-  check(providers.includes(b.provider))
+  check(b.provider===(video?'kling':'openai'))
   user.busy.add(group)
   try{
    if(b.onDisk===true)await vaultAction(b.provider,'remove')
@@ -160,7 +152,7 @@ export async function manage(b,key,client){
   }finally{user.busy.delete(group)}
  }
  if(op==='disconnect'){
-  if(group==='text'&&b.provider)check(b.provider===old?.provider,'Kết nối đã thay đổi. Tải lại trang.',409)
+  if((group==='text'||video)&&b.provider)check(b.provider===old?.provider,'Kết nối đã thay đổi. Tải lại trang.',409)
   if(group==='text')user.privateText.delete(old?.provider)
   if(old?.shared&&(b.revoke===true||![...user.configs].some(([g,c])=>g!==group&&c.shared&&c.provider===old.provider)))revoke(old.provider)
   drop(group,client)
@@ -168,8 +160,9 @@ export async function manage(b,key,client){
   return await overview(client)
  }
  const {mode,provider,model}=b
- if(mode==='cloud')check(provider==='openai'&&(group==='text'&&model==='gpt-6.1-terra'||group==='image'&&model==='gpt-image-2.6-flare'),'Dịch vụ hoặc model không được hỗ trợ.',403)
- else check(config.mode==='test'&&!config.localControl,'Local chỉ dùng OpenAI và Google Veo.',403)
+ if(mode==='cloud')check(video?config.localControl&&provider==='kling'&&model==='kling-3.0'&&b.shared!==true:
+  provider==='openai'&&(group==='text'&&model==='gpt-6.1-terra'||group==='image'&&model==='gpt-image-2.6-flare'),'Dịch vụ hoặc model không được hỗ trợ.',403)
+ else check(config.mode==='test'&&!config.localControl,'Local chỉ dùng OpenAI và Kling AI.',403)
  check(['cloud','mock','local'].includes(mode))
  check(mode==='cloud'?providers.includes(provider):provider===mode)
  const shared=mode==='cloud'&&b.shared===true
@@ -227,7 +220,7 @@ export async function manage(b,key,client){
 
 export function liveSession(client,group,capability){
  const access=guard(client,group,capability)
- const session=group==='video'?scope(client).configs.get(group):sessionFor(group,client)
+ const session=sessionFor(group,client)
  check(config.localControl&&!config.features.portfolioGuest&&access.state==='READY'&&session?.active,'Cần kiểm tra kết nối và bật Live cho tác vụ này.',403)
  return session
 }

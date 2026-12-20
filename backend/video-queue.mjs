@@ -60,7 +60,7 @@ export async function createBatch(b,client){
  }
  if(plan.items.some(i=>cloudModes.includes(i.setting?.mode))){
   const access=guard(client,'video','generate')
-  check(false,access.mode==='mock'?'Chọn chế độ MOCK rõ ràng trong Video Production.':'Dùng bước Clip để duyệt ảnh, dự toán và xác nhận Veo.',403)
+  check(false,access.mode==='mock'?'Chọn chế độ MOCK rõ ràng trong Video Production.':'Dùng bước Clip để duyệt ảnh, dự toán và xác nhận Kling.',403)
  }
  check(!plan.errors.length,plan.errors.map(x=>x.message).slice(0,8).join(' | '))
  check(plan.items.length,'Không có shot phù hợp.')

@@ -1,4 +1,4 @@
-export const catalogVersion='2026-12-20.1'
+export const catalogVersion='2026-12-20.2'
 export const tasks=Object.freeze({
  idea:['text','ideas','Ý tưởng'], script:['text','screenplay','Kịch bản'], analysis:['text','review','Phân tích kịch bản'],
  rewrite:['text','revision','Sửa kịch bản'], dialogue:['text','dialogue','Lời thoại'], direction:['text','direction','Định hướng'],
@@ -19,11 +19,12 @@ export const providers=[
  provider('mock','Mock','MOCK','fixture',null,'mock'),
  provider('local','FFmpeg','LOCAL','local',null,'local-media'),
  provider('openai','OpenAI','CLOUD','direct','https://developers.openai.com/api/docs/overview','openai'),
- provider('google','Google Veo','CLOUD','direct','https://docs.cloud.google.com/gemini/platform/models/veo/3-1-generate','vertex')
+ provider('kling','Kling AI','CLOUD','direct','https://kling.ai/document-api/apiReference/model/imageToVideo','kling')
 ]
 const mockText=['ideas','direction','outline','screenplay','dialogue','continuity','review','revision','director','enhance','characters','environments','shots','chapter','visualText','motionText']
 const cloudText=mockText
-const pricing=(reference,rates)=>({source:'PUBLIC_DOCS',version:catalogVersion,reference,units:Object.keys(rates),rates:Object.entries(rates).map(([unit,amount])=>({unit,amount,per:1}))})
+// Keep the existing OpenAI price snapshot and operation identities across the video change.
+const pricing=(reference,rates)=>({source:'PUBLIC_DOCS',version:'2026-12-20.1',reference,units:Object.keys(rates),rates:Object.entries(rates).map(([unit,amount])=>({unit,amount,per:1}))})
 const model=(providerId,providerModelId,name,category,capabilities,attributes={})=>{
  const source=providers.find(row=>row.id===providerId)
  const mode=source.mode
@@ -44,9 +45,8 @@ export const models=[
   price:pricing('https://developers.openai.com/api/docs/models/gpt-6.1-terra',{inputToken:1250,outputToken:5000,cachedToken:50})}),
  model('openai','gpt-image-2.6-flare','GPT-Image-2.6 Flare','image',['textToImage','imageToImage'],{limits:{references:true},
   price:pricing('https://developers.openai.com/api/docs/models/gpt-image-2.6-flare',{inputToken:5000,imageInputToken:8000,outputToken:30000})}),
- model('google','veo-3.1-generate-001','Veo 3.1 · Google Cloud','video',['generate','poll'],{async:true,inputs:['text','image'],outputs:['video'],
-  limits:{aspects:['9:16','16:9'],durations:[4,6,8],resolutions:['720p'],fps:[24]},
-  price:pricing('https://cloud.google.com/model-garden/pricing',{videoMs:200000})})
+ model('kling','kling-3.0','Kling 3.0 · Ảnh thành video','video',['generate','poll'],{async:true,inputs:['text','image'],outputs:['video'],
+  limits:{references:true,aspects:['9:16','16:9'],durations:Array.from({length:13},(_,i)=>i+3),resolutions:['720p']}})
 ]
 export const modelFor=id=>models.find(item=>item.id===id)
 export const mockFor=task=>models.find(model=>model.mode==='MOCK'&&model.category===tasks[task]?.[0]&&model.capabilities.includes(tasks[task]?.[1]))

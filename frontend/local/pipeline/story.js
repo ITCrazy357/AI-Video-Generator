@@ -57,7 +57,7 @@ function render(){
  page.innerHTML='<div class="row between title">'+field('Tên dự án','title',p.title,'text','maxlength="160"')+'<small>'+seconds(lengthFrames(d))+' giây · '+esc(d.ratio)+'</small></div>'+
  '<div class="steps">'+steps.map((name,i)=>'<button data-do="step:'+i+'" '+(d.step===i+1?'aria-current="step"':'')+'><b>'+(i+1)+'</b> '+name+'</button>').join('')+'</div>'+
  (d.approved?'<div class="tools">'+readingPanel()+'</div>':'')+
- '<div class="'+(aside?'board':'stack')+'">'+(aside?'<aside><h3>Cảnh</h3>'+d.scenes.map((a,i)=>'<button data-do="select:'+i+'" class="'+(index===i?'selected':'')+'">'+img(source(a.image))+'<span>'+(i+1)+'. '+esc((a.lines[0]?.text||a.visual).slice(0,38))+'<small>'+seconds(a.shots.reduce((n,x)=>n+x.frames,0))+' giây · '+(d.step===2?(a.accepted?'Đã duyệt':'Chờ chọn'):a.shots.some(x=>p.pending.includes(x.id))?'Veo đang xử lý':a.shots.filter(ready).length+'/'+a.shots.length+' đã duyệt')+'</small></span></button>').join('')+'</aside>':'')+
+ '<div class="'+(aside?'board':'stack')+'">'+(aside?'<aside><h3>Cảnh</h3>'+d.scenes.map((a,i)=>'<button data-do="select:'+i+'" class="'+(index===i?'selected':'')+'">'+img(source(a.image))+'<span>'+(i+1)+'. '+esc((a.lines[0]?.text||a.visual).slice(0,38))+'<small>'+seconds(a.shots.reduce((n,x)=>n+x.frames,0))+' giây · '+(d.step===2?(a.accepted?'Đã duyệt':'Chờ chọn'):a.shots.some(x=>p.pending.includes(x.id))?'Đang chờ clip':a.shots.filter(ready).length+'/'+a.shots.length+' đã duyệt')+'</small></span></button>').join('')+'</aside>':'')+
  (d.step===1?scriptPanel():d.step===2?images(s):d.step===3?clips(s,items):delivery(items))+'</div>'+
  (d.approved&&d.step!==4?'<details class="panel"><summary>Lồng tiếng trước khi tạo clip · '+duration().toFixed(2)+' giây</summary>'+voicePanel()+'</details>':'')
  if(d.step===4)monitor()
@@ -94,15 +94,17 @@ function images(s){
 function clips(s,items){
  const q=selected(),m=source(q.video)
  const pending=p.pending.includes(q.id)
+ const legacyPending=p.legacyPending?.includes(q.id)
  const count=items.filter(x=>x.shot.video).length
  return '<div class="work"><div class="stack"><div class="screen">'+(m?watch(m.path):img(source(s.image))||'<p>Chưa có clip</p>')+'</div>'+
  row(...s.shots.map((x,i)=>button((part===i?'● ':'')+'Clip '+(i+1),'part:'+i)),button('＋ Thêm clip','addShot'))+'</div>'+
  '<section class="panel stack"><h2>Đã có '+count+'/'+items.length+' clip</h2><small>'+d.scenes.filter(a=>a.shots.some(x=>!ready(x))).length+' cảnh cần xử lý</small>'+
- (pending?row('<span>Veo đang xử lý</span>',button('Kiểm tra tác vụ Veo','poll',true)):'')+
+ (legacyPending?'<p>Tác vụ Veo cũ. Kiểm tra tại Google Cloud, nhập clip và đối soát bằng chứng từ trong Cài đặt.</p>':
+  pending?row('<span>Kling đang xử lý</span>',button('Kiểm tra tác vụ Kling','poll',true)):'')+
  (m?row(button(ready(q)?'Tiếp tục':'Duyệt clip','approveClip',true),ready(q)?button('Tải clip sạch','single'):''):'')+
  field('Chuyển động và góc máy','motion',s.motion,'area')+field('Giây dùng trong bản dựng','seconds',seconds(q.frames),'number','min="0.04" max="7200" step="0.01"')+
  (m?'<small>'+esc(m.label)+' · nguồn '+m.seconds+' giây</small>':'')+
- row(upload(m?'Thay clip':'Nhập clip','video','.mp4,.mov,.webm,.mkv,.avi'),pending?'':button('Dự toán Veo','veo'))+
+ row(upload(m?'Thay clip':'Nhập clip','video','.mp4,.mov,.webm,.mkv,.avi'),pending?'':button('Dự toán Kling','kling'))+
  (s.accepted?button('Dựng ảnh tĩnh bằng FFmpeg','still'):'')+
  picker('video','video',q.video)+(p.legacy[index]?button('Nhập clip từ dự án cũ','legacy'):'')+
  '<details><summary>Tùy chỉnh</summary>'+button('Dự toán lần lượt clip còn thiếu','remaining')+(s.shots.length>1&&!pending?button('Bỏ clip này','removeShot'):'')+
@@ -244,13 +246,13 @@ async function action(value){
   return download(name,docs()[name])
  }
  if(op==='srt')return download('phu-de.srt',captions(d).srt)
- if(['text','imageAI','veo','poll'].includes(op))return generate(op)
+ if(['text','imageAI','kling','poll'].includes(op))return generate(op)
  if(op==='remaining'){
   const queue=shotsOf(d).filter(x=>!x.shot.video&&!p.pending.includes(x.shot.id))
   if(!queue.length)return report('Không còn clip thiếu cần gửi. Kiểm tra các tác vụ đang chờ nếu có.')
   for(const item of queue){
    index=item.i;part=item.j;render()
-   if(!await generate('veo',item.shot))break
+   if(!await generate('kling',item.shot))break
   }
   return
  }

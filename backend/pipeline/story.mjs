@@ -28,7 +28,7 @@ function fingerprint(d){
  return digest([d.ratio,d.silent,d.silent?null:[d.voices,d.confirmed],d.music,d.music&&[d.gain,d.duck],
   d.keep,d.burn,d.subtitles,d.approved,d.scenes.map(s=>[s.id,s.lines.map(l=>l.text),s.shots.map(q=>[q.id,q.frames,q.video,q.approved])])])
 }
-const pendingShots=async id=>(await all("SELECT shot FROM ai_ledger WHERE project=? AND provider='google' AND task='video' AND state IN ('SUBMITTING','PENDING') AND shot IS NOT NULL",id)).map(r=>r.shot)
+const pendingShots=id=>all("SELECT shot,provider FROM ai_ledger WHERE project=? AND provider IN ('google','kling') AND task='video' AND state IN ('SUBMITTING','PENDING') AND shot IS NOT NULL",id)
 // Keep immutable source IDs for this shot. A client cannot rewrite the take list.
 function versions(previous,id){
  const list=previous||[]
@@ -70,7 +70,7 @@ async function validateStory(p,d){
   })}
  check(shotsOf(result).length<=250&&lengthFrames(result)<=172800&&ids.size<=1200,'Tối đa 250 clip, 2 giờ và 1.200 mã nội dung.')
  const shots=new Set(shotsOf(result).map(x=>x.shot.id))
- check((await pendingShots(p.id)).every(id=>shots.has(id)),'Còn clip Veo đang chờ. Lấy kết quả trước khi bỏ cảnh hoặc chia lại kịch bản.',409)
+ check((await pendingShots(p.id)).every(row=>shots.has(row.shot)),'Còn clip đang chờ. Kiểm tra tác vụ trước khi bỏ cảnh hoặc chia lại kịch bản.',409)
  check(!result.approved||result.scenes.length&&result.scenes.every(s=>s.visual.trim()||s.lines.some(l=>l.text.trim())),'Còn cảnh trống.')
  for(const [id,kind] of media)await checkedMedia(p.id,id,kind,false)
  if(p.story?.run&&fingerprint(p.story)===fingerprint(result))result.run=p.story.run
@@ -99,8 +99,9 @@ export async function storyAction(b,client,add,command){
  }
  if(b.action==='open'){
   const p=await read(b.id)
+  const pending=await pendingShots(p.id)
   return {id:p.id,title:p.title,rev:p.rev,story:fromProject(p),sources:await listSources(p.id),result:await resultOf(p),
-   pending:await pendingShots(p.id),legacy:p.shots.map(x=>x.file||null)}
+   pending:pending.map(r=>r.shot),legacyPending:pending.filter(r=>r.provider==='google').map(r=>r.shot),legacy:p.shots.map(x=>x.file||null)}
  }
  if(b.action==='status')return {result:await resultOf(await read(b.id))}
  if(['quote','submit','poll'].includes(b.action)){
