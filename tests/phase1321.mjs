@@ -13,7 +13,7 @@ Object.assign(process.env,{KH_HOME:home,KH_TEXT_LIVE:'0',APP_MODE:'local',NODE_E
 const {run,one,closeDatabase}=await import('../backend/database.mjs')
 const {usageEntry,budgets,expireSubmissions,reserve,beginSubmit,settle}=await import('../backend/ai/ledger.mjs')
 const {executeMetered}=await import('../backend/ai/gateway.mjs')
-const selection=resolveModel({task:'script',mode:'CLOUD',taskModel:'openrouter:openai/gpt-4.1-mini'})
+const selection=resolveModel({task:'script',mode:'CLOUD',taskModel:'openai:gpt-6.1-terra'})
 const request=project=>({project,token:randomUUID(),operation:randomUUID(),selection,task:'script',
  inputHash:'a'.repeat(64),quantities:{inputToken:1000,outputToken:0,cachedToken:0}})
 async function project(){
@@ -44,7 +44,7 @@ let browser
 try{
  const catalog=await api('ai-settings',{op:'catalog'})
  const imageVideo=catalog.models.filter(m=>m.mode==='CLOUD'&&m.category!=='text')
- assert(imageVideo.length&&imageVideo.every(m=>!m.implemented&&m.accountAccess!=='READY'))
+ assert(imageVideo.length&&imageVideo.every(m=>m.implemented&&m.accountAccess!=='READY'))
  assert(catalog.providers.every(p=>p.verifiedModels===0))
  assert(catalog.providers.some(p=>p.documentedModels>0))
  const legacy=request(await project()),claimed=request(await project()),adapter=request(await project())
@@ -83,7 +83,7 @@ try{
  assert.equal((await usageEntry(pending.token)).state,'PENDING')
  for(const job of [claimed,adapter]){
   assert.equal((await usageEntry(job.token)).state,'UNKNOWN')
-  assert.equal((await budgets(job.project))[0].held,400000)
+  assert.equal((await budgets(job.project))[0].held,1250000)
   await assert.rejects(reserve(request(job.project)),{code:'BUDGET_EXCEEDED'})
  }
  assert.equal((await expireSubmissions(legacyStamp)).changes,0)

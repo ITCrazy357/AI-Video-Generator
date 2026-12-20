@@ -123,7 +123,8 @@ try{
  await gen('revision',{instruction:'x'},400)
  ok('Null costs, tokens, duplicate key, request and retry caps, revision limit, budget')
  const t=prompt('ideas',{brief:p.studio.brief,count:3})
- for(const provider of ['openai','openrouter']){
+ await op('save',{config:{...p.studio.config,provider:'openrouter',model:'openai/gpt-4.1-mini'}},400)
+ for(const provider of ['openai']){
   const body=payload({...p.studio.config,provider,model:p.models[provider]},t)
   assert.equal(body.response_format.type,'json_schema')
   assert.equal(body.messages[1].role,'user')

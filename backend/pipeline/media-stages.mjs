@@ -475,6 +475,9 @@ export const mediaStages = {
       check(asset?.kind==="audio"&&available(asset),"Âm thanh đầu vào không khả dụng.");
       const at=Math.round(spec.start*doc.fps),end=lengthOf(doc);
       check(at<end,"Âm thanh bắt đầu sau frame hình cuối.");
+      if(["narration","dialogue","dubbing"].includes(spec.role))
+        check(!spec.loop && (asset.samples48 ?? Math.ceil(asset.seconds*48000)) <= Math.round((end-at)*48000/doc.fps),
+          "Lời đọc dài hơn phần hình. Khớp thời lượng và nhập lời qua Timeline để giữ trọn câu.");
       const lane=track("audio",asset.label);
       lane.mixer={role:spec.role,gainDb:spec.gain,pan:0,solo:false};
       lane.clips.push(clip("audio",at,Math.min(end-at,spec.loop?end:sourceFrames(asset,doc.fps)),

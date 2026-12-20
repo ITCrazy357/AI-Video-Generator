@@ -16,7 +16,7 @@ async function runningMode({host,port}){
   }
   const info=JSON.parse(body)
   if(info?.appMode==='local'&&Number.isInteger(info.schema)&&typeof info.hasFF==='boolean'
-     &&['manual','disabled'].includes(info.liveText))return info.liveText
+     &&['manual','disabled'].includes(info.liveText))return info.workspaceVersion==='13.4'?info.liveText:'older'
  }catch(error){
   if(error.code==='ECONNREFUSED')return 'free'
  }
@@ -39,7 +39,7 @@ export async function prepareLauncher(config){
    return 'blocked'
   }
   if(!waiting){
-   console.log('Khung Hình đang chạy trên cổng '+config.port+' với kết nối AI văn bản '+(mode==='manual'?'được phép kiểm thử.':'đang tắt.'))
+   console.log(mode==='older'?'Đang chạy phiên bản Khung Hình cũ trên cổng '+config.port+'.':'Khung Hình đang chạy trên cổng '+config.port+' với kết nối AI văn bản '+(mode==='manual'?'được phép kiểm thử.':'đang tắt.'))
    console.log('Lưu công việc và chờ xuất video xong. Nhấn Ctrl+C ở cửa sổ Khung Hình CŨ. Cửa sổ này tự chạy tiếp trong vòng 2 phút.')
    waiting=true
   }

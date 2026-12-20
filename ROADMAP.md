@@ -18,7 +18,7 @@ Khung Hình phục vụ hai mục đích. Local Mode là công cụ sản xuất
 | 13.2 | Gateway Text AI có dự toán và xác nhận, kiểm thử tài khoản thủ công, ngữ cảnh chương cảnh và Pipeline kết hợp. Nghiệm thu bằng tài khoản thật còn chờ. [Bàn giao](docs/PHASE13_2_HANDOFF.md) |
 | 13.2.1 | Giữ ngân sách và nhận quyền gửi trong cùng transaction, phục hồi sau gián đoạn, [đối soát khi mất mã](docs/BILLING_RECONCILIATION.md) và phân biệt trạng thái model theo phiên. |
 | 13.3 | [Kết nối Local, bảo vệ khóa và trải nghiệm Text AI](docs/AI_CONNECTION_MANAGEMENT.md). [Bằng chứng ngoại tuyến](docs/PHASE13_3_TESTING.md). |
-| 13.4+ | [Tích hợp các nhóm media](docs/MEDIA_AI_INTEGRATION_PLAN.md) theo yêu cầu từng phase sau. |
+| 13.4 | [Bốn bước trên Windows](docs/USER_FLOWS.md), OpenAI trực tiếp và Veo, giọng ngoài, FFmpeg hoặc CapCut độc lập. [Kiểm thử](docs/PHASE13_4_TESTING.md) và [giới hạn tài khoản thật](docs/MEDIA_AI_INTEGRATION_PLAN.md). |
 | 14 | Portfolio Finalization, Documentation và Release. |
 
 Từ Phase 04 tới hết Phase 12, tiếp tục hoàn thiện chức năng offline, giữ Live tắt, dùng Mock rõ nhãn và không yêu cầu key hay model. Phase 13 mới đánh giá lựa chọn provider thật khi người dùng yêu cầu.

@@ -11,7 +11,7 @@ const base=config.mode==='test'?process.env.TEMP:process.env.LOCALAPPDATA
 const directory=base&&path.join(base,'KhungHinh','Accounts',partition)
 const powershell=path.join(process.env.SystemRoot||'C:\\Windows','System32','WindowsPowerShell','v1.0','powershell.exe')
 const supported=process.platform==='win32'&&!!directory&&path.isAbsolute(directory)&&config.localControl
-const providers=['openai','openrouter']
+const providers=['openai']
 const filename=provider=>path.join(directory,provider+'.dpapi')
 const pending=new Set()
 export async function vaultStatus(){

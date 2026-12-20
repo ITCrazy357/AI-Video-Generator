@@ -28,6 +28,7 @@ async function saveRouting(b){
  const model=modelFor(b.model)
  check(model||b.model===null,'Model không có trong danh mục.')
  if(config.features.portfolioGuest)check(config.features.portfolioMode==='demo'&&scope==='APP'&&(!model||model.mode==='MOCK'),'Demo chỉ lưu lựa chọn Mock của phiên.',403)
+ else if(config.mode!=='test'||config.localControl)check(!model||model.mode==='CLOUD','Chỉ cấu hình được OpenAI và Google Veo.',403)
  if(model)validateCapability(model,task)
  return tx(async()=>{
   const old=await one('SELECT revision FROM ai_routing WHERE project=? AND scope=? AND target=? AND task=?',project,scope,target,taskKey)
@@ -53,15 +54,21 @@ export async function aiSettings(b,key,client){
  const portfolio=config.features.portfolioGuest
  if(b.op==='catalog'){
   const value=catalog(portfolio)
+  if(!portfolio&&(config.mode!=='test'||config.localControl)){
+   value.providers=value.providers.filter(p=>p.mode==='CLOUD')
+   value.models=value.models.filter(m=>m.mode==='CLOUD')
+   value.tasks=Object.fromEntries(Object.entries(value.tasks).filter(([,v])=>['text','image','video'].includes(v[0])))
+  }
   const text=inspect(client,'text')
   const models=value.models.map(m=>{
    const adapter=value.providers.find(p=>p.id===m.providerId)?.adapter
-   const implemented=m.mode!=='CLOUD'||m.category==='text'&&adapter==='legacy-text'
-   const ready=m.mode==='CLOUD'&&implemented&&text.state==='READY'&&m.providerId===text.provider&&m.providerModelId===text.model
-   const selected=implemented&&m.mode==='CLOUD'&&m.providerId===text.provider&&m.providerModelId===text.model
+   const implemented=m.mode!=='CLOUD'||!!adapter
+   const access=m.mode==='CLOUD'?inspect(client,m.category):text
+   const selected=implemented&&m.mode==='CLOUD'&&m.providerId===access.provider&&m.providerModelId===access.model
+   const ready=selected&&access.state==='READY'
    return {...m,implemented,keySaved:implemented&&m.mode==='CLOUD'&&hasTextKey(client,m.providerId),
-    connectionState:selected?(sessionFor('text',client)?.info.maintenance?'MAINTENANCE':text.state):null,modelAccess:selected?sessionFor('text',client)?.info.available??null:null,accountAccess:m.mode!=='CLOUD'?null:ready?'READY':'NOT_CONFIGURED',
-    generatedInSession:ready&&sessionFor('text',client)?.generated===true}
+    connectionState:selected?(sessionFor(m.category,client)?.info.maintenance?'MAINTENANCE':access.state):null,modelAccess:selected?sessionFor(m.category,client)?.info.available??null:null,accountAccess:m.mode!=='CLOUD'?null:ready?'READY':'NOT_CONFIGURED',
+    generatedInSession:ready&&sessionFor(m.category,client)?.generated===true}
   })
   return {...value,models,portfolio,portfolioMode:config.features.portfolioMode,
    providers:value.providers.map(p=>{
@@ -71,7 +78,11 @@ export async function aiSettings(b,key,client){
      connection:verifiedModels?'READY':p.mode==='MOCK'?'FIXTURE':p.mode==='LOCAL'?'LOCAL_IMPLEMENTATION':'NOT_CONFIGURED'}
    })}
  }
- if(b.op==='estimate')return estimator(portfolio?{...b.input,simulate:true,models:{}}:b.input??{})
+ if(b.op==='estimate'){
+  if(!portfolio&&(config.mode!=='test'||config.localControl))
+   check(!b.input?.simulate&&Object.values(b.input?.models||{}).every(id=>!id||modelFor(id)?.mode==='CLOUD'),'Chỉ dự toán OpenAI hoặc Google Veo.',403)
+  return estimator(portfolio?{...b.input,simulate:true,models:{}}:b.input??{})
+ }
  if(b.op==='routing')return modelSettings(portfolio?null:b.project)
  if(b.op==='save-routing')return saveRouting(b)
  check(!portfolio,'Nhật ký và ngân sách dành cho kho Local.',403)

@@ -30,6 +30,8 @@ const safeFiles=value=>{
 export async function delivery(c,parts=deliveryParts){
  const report=c.outputs.FINAL_VERIFICATION
  await verifyFile(report.file,report.sha)
+ if(c.settings.input.sequence&&c.settings.startAt==='FINAL_RENDER'&&c.stage&&c.pipeline.doc.storyExport)
+  return done({file:report.file,sha:report.sha,verified:true})
  const final=c.outputs.FINAL_RENDER
  const {doc}=await getVersion(c.id,final.sequence,final.revision)
  const scriptInfo=parts.includes('script')&&c.outputs.SCRIPT_REVIEW?.rev?await read(c.id,c.outputs.SCRIPT_REVIEW.rev):null
@@ -61,7 +63,7 @@ export async function delivery(c,parts=deliveryParts){
  if(parts.includes('quality')&&qualityReport)entries.push(asJson('quality.json',safeFiles(qualityReport)))
  if(parts.includes('report'))entries.push(asJson('production.json',safeFiles({run:c.pipeline.id,project:c.id,mode:c.pipeline.mode,estimate:c.pipeline.doc.estimate,
   providerMode:c.settings.provider,videoAdapter:c.outputs.VIDEO_GENERATION?.source,stages:Object.keys(c.outputs),revision:final.revision})),
-  asJson('cost.json',{estimatedApi:c.pipeline.doc.estimate?.estimatedCost??null,actualApi:c.pipeline.doc.ai?.textMode==='CLOUD'?null:0,currency:'USD'}))
+  asJson('cost.json',{estimatedApi:c.pipeline.doc.estimate?.estimatedCost??null,actualApi:Object.values(c.pipeline.doc.ai?.stages??{}).some(s=>s.mode==='CLOUD')||c.pipeline.doc.ai?.textMode==='CLOUD'?null:0,currency:'USD'}))
  const thumb=c.outputs.VIDEO_GENERATION?.shots?.[0]?.thumb
  if(parts.includes('video')&&thumb&&fs.statSync(local(thumb),{throwIfNoEntry:false})?.size)entries.push({name:'thumbnail.jpg',file:thumb})
  entries.push(asJson('export.json',safeFiles(report)))

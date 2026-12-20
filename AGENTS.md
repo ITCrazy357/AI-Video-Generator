@@ -120,3 +120,10 @@ Hoàn thiện hệ thống trước khi chọn model thật. Từ Phase 04 đế
 - Xem [kết nối và kho Windows](docs/AI_CONNECTION_MANAGEMENT.md) và [kiểm thử](docs/PHASE13_3_TESTING.md). Dùng `Mo-ung-dung.cmd` cho Local. Cloud tắt theo phiên lúc khởi động. Phân biệt kiểm tra kết nối, bật Live và xác nhận từng dự toán.
 - Mặc định RAM. Chỉ ghi nhớ hoặc mở khóa DPAPI khi người dùng chọn rõ. Giữ kho ngoài dữ liệu dự án. Mọi thử nghiệm dùng khóa giả trong TEMP, HTTP giả và cổng riêng. Không gọi adapter thật hay chạy script Live.
 - Chạy thêm `node tests/phase1321.mjs`, `node tests/phase133.mjs`, `node tests/phase11.mjs --media133` theo phạm vi. Bảo toàn bản duyệt, transaction, chống trùng, UNKNOWN và cách ly Portfolio.
+
+## Phase 13.4
+
+- Phạm vi Local hiện hành thay thế các hướng dẫn cũ về OpenRouter, kiểm thử Live, catalog, giọng AI và các xưởng riêng. Đọc [luồng sử dụng](docs/USER_FLOWS.md), [kết nối](docs/AI_CONNECTION_MANAGEMENT.md), [hợp đồng và giá](docs/MEDIA_AI_INTEGRATION_PLAN.md) và [kiểm thử](docs/PHASE13_4_TESTING.md).
+- Giữ ba mục Dự án, Tạo video, Cài đặt và bốn bước. Chỉ OpenAI trực tiếp cho văn bản, ảnh và Google Veo cho video. Không khôi phục provider đã gỡ qua routing, adapter, dự toán hay hướng dẫn cũ. Bảo toàn lịch sử, media, phiếu đối soát và khóa đã ghi nhớ.
+- Giọng đọc nhập ngoài. Giữ trọn lời, không tự đặt mua clip. Lời đọc và CapCut độc lập với render. MP4 phải qua worker và kiểm tra đầu ra. Giữ Portfolio và Demo cách ly khỏi mọi quyền Cloud.
+- Bổ sung `node tests/phase134.mjs`, `node tests/phase134-large.mjs`, `node tests/phase134-browser.mjs`, `node tests/phase134-cloud.mjs` trên kho tạm. Dùng HTTP giả và chặn đầu ra mạng của adapter. Không chạy script Live hoặc dùng tài khoản thật nếu chưa được yêu cầu riêng.

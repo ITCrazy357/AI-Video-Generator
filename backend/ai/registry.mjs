@@ -1,4 +1,4 @@
-export const catalogVersion='2026-12-16.1'
+export const catalogVersion='2026-12-20.1'
 export const tasks=Object.freeze({
  idea:['text','ideas','Ý tưởng'], script:['text','screenplay','Kịch bản'], analysis:['text','review','Phân tích kịch bản'],
  rewrite:['text','revision','Sửa kịch bản'], dialogue:['text','dialogue','Lời thoại'], direction:['text','direction','Định hướng'],
@@ -17,32 +17,13 @@ export const tasks=Object.freeze({
 const provider=(id,name,mode,type,docs,adapter=null)=>({id,name,mode,type,docs,adapter})
 export const providers=[
  provider('mock','Mock','MOCK','fixture',null,'mock'),
- provider('local','FFmpeg / Windows Speech','LOCAL','local',null,'local-media'),
- provider('openrouter','OpenRouter','CLOUD','gateway','https://openrouter.ai/docs/api/api-reference/models/list-all-models-and-their-properties','legacy-text'),
- provider('openai','OpenAI','CLOUD','direct','https://developers.openai.com/api/docs/overview','legacy-text'),
- provider('google','Google Gemini / Veo','CLOUD','direct','https://ai.google.dev/gemini-api/docs/video'),
- provider('anthropic','Anthropic','CLOUD','direct','https://platform.claude.com/docs/en/api/overview'),
- provider('byteplus','BytePlus ModelArk','CLOUD','direct','https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api'),
- provider('kling','Kling AI','CLOUD','direct','https://klingai.com/global/dev/document-api/apiReference/model/textToVideo'),
- provider('minimax','MiniMax','CLOUD','direct','https://platform.minimax.io/docs/api-reference/video-generation-t2v'),
- provider('alibaba','Alibaba Cloud Model Studio','CLOUD','gateway','https://help.aliyun.com/en/model-studio/wan3-video-generation-api-reference'),
- provider('elevenlabs','ElevenLabs','CLOUD','direct','https://elevenlabs.io/docs/api-reference/text-to-speech/convert')
+ provider('local','FFmpeg','LOCAL','local',null,'local-media'),
+ provider('openai','OpenAI','CLOUD','direct','https://developers.openai.com/api/docs/overview','openai'),
+ provider('google','Google Veo','CLOUD','direct','https://docs.cloud.google.com/gemini/platform/models/veo/3-1-generate','vertex')
 ]
 const mockText=['ideas','direction','outline','screenplay','dialogue','continuity','review','revision','director','enhance','characters','environments','shots','chapter','visualText','motionText']
 const cloudText=mockText
-const textPrice={
- source:'PUBLIC_DOCS',version:catalogVersion,reference:'https://openrouter.ai/openai/gpt-4.1-mini',units:['inputToken','outputToken','cachedToken'],
- rates:[{unit:'inputToken',amount:400,per:1},{unit:'outputToken',amount:1600,per:1},{unit:'cachedToken',amount:100,per:1}]
-}
-const terraDocs='https://developers.openai.com/api/docs/models/gpt-6.1-terra'
-const nanoRouter='https://openrouter.ai/openai/gpt-5.4-nano'
-const nanoPrice=reference=>({source:'PUBLIC_DOCS',version:'13.2-2026-12-16',reference,units:textPrice.units,
- rates:[{unit:'inputToken',amount:200,per:1},{unit:'outputToken',amount:1250,per:1},{unit:'cachedToken',amount:20,per:1}]})
-const omniVideoPrice={
- source:'PUBLIC_DOCS',coverage:'OUTPUT_ONLY',version:catalogVersion,reference:'https://aistudio.google.com/docs/pricing#gemini-omni-1.2-flash',units:['videoMs'],
- rates:Object.entries({'360p':1931,'720p':5792,'1080p':8688,'4K':17376}).map(([resolution,tokens])=>
-  ({unit:'videoMs',amount:tokens*12_000,per:1000,when:{resolution}}))
-}
+const pricing=(reference,rates)=>({source:'PUBLIC_DOCS',version:catalogVersion,reference,units:Object.keys(rates),rates:Object.entries(rates).map(([unit,amount])=>({unit,amount,per:1}))})
 const model=(providerId,providerModelId,name,category,capabilities,attributes={})=>{
  const source=providers.find(row=>row.id===providerId)
  const mode=source.mode
@@ -59,23 +40,13 @@ export const models=[
  model('mock','tone','Giọng thử Mock','audio',['speech'],{outputs:['audio']}),
  model('mock','heuristic','Vision Mock','vision',['inspect'],{outputs:['json']}),
  model('local','ffmpeg','FFmpeg cục bộ','video',['normalize'],{outputs:['video']}),
- model('local','windows-speech','Windows Speech','audio',['speech'],{outputs:['audio']}),
- model('openrouter','openai/gpt-4.1-mini','GPT-4.1 mini','text',cloudText,{upstream:'openai',family:'GPT-4.1',structured:true,
-  price:textPrice,inputs:['text','image'],outputs:['text'],docs:textPrice.reference}),
- model('openai','gpt-4.1-mini','GPT-4.1 mini trực tiếp','text',cloudText,{family:'GPT-4.1',structured:true,availability:'DEPRECATED',
-  limits:{context:1047576,maxOutput:32768},docs:'https://developers.openai.com/api/docs/models/gpt-4.1-mini'}),
- model('openrouter','openai/gpt-5.4-nano','GPT-5.4 nano','text',cloudText,{upstream:'openai',family:'GPT-5.4',structured:true,
-  price:nanoPrice(nanoRouter),limits:{context:400000},inputs:['text'],outputs:['text'],docs:nanoRouter}),
- model('openai','gpt-6.1-terra','GPT-6.1 Terra trực tiếp','text',cloudText,{family:'GPT-6.1',structured:true,
-  price:{...nanoPrice(terraDocs),rates:[{unit:'inputToken',amount:1250,per:1},{unit:'outputToken',amount:5000,per:1},{unit:'cachedToken',amount:50,per:1}]},
-  limits:{context:1050000},inputs:['text'],outputs:['text'],docs:terraDocs}),
- model('google','gemini-omni-1.2-flash','Gemini Omni 1.2 Flash','video',['generate','poll'],{async:true,inputs:['text','image'],outputs:['video','audio'],
-  limits:{references:true,durations:Array.from({length:13},(_,i)=>i+3),resolutions:['360p','720p','1080p','4K']},
-  price:omniVideoPrice,docs:'https://aistudio.google.com/docs/video'}),
- model('google','veo-3.1-generate-preview','Veo 3.1 Preview (Gemini API)','video',['generate'],{availability:'UNAVAILABLE'}),
- model('minimax','MiniMax-Hailuo-2.3','MiniMax Hailuo 2.3','video',['generate','poll'],{async:true,inputs:['text'],outputs:['video']}),
- model('alibaba','wan3.0-video-prime','Wan 3.0 Prime','video',['generate','poll'],{async:true,outputs:['video']}),
- model('elevenlabs','eleven_multilingual_v2','Eleven Multilingual v2','audio',['speech'],{inputs:['text'],outputs:['audio']})
+ model('openai','gpt-6.1-terra','GPT-6.1 Terra','text',cloudText,{structured:true,limits:{context:1050000,maxOutput:128000},
+  price:pricing('https://developers.openai.com/api/docs/models/gpt-6.1-terra',{inputToken:1250,outputToken:5000,cachedToken:50})}),
+ model('openai','gpt-image-2.6-flare','GPT-Image-2.6 Flare','image',['textToImage','imageToImage'],{limits:{references:true},
+  price:pricing('https://developers.openai.com/api/docs/models/gpt-image-2.6-flare',{inputToken:5000,imageInputToken:8000,outputToken:30000})}),
+ model('google','veo-3.1-generate-001','Veo 3.1 · Google Cloud','video',['generate','poll'],{async:true,inputs:['text','image'],outputs:['video'],
+  limits:{aspects:['9:16','16:9'],durations:[4,6,8],resolutions:['720p'],fps:[24]},
+  price:pricing('https://cloud.google.com/model-garden/pricing',{videoMs:200000})})
 ]
 export const modelFor=id=>models.find(item=>item.id===id)
 export const mockFor=task=>models.find(model=>model.mode==='MOCK'&&model.category===tasks[task]?.[0]&&model.capabilities.includes(tasks[task]?.[1]))
@@ -88,7 +59,7 @@ export const profiles={
 
 export function catalog(fixtureOnly=false){
  return {
-  version:catalogVersion,source:'PACKAGED',refresh:'OFFLINE_SNAPSHOT',verifiedOn:'2026-12-16',
+  version:catalogVersion,source:'PACKAGED',refresh:'OFFLINE_SNAPSHOT',verifiedOn:'2026-12-20',
   providers:providers.filter(row=>!fixtureOnly||row.mode==='MOCK'),
   models:models.filter(row=>!fixtureOnly||row.mode==='MOCK'),
   tasks,profiles

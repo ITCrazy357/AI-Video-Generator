@@ -1,20 +1,27 @@
-# Luồng sử dụng
+# Luồng sử dụng trên Windows
 
-Trên máy cá nhân, mở **Hướng dẫn tạo MP4** ở Trang chủ để xem năm bước thử với hình mô phỏng. Chọn **Công cụ dựng phim** để mở tám công cụ theo thứ tự sản xuất, hoặc nhấn Ctrl+K để tìm nhanh.
+**Dự án** là màn hình mở đầu. Menu từng thẻ có đổi tên, sao lưu, phục hồi thành bản mới, nhân bản và lưu trữ. **Tiếp tục** mở lại bước đã lưu. Dùng Ctrl+K để chuyển nhanh giữa Dự án, Tạo video và Cài đặt. Nếu có xung đột, giữ tab hiện tại, sao chép phần chưa lưu trước khi tải lại. Không ghi đè bản mới hơn từ tab khác.
 
-Nút **Hướng dẫn 9 bước** trên thanh công cụ cho biết đầu vào, kết quả và bước tiếp theo. [Thẻ ý tưởng và kịch bản](AI_CONNECTION_MANAGEMENT.md) dùng chung dự án với Xưởng. Chọn thẻ để lưu lựa chọn, chỉnh sửa bản nháp hoặc mở bước dự toán tiếp theo.
+## Kịch bản
 
-## Quản lý API
+Chọn **Tạo video**. Dán văn bản hoặc mở TXT, mỗi dòng là một cảnh. Dùng dạng `Lan: Xin chào` để tách vai. Chọn **Dùng nguyên văn**, sửa và sắp xếp từng cảnh. Khi nhập ý tưởng, nút xem dự toán mới bắt đầu luồng OpenAI. Thời lượng tính theo giây, ví dụ 120 hoặc 180. Tỷ lệ khởi đầu là 9:16, có thể chọn 16:9.
 
-1. Chọn **Kết nối**. Ở chế độ Cloud cho văn bản, chọn nhà cung cấp và model. Lựa chọn ban đầu của phiên chưa cấu hình là OpenAI. Cấu hình có sẵn được giữ nguyên.
-2. Khi muốn dùng API thật, xem [hướng dẫn OpenAI](OPENAI_SETUP.md) hoặc [OpenRouter](OPENROUTER_SETUP.md). Chỉ nhập khóa đúng nhà cung cấp. Chế độ Mock không cần khóa.
-3. Chọn **Kiểm thử AI văn bản** để chọn dự án thử, xem tiêu chí và kiểm tra dự toán trước khi gửi. **Dự toán chi phí** dùng để lập kế hoạch. **Nâng cao** chứa các nhóm AI khác, model, ngân sách và lịch sử.
+Sau khi duyệt, sao chép hoặc tải lời đọc cho toàn phim hoặc riêng một vai. Kiểm tra bản sạch vì dấu ngoặc tròn và ngoặc vuông được hiểu là chỉ dẫn. File hướng dẫn và kịch bản giữ thông tin diễn xuất. Có thể nhập giọng trước khi mua clip.
 
-## Tạo và chỉnh sửa video
+## Hình ảnh và clip
 
-1. Từ Dashboard, nhập ý tưởng hoặc nạp TXT, chọn thông số và bấm **Tạo video**. **Gợi ý ý tưởng** đi qua quyền Text AI trước khi mở Xưởng biên kịch.
-2. Trong Xưởng tự động, đi qua **Ý tưởng**, **Nội dung**, **Hình ảnh**, **Âm thanh**, **Cấu hình sản xuất** và **Xác nhận**. **Thiết lập nhanh** đi thẳng tới tóm tắt khi có ý tưởng. **Lưu lần sản xuất** tạo bản ghi để xem lại. **Bắt đầu sản xuất** tạo và khởi chạy theo chế độ đã chọn.
-3. Quan sát trạng thái từ dữ liệu máy chủ. Mở nhóm công đoạn để xem chi tiết. Khi hệ thống chờ duyệt, chỉnh trong module liên quan rồi duyệt bằng thao tác riêng. Tải MP4 hoặc ZIP ở màn hình tiến độ khi hoàn tất.
-4. Chọn **Dự án** để tìm và đổi hiển thị lưới hoặc danh sách. Menu từng dự án truy cập đổi tên, nhân bản, lưu trữ, thùng rác và phục hồi. Lịch sử, sao lưu, nhập và xuất JSON nằm cùng phần dự án đang mở.
-5. Trong Timeline, chọn Thư viện hoặc Thuộc tính để mở panel tương ứng. Trong **Trung tâm xuất** chọn preset, xem tỷ lệ và mở thiết lập nâng cao nếu cần.
-6. Trên Portfolio, **Mở xưởng chỉnh sửa** dùng dữ liệu riêng theo phiên. **Mở bản Demo** dùng dữ liệu mẫu và AI Mock. Nút **Hướng dẫn tạo video** điều phối tour 9 bước. Khi thiếu phiên, nút Demo chuyển sang bản rút gọn.
+- Tải ảnh, chọn lại tư liệu trong dự án hoặc tạo ảnh với OpenAI. Đánh dấu từng ảnh đã duyệt được phép dùng làm tham chiếu. Nhập chi tiết nhận diện, trang phục và bối cảnh. Việc tham chiếu không bảo đảm nhân vật giống tuyệt đối.
+- Có clip sẵn thì chuyển thẳng sang nhập. Với từng cảnh, có thể thêm nhiều clip, chỉnh giây sử dụng và chọn lại bản cũ. Tải clip sạch sau khi duyệt. FFmpeg từ ảnh tạo clip tĩnh khi bạn chọn rõ.
+- Veo dùng ảnh đầu và chuyển động tiếng Anh. Thử một clip, kiểm tra kết quả rồi mới chọn dự toán lần lượt các clip còn thiếu. **Kiểm tra tác vụ Veo** lấy kết quả theo mã đã lưu. Sau khi khởi động lại, kiểm tra quyền và bật Live cho video trước khi tra cứu. Khi chưa rõ phí, mở [Cài đặt](AI_CONNECTION_MANAGEMENT.md) để đối soát.
+
+## Lồng tiếng và xuất
+
+**FFmpeg** nhận một tệp toàn phim hoặc tối đa 100 tệp MP3, WAV, M4A. Nghe lại, chỉnh thứ tự và xác nhận. Khi số tệp bằng số cảnh, **Khớp hình theo giọng** dùng thời lượng từng tệp. Trường hợp khác chia thời gian theo tỷ lệ các clip. Có thể chỉnh lại giây trong bước Clip. Hệ thống chặn lời dài hơn hình. Giữ khung cuối tối đa 2 giây mỗi clip cần xác nhận. Để làm tiếp sau, chọn **Chờ tôi nhập giọng**. **Xuất không lời** bỏ giọng nhập, vẫn tôn trọng nhạc và lựa chọn giữ tiếng gốc.
+
+Phụ đề mặc định ước lượng theo cảnh, có thể nhập và sửa SRT/VTT. Không có căn từng từ hoặc đồng bộ khẩu hình. Chọn **Dựng và xem MP4**, chờ kiểm tra xong rồi tải MP4 và SRT riêng.
+
+**CapCut** cho tải clip đã duyệt hoặc bộ tư liệu ngay từ bước Clip. Kiểm tra nhãn **Chưa đủ cảnh** và tệp HUONG-DAN.txt. Giải nén tất cả ZIP vào cùng thư mục. Nhập 01-clips theo tên và cắt theo thu-tu-canh.csv. Tư liệu bổ sung gồm ảnh, tiếng, phụ đề và nội dung nếu có. Trường hợp một tệp vượt giới hạn, mở thư mục được báo trong kho KH_HOME. Không cần cài CapCut để lấy tệp.
+
+## Portfolio
+
+Các trang nhiều công cụ và tour 9 bước dành cho [Portfolio](PORTFOLIO_GUIDE.md). Phiên Demo dùng Mock có nhãn. Bản công khai không nhận khóa hoặc gửi yêu cầu Cloud.

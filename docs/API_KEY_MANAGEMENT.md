@@ -1,3 +1,5 @@
+> **Local từ Phase 13.4** · Ưu tiên [Cài đặt và đối soát](AI_CONNECTION_MANAGEMENT.md) và [hợp đồng OpenAI cùng Veo](MEDIA_AI_INTEGRATION_PLAN.md). Các phần dưới mô tả các phase cũ. Luồng chọn nhiều dịch vụ và script Live cũ đã gỡ.
+
 # Quản lý khóa
 
 Từ Phase 13.3, xem [lưu trong phiên, ghi nhớ bằng Windows và thu hồi](AI_CONNECTION_MANAGEMENT.md). Chuyển provider không chia sẻ khóa. Xóa riêng từng nhà cung cấp để kết thúc cả bản ghi nhớ và bản RAM của phiên hiện tại.

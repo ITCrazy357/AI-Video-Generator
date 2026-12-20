@@ -69,6 +69,7 @@ async function manifest(b,snapshot,verify=false){
 }
 export async function audio(b,client){
  const project=await read(b.id)
+ if(b.op==='voice'&&config.mode!=='test')check(false,'Hãy nhập giọng đọc từ tệp âm thanh.',403)
  if(b.op==='voice'&&b.mode==='mock'&&config.features.portfolioMode==='official')guard(client,'audio','speech')
  if(b.op==='capabilities')return {rate,voices:await localVoices(),filters:await audioCapabilities(),network:false,offline:true}
  if(b.op==='cloud')return cloudVoice(client,b.operation)

@@ -13,7 +13,8 @@ export async function access(body,key){
 }
 export function settings(group='overview'){
  // Keep the original document, unsaved inputs, scene selection and scroll position alive.
- const child=window.open('./api-settings.html#'+group,'_blank')
+ const id=document.querySelector('#palette')&&new URL(location.href).searchParams.get('id')
+ const child=window.open('./api-settings.html'+(id?'?id='+encodeURIComponent(id):'')+'#'+group,'_blank')
  if(!child)throw Error('Cho phép mở thẻ Quản lý API để giữ nguyên bản nháp.')
 }
 const entry=document.querySelector('#apiCenter')

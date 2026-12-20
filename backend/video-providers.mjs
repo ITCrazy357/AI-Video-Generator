@@ -7,7 +7,7 @@ import {hasFF} from './config.mjs'
 
 export const cloudModes=['TEXT_TO_VIDEO','IMAGE_TO_VIDEO','FIRST_LAST_FRAME','REFERENCE_TO_VIDEO','VIDEO_TO_VIDEO','VIDEO_EXTENSION']
 export const modes=['LOCAL_RENDER','MOCK_GENERATION','MANUAL_IMPORT',...cloudModes]
-export const unavailable=['Google Veo','Kling AI','Seedance','Runway','Luma AI','MiniMax Hailuo','OpenRouter Video','ComfyUI','Wan','LTX-Video']
+export const unavailable=[]
 export const scenarios=['success','failed','timeout','rate-limit','invalid-key','credits','unavailable','download','corrupt','duplicate','unknown','interrupted','partial']
 const common={
  firstFrame:true,lastFrame:true,multipleReferences:true,characterReferences:false,extension:false,

@@ -1,3 +1,5 @@
+> **Local từ Phase 13.4** · Ưu tiên [Cài đặt và đối soát](AI_CONNECTION_MANAGEMENT.md) và [hợp đồng OpenAI cùng Veo](MEDIA_AI_INTEGRATION_PLAN.md). Các phần dưới mô tả các phase cũ. Luồng chọn nhiều dịch vụ và script Live cũ đã gỡ.
+
 # AI văn bản • Phase 03.1
 
 - MockTextProvider dùng fixture-v1, dữ liệu minh họa tiếng Việt và số liệu mô phỏng.

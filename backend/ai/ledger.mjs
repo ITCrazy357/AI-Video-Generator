@@ -7,7 +7,7 @@ import {quote,safeMoney,usd} from './pricing.mjs'
 import {selectionError} from './routing.mjs'
 
 const id=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
-const reference=/^[a-z0-9._:/-]{1,160}$/i
+const reference=/^[a-z0-9._:/-]{1,256}$/i
 const unsettled=['RESERVED','SUBMITTING','PENDING','UNKNOWN']
 const scopes=['PROJECT','RUN','STAGE','SHOT','PROVIDER']
 const columns={RUN:'run_id',STAGE:"(run_id || '/' || stage)",SHOT:'shot',PROVIDER:'provider'}
@@ -71,7 +71,7 @@ export async function reserve(request){
  check(selection.task===task&&['MOCK','CLOUD','LOCAL'].includes(selection.mode)&&providerId(selection.provider)&&reference.test(selection.model),'Model giữ ngân sách không hợp lệ.')
  check(bounded(retry,0,30)&&bounded(regeneration,0,1000),'Lượt xử lý không hợp lệ.')
  const paid=selection.mode==='CLOUD'
- const snapshot={pricing:selection.pricing,providerModel:selection.providerModel,retry,regeneration}
+ const snapshot={pricing:selection.pricing,providerModel:selection.providerModel,retry,regeneration,...(request.story?{story:request.story}:{})}
  // Quote prices are intentionally outside the identity. An accepted token keeps its original snapshot.
  const fingerprint=hash([project,runId,stage,shot,operation,task,selection.model,selection.mode,inputHash,retry,regeneration])
  return tx(async()=>{
@@ -86,6 +86,8 @@ export async function reserve(request){
    throw selectionError('PRICE_UNKNOWN','Chưa có dữ liệu giá')
   const warnings=[]
   if(paid){
+   if(request.story&&task==='video'&&await one("SELECT id FROM ai_ledger WHERE project=? AND shot=? AND task='video' AND state IN ('RESERVED','SUBMITTING','PENDING')",project,shot))
+    throw selectionError('DUPLICATE_OPERATION','Veo đang xử lý clip này. Hãy kiểm tra tác vụ đã gửi.',409)
    const sameOperation=await one(`SELECT state FROM ai_ledger WHERE project=? AND operation=? AND task=?
     AND state<>'RELEASED' LIMIT 1`,project,operation,task)
    if(sameOperation)throw selectionError(unsettled.includes(sameOperation.state)?'UNKNOWN_EXECUTION':'DUPLICATE_OPERATION',
@@ -196,14 +198,14 @@ export async function reviewMissingReference(b){
  check(billed?actual>0:b.usd==null,'Kiểm tra khoản phí và loại chứng từ.')
  return tx(async()=>{
   const row=await rowFor(request)
-  check(row?.project===project&&row.mode==='CLOUD'&&tasks[row.task]?.[0]==='text'&&row.provider===provider&&
+  check(row?.project===project&&row.mode==='CLOUD'&&row.provider===provider&&
    row.model===model&&row.state==='UNKNOWN'&&row.updated===updated,'Giao dịch đã thay đổi. Tải lại lịch sử.',409)
   const prior=JSON.parse(row.snapshot).receipt
-  check(!row.provider_job&&!prior?.providerRequest&&!prior?.generationId&&!prior?.review&&row.actual===null,
+  check(!prior?.review&&row.actual===null&&(!(row.provider_job||prior?.providerRequest||prior?.generationId)||b.providerReference===(row.provider_job||prior.providerRequest||prior.generationId)),
    'Giao dịch có mã đối soát hoặc đã được xử lý.',409)
   const log=await one('SELECT status,meta FROM usage_logs WHERE id=? AND project=? AND operation=? AND provider=? AND model=?',
    request,project,row.operation,provider,JSON.parse(row.snapshot).providerModel)
-  check(log&&log.status!=='GENERATING'&&JSON.parse(log.meta||'{}').metered===true,
+  check(!log&&JSON.parse(row.snapshot).story||log&&log.status!=='GENERATING'&&JSON.parse(log.meta||'{}').metered===true,
    'Chưa đủ thông tin để đối chiếu với lịch sử văn bản.',409)
   const digest=hash([provider,documentId.toUpperCase()])
   check(!await one("SELECT id FROM ai_ledger WHERE provider=? AND json_extract(snapshot,'$.receipt.review.digest')=? LIMIT 1",provider,digest),

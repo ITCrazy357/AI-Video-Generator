@@ -5,7 +5,6 @@ import {renderTextTest} from './text-test.js'
 const $=x=>document.querySelector(x),panel=$('main section')
 const tabs={overview:'Tổng quan',...Object.fromEntries(Object.entries(groups).map(([k,v])=>[k,v[1]])),cost:'Chi phí và hạn mức'}
 const links={
- openrouter:['https://openrouter.ai/settings/keys','https://openrouter.ai/settings/credits'],
  openai:['https://platform.openai.com/api-keys','https://platform.openai.com/settings/organization/billing/overview']
 }
 let models={}
@@ -143,7 +142,7 @@ function render(message=''){
  $('#cloud').textContent=state.enabled?'Tắt Cloud':'Cho phép kết nối Cloud'
  $('#pause').hidden=!entry.active
  $('#accounts').hidden=tab!=='text'
- for(const [id,label] of [['openai','OpenAI'],['openrouter','OpenRouter · tùy chọn'],['google','Google']]){
+ for(const [id,label] of [['openai','OpenAI'],['google','Google']]){
   const row=node('div','','summary')
   const button=node('button',label)
   button.disabled=id==='google'
@@ -212,7 +211,7 @@ function render(message=''){
   sharing()
  }
  function setup(){
-  provider.replaceChildren(...(mode.value==='cloud'?['openai','openrouter']:[mode.value]).map(x=>new Option(providers[x],x)))
+  provider.replaceChildren(...(mode.value==='cloud'?['openai']:[mode.value]).map(x=>new Option(providers[x],x)))
   if(entry.mode===mode.value&&entry.provider)provider.value=entry.provider
   reset()
  }

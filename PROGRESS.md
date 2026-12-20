@@ -1,3 +1,10 @@
+# Phase 13.4 · Xưởng kể chuyện trên Windows · 20/12/2026
+
+- Nhánh local `codex/phase-13-4` từ `f5ae43f`. Gộp Local thành Dự án, Tạo video và Cài đặt. Giữ Portfolio và trang Mock cách ly. Không push, merge, deploy hoặc thay đổi Render.
+- Bốn bước dùng chung ID và revision. Lời đọc theo vai, ảnh tham chiếu được chọn, take từng clip, giọng nhập ngoài, phụ đề, MP4 xác minh và gói CapCut độc lập. Giữ SQLite 10 và PostgreSQL 006.
+- OpenAI trực tiếp và Google Veo với dự toán, quyền, sổ phí và xác nhận từng lượt. Gỡ adapter và script Live OpenRouter. Chỉ kiểm bằng HTTP giả. Chưa xác minh quyền và giá trên tài khoản thật, chặn tạo Veo khi chưa đủ điều kiện.
+- Hồi quy 16/16, Demo, Portfolio, các bộ 10–13.4 và PostgreSQL tạm đạt trong phạm vi ghi ở [biên bản kiểm thử](docs/PHASE13_4_TESTING.md). Đã sửa thứ tự nạp module của bài thử sau khi tiến trình cha mở SQLite mặc định ở lần đầu. Không thấy dấu hiệu thay đổi dữ liệu cá nhân. Xem [cách sử dụng](docs/USER_FLOWS.md) và [điều kiện mở từng kết nối](docs/AI_CONNECTION_MANAGEMENT.md).
+
 # Phase 13.3 · Quản lý kết nối và trải nghiệm AI · 20/12/2026
 
 - Kiểm tra lại 13.2.1, gồm 16 tệp sửa và một bài thử mới. Commit riêng `c5c2bd9`. Roadmap trước đó gom chung media ở 13.3+, nay tách kết nối thành 13.3 và giữ media cho các đợt tiếp theo.

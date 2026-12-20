@@ -1,6 +1,6 @@
 import {one,run,tx,now,databaseContention} from '../database.mjs'
 import {check,PublicError} from '../errors.mjs'
-import {watchWorker,wakeWorker,watchHeartbeat} from '../worker-runtime.mjs'
+import {watchWorker,wakeWorker,watchHeartbeat,drainWorker,MAX_MEDIA_WORKERS} from '../worker-runtime.mjs'
 import {signalProject} from '../project-events.mjs'
 import {completed,stageKeys} from '../../shared/pipeline.mjs'
 import {activeTime} from '../../shared/pipeline-eta.mjs'
@@ -16,6 +16,24 @@ const external=new Set(['ROUGH_CUT','VOICE_PRODUCTION','FINAL_VERIFICATION','DEL
 const leaseMs=30000
 const expiry=()=>new Date(Date.now()+leaseMs).toISOString()
 let stopped=true,active,inFlight
+// The ledger is the durable claim. Never persist session credentials or replay
+// a paid submission from the general retry loop. A poll is a separate action.
+const interactive=new Map()
+export function runAuthorizedTask(project,slot,execute){
+ const key=project+'/'+slot
+ check(!stopped,'Worker đang tắt. Kiểm tra cấu hình máy chủ.',409)
+ check(!interactive.has(key),'Đang xử lý yêu cầu này. Hãy kiểm tra kết quả trước khi gửi tiếp.',409)
+ check(interactive.size<MAX_MEDIA_WORKERS,'Đang xử lý yêu cầu khác. Chờ hoàn tất rồi kiểm tra lại.',429)
+ return new Promise((resolve,reject)=>{
+  const work=async()=>{
+   try{resolve(await execute())}
+   catch(error){reject(error)}
+   finally{interactive.delete(key);signalProject(project)}
+  }
+  interactive.set(key,work)
+  wakeWorker(work,'Tạo tư liệu')
+ })
+}
 async function poll(){
  const task=tick()
  inFlight=task
@@ -28,7 +46,10 @@ export function interruptPipeline(id){if(active?.id===id)active.controller.abort
 export function startPipeline(){
  stopped=false
  const stop=watchWorker(wakePipeline,450)
- return async()=>{stopped=true;stop();active?.controller.abort();await inFlight?.catch(()=>{})}
+ return async()=>{
+  stopped=true;stop();active?.controller.abort()
+  await Promise.allSettled([inFlight,...[...interactive.values()].map(drainWorker)])
+ }
 }
 export async function tick(){
  if(stopped||active)return

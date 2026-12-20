@@ -1,8 +1,24 @@
 # API cục bộ
 
+## Giao diện Local 13.4
+
+Mở trang HTML để nhận phiên. Dùng POST cùng Origin tới `/pipeline`, `op=story`. Các thao tác thay đổi dùng `id` và `rev` dự án. Khi nhận 409, đối chiếu phiên bản trước khi lưu tiếp.
+
+| action | Phạm vi |
+| --- | --- |
+| projects, open, save, status | Thẻ dự án, kịch bản theo cảnh/câu/clip, nguồn cùng dự án và kết quả worker. |
+| still, legacy | Dựng ảnh đã duyệt bằng FFmpeg hoặc liên kết lại clip cũ thành nguồn mới. |
+| capcut | Clip đã duyệt nếu có shot, nếu không thì bộ tư liệu và danh sách thiếu. Có thể tải khi chưa render. |
+| render | Tạo sequence mới, ghim revision và chạy từ FINAL_RENDER tới FINAL_VERIFICATION và DELIVERY. Chỉ trả liên kết MP4 sau kiểm tra. |
+| quote, submit, poll | Tác vụ text, imageAI hoặc veo. Mỗi submit cần confirmation gắn với phiên, dữ liệu, model, ngân sách và revision. Poll dùng mã đã lưu của clip. |
+
+Đưa media vào `/timeline-upload/{id}` hoặc `/audio-upload/{id}`. Khóa OpenAI chỉ gửi qua X-Key khi lưu ở `/access`. Không cho phép khóa dịch vụ Google từ trình duyệt. `/ai-settings` quản lý budgets, save-budget, history và review-missing. Xem [quyền và trạng thái](AI_CONNECTION_MANAGEMENT.md).
+
+## API và tài liệu các phase trước
+
 Địa chỉ mặc định http://127.0.0.1:4286. GET /health trả hasFF, provider và schema. GET /, /index.html, /ui.js và MP4 hợp lệ hỗ trợ giao diện. Media chỉ từ demo/1..3.mp4, output/UUID.mp4 hoặc storage/UUID/videos|exports/UUID.mp4.
 
-Các thao tác dưới đây dùng POST /tên, Content-Type application/json và Origin trùng địa chỉ ứng dụng. Giới hạn body dưới 16 triệu ký tự. Chỉ gửi X-Key với op connect của /studio. Không dùng khóa trong JSON.
+Các thao tác dưới đây dùng POST /tên, Content-Type application/json và Origin trùng địa chỉ ứng dụng. Giới hạn body dưới 16 triệu ký tự. Không dùng khóa trong JSON.
 
 | Đường dẫn | Body | Kết quả |
 | --- | --- | --- |
@@ -164,7 +180,7 @@ Portfolio chỉ đọc catalog Mock và mô phỏng dự toán. Demo cho lưu đ
 
 ## Phase 13.2 · Văn bản có xác nhận
 
-`/studio` có `preview` và `generate` cho Text AI Cloud. Cùng token, operation, revision, model và nội dung phải khớp nonce từ bản xem trước. `activate` yêu cầu kết nối READY và xác nhận trong phiên. `reconcile-live` truy vấn chi phí OpenRouter khi có mã generation. `invoice-live` ghi khoản đối soát có mã giao dịch khớp, do người dùng xác nhận. Các thao tác chương, hồ sơ và prompt dùng revision cũ để phát hiện chỉnh sửa đồng thời.
+`/studio` có `preview` và `generate` cho Text AI Cloud. Cùng token, operation, revision, model và nội dung phải khớp nonce từ bản xem trước. `activate` yêu cầu kết nối READY và xác nhận trong phiên. `invoice-live` ghi khoản đối soát có mã giao dịch khớp, do người dùng xác nhận. Các thao tác chương, hồ sơ và prompt dùng revision cũ để phát hiện chỉnh sửa đồng thời.
 
 `/pipeline` nhận `ai.textMode`. Với `CLOUD`, `text-preview` và `text-submit` chỉ dùng ở stage văn bản đang BLOCKED. Trình dựng tiếp tục dùng nguồn đã chọn và yêu cầu quyền duyệt độc lập. [Kiến trúc](TEXT_AI_ARCHITECTURE.md)
 

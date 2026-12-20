@@ -9,7 +9,7 @@ import os from 'node:os'
 import path from 'node:path'
 import {schemas} from '../backend/text/schema.mjs'
 const home=fs.mkdtempSync(path.join(os.tmpdir(),'kh-031-'))
-const secret='sk-or-test-'+uuid(),model='openai/gpt-4.1-mini'
+const secret='sk-test-'+uuid(),model='gpt-6.1-terra'
 let n=0,mode='',calls=[],child,logs='',sent,version,project
 function pass(label){console.log(++n,'PASS',label)}
 const params=['structured_outputs','response_format','temperature','max_completion_tokens']
@@ -19,11 +19,7 @@ const mock=createServer(async(req,res)=>{
  const route=req.url.split('/v1/')[1]
  calls.push(route)
  if(req.headers.authorization!=='Bearer '+(route==='models/gpt-4.1-mini'?secret.replace('sk-or-','sk-'):secret)||mode==='auth')return send({error:{message:secret}},401)
- if(route==='key')return send({data:{limit_remaining:mode==='zero'?0:0.42,label:secret}})
- if(route==='credits')return mode==='private'?send({error:{message:secret}},403):send({data:{total_credits:10,total_usage:4}})
- if(route==='models/user')return send({data:mode==='denied'||mode==='missing'?[]:[mode==='params'?{...item,supported_parameters:['response_format']}:item]})
- if(route==='models')return send({data:mode==='missing'?[]:[item]})
- if(route==='models/gpt-4.1-mini')return send({id:'gpt-4.1-mini'})
+ if(route==='models/'+model)return mode==='denied'?send({},403):mode==='zero'?send({error:{code:'insufficient_credits'}},402):mode==='params'?send({id:'mismatch'}):mode==='missing'?send({},404):send({id:model})
  if(route!=='chat/completions')return send({},404)
  let body='';for await(const chunk of req)body+=chunk
  sent=JSON.parse(body)
@@ -68,9 +64,9 @@ async function post(data,code=200,route='studio',key=false){
  return j
 }
 const get=()=>post({op:'get'})
-const connect=(provider='openrouter',m=model)=>post({op:'connect',provider,model:m},200,'studio',true)
-const activate=()=>post({op:'activate',model,provider:'openrouter',confirm:true})
-const request=()=>({op:'generate',step:'ideas',count:3,expectedModel:model,expectedProvider:'openrouter',confirm:true,token:uuid(),operation:uuid()})
+const connect=(provider='openai',m=model)=>post({op:'connect',provider,model:m},200,'studio',true)
+const activate=()=>post({op:'activate',model,provider:'openai',confirm:true})
+const request=()=>({op:'generate',step:'ideas',count:3,expectedModel:model,expectedProvider:'openai',confirm:true,token:uuid(),operation:uuid()})
 const count=()=>calls.filter(x=>x==='chat/completions').length
 async function paid(args,code=200){
  const quote=await post({...args,op:'preview'})
@@ -80,42 +76,39 @@ try{
  await start()
  project=(await post({doc:{title:'Kiểm thử',secs:4,ratio:'16:9',audio:false,shots:[],count:3}},200,'create')).id
  await page.goto(url+'/api-settings.html#text')
- await page.waitForSelector('#secret')
- assert.equal(await page.getAttribute('#secret','type'),'password')
+ await page.waitForSelector('#key')
+ assert.equal(await page.getAttribute('#key','type'),'password')
  assert.equal((await get()).access.state,'NOT_CONFIGURED')
  assert.equal(calls.length,0)
  await post(request(),403)
  assert.equal(count(),0)
  pass('Cloud default, masked input, no implicit connection')
- for(const [fault,match] of [['auth','Khóa API'],['zero','số dư'],['missing','không tồn tại'],['denied','quyền'],['params','JSON Schema']]){
+ for(const [fault,match] of [['auth','Khóa API'],['zero','số dư'],['missing','model'],['denied','quyền'],['params','tìm thấy']]){
   mode=fault
   const v=await connect()
   assert(v.connection.error.includes(match))
   assert(!v.connection.ready)
-  await post({op:'activate',provider:'openrouter',model,confirm:true},400)
+  await post({op:'activate',provider:'openai',model,confirm:true},400)
  }
  mode='private'
  assert.equal((await connect()).connection.credits,null)
  mode=''
- assert((await connect('openai','gpt-4.1-mini')).connection.ready)
- pass('Auth, zero credits, missing and forbidden model, missing parameters, optional credits and provider switch')
- await page.selectOption('#provider','openrouter')
- await page.fill('#model',model)
- await page.fill('#secret',secret)
- await page.click('#test')
- await page.waitForFunction(()=>document.querySelector('#state')?.textContent==='READY')
- assert.equal(await page.inputValue('#secret'),'')
+ assert((await connect()).connection.ready)
+ await post({op:'connect',provider:'openrouter',model},403,'studio',true)
+ pass('Auth, zero credits, missing, mismatched and forbidden model, removed provider rejected')
  const checked=await get()
- assert.equal(checked.connection.credits,6)
- assert.equal(checked.connection.limit,0.42)
+ assert.equal(checked.connection.credits,null)
  assert(!checked.connection.active)
  assert.equal(count(),0)
  page.on('dialog',d=>d.accept())
  await activate()
  await page.goto(url+'/studio.html?id='+project+'#settings')
- await page.waitForFunction(()=>document.querySelector('#badge').textContent.includes('LIVE MODE'))
+ await page.waitForSelector('#key')
+ assert.equal(new URL(page.url()).hash,'#settings')
+ await page.getByRole('link',{name:'Quay lại dự án'}).click()
+ await page.waitForSelector('[data-key=idea]',{state:'attached'})
+ assert.equal(new URL(page.url()).searchParams.get('id'),project)
  await page.reload()
- await page.waitForSelector('#badge.live')
  const live=await get()
  await post({op:'save-budget',project,scope:'PROJECT',usd:'0.10',revision:0},200,'ai-settings')
  assert.equal(live.studio.config.requests,1)
@@ -125,20 +118,20 @@ try{
  pass('Browser test GET only, deliberate activation in isolated simulator, reload')
  const first=request(),v=await paid(first)
  assert.equal(sent.model,model);assert(!sent.models)
- assert.equal(sent.provider.require_parameters,true)
+ assert.equal(sent.store,false);assert.equal(sent.provider,undefined)
  assert.deepEqual(sent.response_format.json_schema.schema,schemas.Ideas)
  assert.equal(sent.response_format.json_schema.strict,true)
  assert.equal(sent.max_completion_tokens,12000)
- assert.equal(v.usage[0].cost,0.003)
+ assert.equal(v.usage[0].cost,null)
  assert(v.usage[0].estimate>0&&v.usage[0].estimate!==0.1)
  assert.equal(v.accounting.total,160);assert.equal(v.accounting.input,120)
- assert.equal(v.accounting.remaining,0.497)
+ assert(v.accounting.remaining<0.5&&v.accounting.reserved>0)
  await post(first,409)
  await post({...request(),operation:first.operation},400)
  const cfg=v.studio.config
- await post({op:'save-budget',project,scope:'PROJECT',usd:'0.01',revision:1},200,'ai-settings')
+ await post({op:'save-budget',project,scope:'PROJECT',usd:String(v.accounting.reserved),revision:1},200,'ai-settings')
  await post({...request(),op:'preview'},409);assert.equal(count(),1)
- await post({op:'save-budget',project,scope:'PROJECT',usd:'1.00',parallel:8,revision:2},200,'ai-settings')
+ await post({op:'save-budget',project,scope:'PROJECT',usd:'3.00',parallel:28,revision:2},200,'ai-settings')
  await post({op:'save',config:{...cfg,timeout:1,reserve:0.001,budget:10}})
  pass('Payload, schema, token accounting, actual vs estimate vs hold, duplicates and budget')
  for(const [fault,hint] of Object.entries({invalid:'JSON',refusal:'từ chối',cut:'bị cắt',empty:'trống',missingField:'thiếu',extra:'Trường lạ',echo:'nhạy cảm',402:'số dư',403:'quyền',404:'model',429:'17',503:'tạm ngừng',network:'mạng',wait:'thời gian'})){
@@ -159,13 +152,11 @@ try{
  assert(unknown.accounting.reserved>0)
  mode='wait'
  await page.reload()
- await page.locator('#nav').getByText('Ý tưởng',{exact:true}).click()
- const prev=count()
- await page.getByText('Tạo ý tưởng',{exact:true}).click()
- await page.getByRole('button',{name:'Xác nhận gửi một yêu cầu'}).click()
- for(let i=0;i<50&&count()===prev;i++)await page.waitForTimeout(10)
- await page.click('#cancelText')
- await page.waitForFunction(()=>document.querySelector('#cancelText').hidden)
+ const prev=count(),job=request()
+ const inflight=paid(job,409)
+ for(let i=0;i<100&&count()===prev;i++)await page.waitForTimeout(10)
+ await post({op:'cancel',token:job.token})
+ await inflight
  assert.equal((await get()).usage[0].status,'UNKNOWN')
  const last=(await get()).usage[0]
  await post({op:'reconcile',request:last.id,confirmed:true},409)
@@ -184,7 +175,7 @@ try{
  await connect();await activate()
  await post({op:'disconnect'})
  await post(request(),403)
- assert.equal((await get()).studio.config.provider,'openrouter')
+ assert.equal((await get()).studio.config.provider,'openai')
  assert.equal((await post({op:'mock'})).studio.config.provider,'mock')
  assert.equal(count(),prev+1)
  pass('Restart, disconnect, no silent mock fallback')

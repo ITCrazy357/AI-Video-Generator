@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import {resolve,extname,posix} from 'node:path'
-import {root} from '../config.mjs'
+import {root,config} from '../config.mjs'
 import {local,clip} from '../storage.mjs'
 import {productionFile} from '../video-media.mjs'
 import {timelineFile} from '../timeline-media.mjs'
@@ -16,7 +16,7 @@ const features={
  production:['video-production.html','video-production.js','video-production.css'],
  quality:['quality.html','quality.js','quality.css','quality-compare.js'],
  timeline:['timeline.html','timeline.js','timeline.css','audio-workspace.js','audio-workspace.css','audio-waveform.js'],
- pipeline:['pipeline.html','pipeline.js','pipeline.css']
+ pipeline:['pipeline.html','pipeline.js','pipeline.css','story.js','story.css','connections.js','projects.js','workspace.js']
 }
 const featureFiles=Object.entries(features).flatMap(([feature,files])=>files.map(file=>'frontend/local/'+feature+'/'+file))
 const pageFiles=new Map(featureFiles.filter(file=>file.endsWith('.html')).map(file=>[posix.basename(file),file]))
@@ -24,7 +24,7 @@ export const pages=new Set(pageFiles.keys())
 const publicFiles=new Set([
  ...featureFiles.filter(file=>!file.endsWith('.html')),
  ...['ai-ui.js','board-media.js','timeline-preview.js','demo-tour.js','demo-tour.css','design.css','shell.css','shell.js'].map(file=>'frontend/common/'+file),
- 'frontend/local/demo-tour.js',
+ 'frontend/local/demo-tour.js','shared/story.mjs',
  ...['ai-contract.mjs','creative.mjs','planning.mjs','camera.mjs','production.mjs','timeline-model.mjs','audio-model.mjs','subtitle-model.mjs','export-profile.mjs','pipeline.mjs'].map(file=>'shared/'+file)
 ])
 const aliases=new Map([...publicFiles].map(file=>[posix.basename(file),file]))
@@ -39,9 +39,10 @@ export function assetPath(name){
  return file?resolve(root,file):null
 }
 export function serveAsset(req,res,name,send){
+ if(pages.has(name)&&!config.features.portfolioGuest&&!(config.mode==='test'&&!config.localControl&&config.aiMode==='mock'))name='workspace.html'
  const target=aliases.get(name)
  if(target){res.writeHead(307,{Location:'/'+target});res.end();return}
- const file=assetPath(name)
+ const file=name==='workspace.html'&&!config.features.portfolioGuest?resolve(root,'frontend/local/pipeline/workspace.html'):assetPath(name)
  const stat=file&&fs.statSync(file,{throwIfNoEntry:false})
  if(!stat?.isFile())return send({},404)
  const size=stat.size

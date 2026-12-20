@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto'
-import {inspect} from '../access.mjs'
+import {inspect,liveSession} from '../access.mjs'
 import {serveImage} from '../images.mjs'
 import {config,address,origin,hasFF} from '../config.mjs'
 import {schemaVersion,databaseDriver,one} from '../database.mjs'
@@ -15,10 +15,15 @@ import {pages,serveAsset} from './assets.mjs'
 import {handleError,readJSON,sendJSON,session} from './request.mjs'
 
 function health(client){
+ const enabled=(group,action)=>{
+  if(!config.localControl||!client)return false
+  try{return !!liveSession(client,group,action)}catch{return false}
+ }
  return {hasFF,provider,schema:schemaVersion,videoMode:inspect(client,'video').mode,textProvider:inspect(client,'text').mode,
   appMode:config.features.portfolioGuest?'portfolio':config.appMode,
   portfolioMode:config.features.portfolioMode,
-  liveText:config.live?'manual':'disabled',localControl:!!config.localControl,imageEnabled:false,videoAIEnabled:false}
+  liveText:config.live?'manual':'disabled',localControl:!!config.localControl,workspaceVersion:'13.4',
+  imageEnabled:enabled('image','textToImage'),videoAIEnabled:enabled('video','generate')}
 }
 export async function handleRequest(req,res){
  const send=(value,status)=>sendJSON(res,value,status)

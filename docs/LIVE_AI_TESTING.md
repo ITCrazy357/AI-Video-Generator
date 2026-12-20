@@ -1,3 +1,5 @@
+> **Local từ Phase 13.4** · Ưu tiên [Cài đặt và đối soát](AI_CONNECTION_MANAGEMENT.md) và [hợp đồng OpenAI cùng Veo](MEDIA_AI_INTEGRATION_PLAN.md). Các phần dưới mô tả các phase cũ. Luồng chọn nhiều dịch vụ và script Live cũ đã gỡ.
+
 > Tài liệu lịch sử Phase 03.1. Từ Phase 04 ứng dụng mặc định tắt kết nối thật. Hoãn các bước thử thật đến Phase 13.
 
 # Kiểm thử AI thật có kiểm soát

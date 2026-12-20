@@ -48,6 +48,7 @@ export async function commit(id,input,{status,time=now(),force=-1}={}){
  const row=await one('SELECT * FROM projects WHERE id=?',id)
  const doc=validate(input)
  if(input.studio)doc.studio=input.studio
+ if(input.story)doc.story=input.story
  for(const [i,s] of doc.shots.entries()){
   delete s.job
   const raw=input.shots[i]
@@ -102,6 +103,7 @@ export async function edit(b){
   check(['beat','line','prompt'].every(k=>p.shots[i][k]===d.shots[i][k]),'Cảnh đang có tác vụ. Hãy kiểm tra trước khi sửa.')
  }
  d.studio=p.studio
+ d.story=p.story
  d.final=p.final;d.sample=p.sample
  d.shots=d.shots.map((s,i)=>({...p.shots[i],beat:s.beat,line:s.line,prompt:s.prompt}))
  return await commit(p.id,d)

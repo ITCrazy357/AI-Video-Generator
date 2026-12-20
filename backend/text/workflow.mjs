@@ -5,7 +5,7 @@ import {commit,current,read} from '../repository.mjs'
 import {check,PublicError} from '../errors.mjs'
 import {text} from '../validators.mjs'
 import {authorizeAI,executeText} from '../ai/gateway.mjs'
-import {activateText,lookUpText,recordTextInvoice,submitText,textQuote} from '../ai/text-live.mjs'
+import {activateText,recordTextInvoice,submitText,textQuote} from '../ai/text-live.mjs'
 import {markContent,usageEntry} from '../ai/ledger.mjs'
 import {schema,schemas,screenplay,brief,locks,review} from './schema.mjs'
 import {defaults,config,models} from './config.mjs'
@@ -383,10 +383,9 @@ async function generate(b,client){
 async function action(b,client){
  if(b.op==='get')return await view(await read(b.id))
  if(b.op==='preview')return textQuote((await prepare(b,client)).plan)
- if(['reconcile-live','invoice-live'].includes(b.op)){
+ if(b.op==='invoice-live'){
   await read(b.id)
-  const outcome=b.op==='reconcile-live'?await lookUpText(client,b.id,b.request):
-   await recordTextInvoice(client,b.id,b.request,b.usd,b.reference)
+  const outcome=await recordTextInvoice(client,b.id,b.request,b.usd,b.reference)
   await run("UPDATE usage_logs SET cost=?,status=CASE WHEN status='UNKNOWN' THEN 'FAILED' ELSE status END WHERE id=? AND project=?",
    outcome.actual/1e9,outcome.id,b.id)
   return outcome
@@ -424,7 +423,7 @@ export async function studio(b,client,key){
   }
   return studio({op:'get',id:p.id},client)
  }
- if(['preview','reconcile-live','invoice-live'].includes(b.op))return action(b,client)
+ if(['preview','invoice-live'].includes(b.op))return action(b,client)
  const result=await action(b,client)
  result.offline=!cloudEnabled(client)
  result.access=inspect(client,'text')

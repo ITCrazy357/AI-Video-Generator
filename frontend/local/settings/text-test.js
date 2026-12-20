@@ -233,7 +233,6 @@ export async function renderTextTest(card,state){
   summary.textContent=row?[row.model,row.task,new Date(row.created).toLocaleString('vi'),usd(row.reserved),row.id].join(' · '):''
   proof.hidden=!row||!!reference(row)
   amount.hidden=!row||!reference(row)
-  lookup.hidden=!row?.provider_job||row.provider!=='openrouter'
   saveInvoice.hidden=!row
  }
  function resetReview(rows=[]){
@@ -263,12 +262,6 @@ export async function renderTextTest(card,state){
   if(!unresolved.length)status.textContent='Không có giao dịch chờ đối soát.'
  }
  const historyButton=action('Xem lịch sử và đối soát',loadHistory)
- const lookup=action('Tra cứu phí OpenRouter',async()=>{
-  const row=selectedReview()
-  if(!row||!confirm('Tra cứu phí của yêu cầu OpenRouter '+row.id+'?'))return
-  await projectApi('reconcile-live',{request:row.id})
-  if(row.project===project.value)await loadHistory()
- })
  const saveInvoice=action('Xác nhận đối soát',async()=>{
   const row=selectedReview()
   if(!row)return
@@ -290,7 +283,7 @@ export async function renderTextTest(card,state){
   amount.hidden=decision.value!=='BILLED'
   invoice.value=''
  }
- audit.append(lookup,saveInvoice)
+ audit.append(saveInvoice)
  resetReview()
  const editor=node('a','Mở Xưởng biên kịch của dự án');editor.href='./studio.html'
  editor.onclick=event=>{event.preventDefault();if(project.value)location.assign('./studio.html?id='+encodeURIComponent(project.value))}

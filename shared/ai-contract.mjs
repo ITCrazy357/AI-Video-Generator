@@ -9,7 +9,7 @@ export const groups={
  'lip-sync':['LIP_SYNC_AI','AI đồng bộ khẩu hình',['sync']],
  vision:['VISION_AI','AI phân tích hình ảnh',['inspect']]
 }
-export const providers={openrouter:'OpenRouter',openai:'OpenAI',local:'Local AI',mock:'Mock'}
+export const providers={google:'Google Veo',openai:'OpenAI',local:'Local AI',mock:'Mock'}
 export const reasons={
  NOT_CONFIGURED:'Chưa cấu hình nhà cung cấp cho nhóm này.',
  MISSING_API_KEY:'Chưa cấp khóa cho nhóm hoặc phiên đã kết thúc.',

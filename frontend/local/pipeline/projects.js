@@ -1,0 +1,33 @@
+import {page,esc,story,api,go,report,safe,button,link} from './workspace.js'
+const steps=['Kịch bản','Hình ảnh','Clip','Lồng tiếng và xuất']
+export async function start(){
+ const projects=await story('projects')
+ const cards=projects.sort((a,b)=>b.updated.localeCompare(a.updated)).map(p=>{
+  const archived=p.status==='ARCHIVED'
+  return '<article data-id="'+p.id+'"><a href="'+go('pipeline.html',p.id)+'" class="cover">'+
+   (p.preview?'<img src="./'+esc(p.preview)+'" alt="">':p.file?'<video preload="metadata" src="./'+esc(p.file)+'#t=0.1" muted></video>':'<span>▷</span>')+'</a>'+
+   '<div class="pad"><div class="row between"><small>'+(archived?'Đã lưu trữ':p.file?'Đã xuất':steps[p.step-1])+'</small><details class="menu"><summary aria-label="Quản lý dự án">•••</summary><div class="stack">'+
+   (archived?button('Mở lại','restore'):button('Đổi tên','rename')+button('Nhân bản','duplicate')+button('Sao lưu','backup')+button('Lưu trữ','archive'))+
+   button('Phục hồi bản sao','recover')+'</div></details></div><h3>'+esc(p.title)+'</h3><div class="row">'+(archived?'':'<a class="btn" href="'+go('pipeline.html',p.id)+'">Tiếp tục</a>')+
+   (p.file?link('Tải kết quả',p.file):'')+'</div></div></article>'
+ })
+ page.innerHTML='<div class="row between title"><h1>Dự án gần đây</h1><a class="btn main" href="./pipeline.html">＋ Tạo video</a></div>'+
+ (cards.length?'<section class="grid">'+cards.join('')+'</section>':'<section class="empty"><div class="film">▷</div><h2>Kể câu chuyện đầu tiên</h2><p>Nhập ý tưởng hoặc dán kịch bản của bạn. Có thể dùng hoàn toàn tư liệu có sẵn.</p><a class="btn main" href="./pipeline.html">Tạo video</a></section>')
+ page.onclick=e=>safe(async()=>{
+  const op=e.target.dataset.do
+  if(!op)return
+  const p=projects.find(x=>x.id===e.target.closest('article').dataset.id)
+  const b={id:p.id,rev:p.rev}
+  if(op==='rename'&&!(b.title=prompt('Tên mới',p.title)?.trim()))return
+  if(op==='recover'){
+   const snapshots=await api('snapshots',b)
+   if(!snapshots.length)throw Error('Chưa có bản sao.')
+   const n=prompt('Chọn số bản sao để phục hồi thành dự án mới\n'+snapshots.map((s,i)=>(i+1)+' · '+new Date(s.created).toLocaleString('vi')).join('\n'),'1')
+   if(!n)return
+   b.snapshot=snapshots[Number(n)-1]?.id
+  }
+  await api(op,b)
+  await start()
+  report(op==='backup'?'Đã sao lưu cả tư liệu.':'Đã cập nhật dự án.')
+ })
+}

@@ -27,6 +27,7 @@ export async function executeMetered(request,{authorize,submit,validate,signal})
  if(typeof submit!=='function')throw selectionError('NOT_IMPLEMENTED','Chưa có adapter thực thi.')
  signal?.throwIfAborted()
  const hold=await tx(async()=>{
+  if(request.story)await authorize(request.selection)
   const reserved=await reserve(request)
   if(reserved.repeated)return reserved
   signal?.throwIfAborted()

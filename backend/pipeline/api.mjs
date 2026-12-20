@@ -21,6 +21,7 @@ import {pipelineModels,requestedAI} from '../ai/pipeline-models.mjs'
 import {studioForPipeline} from '../text/workflow.mjs'
 import {sessionFor} from '../text/session.mjs'
 import {tokenFor} from './store.mjs'
+import {storyAction} from './story.mjs'
 
 const listSql='SELECT id,project,mode,state,revision,created,updated FROM pipeline_runs'
 const locked=['RUNNING','CANCELLED','UNKNOWN']
@@ -32,6 +33,9 @@ function limits(settings){
   check(provider==='mock'&&b.general.duration<=30&&b.general.duration*b.output.fps<=1440&&b.output.height<=540&&
    !b.output.profile&&b.audio.voiceMode!=='local'&&b.limits.concurrency===1&&b.limits.timeoutSeconds<=900,
    'Demo chỉ dùng Mock, tối đa 30 giây, 1.440 frame, một worker và không có cấu hình MP4 nâng cao.',403)
+ }
+ if((config.mode!=='test'||config.localControl)&&!config.features.portfolioGuest){
+  check(settings.provider!=='mock'&&settings.brief.audio.voiceMode==='none','Local dùng clip thật và giọng nhập ngoài.',403)
  }
  const {input}=settings
  if(input.importedScript!==null)schema(schemas.Screenplay,input.importedScript)
@@ -57,8 +61,8 @@ async function add(b,client){
   ai={...ai,models:{...ai.models,idea:id,script:id}}
  }
  if(spec.provider==='cloud'){
-  guard(client,'text','screenplay')
-  check(false,'Pipeline Cloud chưa mở trong phase này.',403)
+  guard(client,'video','generate')
+  check(false,'Tạo từng clip qua dự toán Veo trong bước Clip. Không gửi cả quy trình lên Cloud.',403)
  }
  const fingerprint=digest({project:b.id||null,spec,...(b.ai?{ai}:{})})
  return tx(async()=>{
@@ -110,9 +114,9 @@ async function impact(r,b){
   result=doc.shots.filter(s=>chosen.has(s.id)).map(s=>s.id)
   const targetSeconds=doc.shots.filter(s=>chosen.has(s.id)).reduce((n,s)=>n+s.frames/doc.options.fps,0)
   return {stages:newVersion?affectedStages(['SHOT_PLANNING']):affected,shots:result,reused:doc.shots.filter(s=>!chosen.has(s.id)).map(s=>s.id),
-   storyboard:newVersion?{...ref,version:doc.version,count:doc.shots.length}:null,estimatedCost:0,targetSeconds}
+   storyboard:newVersion?{...ref,version:doc.version,count:doc.shots.length}:null,estimatedCost:r.doc.ai?.stages?.VIDEO_GENERATION?.mode==='CLOUD'?null:0,targetSeconds}
  }
- return {stages:affected,shots:result,reused:[],estimatedCost:0,estimatedSeconds:null}
+ return {stages:affected,shots:result,reused:[],estimatedCost:affected.some(key=>r.doc.ai?.stages?.[key]?.mode==='CLOUD')?null:0,estimatedSeconds:null}
 }
 async function controlChild(r,s,action){
  const checkpoint=s?.doc.checkpoint
@@ -242,6 +246,7 @@ async function command(b){
 }
 export async function pipeline(b,client){
  allowed()
+ if(b.op==='story')return storyAction(b,client,add,command)
  if(b.op==='resources'){
   check(!config.features.portfolioGuest,'Chỉ mở số liệu hệ thống ở Local.',403)
   return workspaceResources()

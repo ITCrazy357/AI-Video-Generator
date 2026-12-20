@@ -2,15 +2,13 @@
 
 Xem [phạm vi Cloud hiện hành](AI_CONNECTION_MANAGEMENT.md) và [kế hoạch từng adapter media](MEDIA_AI_INTEGRATION_PLAN.md). Chỉ hiển thị quyền model cho đúng nhóm, provider và model vừa kiểm tra. Một model trong catalog có thể vẫn thiếu adapter hoặc giá.
 
-UI của Phase 12 gọi `POST /ai-settings` và route nghiệp vụ hiện có. Backend lấy quyền qua Phase 04.1 trước khi thực thi, phân giải model từ registry rồi chuyển cho adapter tương ứng. Gateway nội bộ chịu trách nhiệm giữ ngân sách, gửi yêu cầu duy nhất và ghi trạng thái đối soát. Cấu hình môi trường Local/Portfolio và chế độ thực thi `MOCK`/`LOCAL`/`CLOUD` là hai trục độc lập.
+Local gọi POST /pipeline với op story. Sau kiểm tra quyền Phase 04.1, story-gateway phân giải model và khớp dự toán với phiên, revision, đầu vào, giá cùng hạn mức. Worker tiếp nhận từng yêu cầu đã xác nhận, không giữ khóa trên đĩa. executeMetered và ledger giữ ngân sách và giành quyền gửi trong transaction. Khi mất kết nối, xử lý theo UNKNOWN, không tự gửi lại.
 
-| Nhóm | Trước Phase 13.1 | Sau Phase 13.1 |
+| Nhóm | Local | Khôi phục |
 | --- | --- | --- |
-| Text | Mock, OpenRouter và OpenAI qua adapter Phase 03.1 | Giữ hợp đồng tương thích, gọi adapter qua Gateway. Tuyến media Cloud và tuyến chi phí Cloud mới vẫn khóa. |
-| Image | Canvas Mock và nhập ảnh thủ công | Đăng ký capability và định tuyến. Adapter Cloud dành cho phase sau. |
-| Video | Clip FFmpeg Mock, FFmpeg cục bộ và nhập file | Pipeline ghi model và đầu ra theo công đoạn. Các provider video Cloud ở mức danh mục. |
-| Voice | Windows Speech, giọng thử Mock và nhập WAV | Chọn model cho tạo giọng trong Pipeline. ElevenLabs ở mức danh mục. |
-| Vision | QC cục bộ và Vision Mock | Giữ nguồn và kết luận riêng. Đăng ký capability để hiển thị và dự toán. |
-| Music, SFX và lip-sync | Media cục bộ, nhập âm thanh và các tính năng chưa triển khai | Có định danh tác vụ và đơn vị dự toán. Adapter AI và luồng thực thi riêng chưa triển khai. |
+| Kịch bản | OpenAI trực tiếp, JSON Schema | Kiểm tra cấu trúc, ghi revision mới, cần duyệt. |
+| Ảnh | OpenAI Images, nhập ảnh hoặc tái sử dụng | Lưu nguồn Timeline, giữ ID ảnh đã duyệt. |
+| Clip | Veo 3.1 trên Google Cloud, nhập video hoặc chọn FFmpeg từ ảnh | Lưu mã Veo trong Ledger. Poll theo yêu cầu, kiểm tra media vào video_imports, thêm ID vào danh sách take từng clip. |
+| Âm thanh | Nhập giọng, ghép WAV 48 kHz và phối nhạc | Thứ tự do người dùng xác nhận. Bảo toàn bản gốc. |
 
-Nhóm có adapter chỉ công bố capability thực sự hỗ trợ. Lỗi phân biệt quyền, model, capability, adapter, ngân sách và trạng thái thực thi. Mọi kết quả QC hoặc nội dung Mock giữ nguyên nhãn nguồn. [Gateway](AI_PROVIDER_GATEWAY.md) · [Capability](MODEL_CAPABILITIES.md) · [Pipeline](PIPELINE_ARCHITECTURE.md)
+Pipeline 22 công đoạn tiếp tục phục vụ các lần chạy đã lưu và Demo. Bản dựng mới ghim sequence và dùng worker từ FINAL_RENDER. Lấy lời đọc và đóng gói CapCut độc lập với hàng đợi render. Mock chỉ dùng ở Demo và kiểm thử. Tài liệu từ các phase trước mô tả lịch sử triển khai.

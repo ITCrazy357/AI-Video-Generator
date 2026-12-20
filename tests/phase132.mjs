@@ -13,8 +13,8 @@ import {allocateFrames,chapters,durationReport} from '../backend/text/intelligen
 const home=mkdtempSync(path.join(tmpdir(),'kh-132-'))
 const evidence=process.env.KH_PHASE132_EVIDENCE??home
 mkdirSync(evidence,{recursive:true})
-const key='sk-or-fixture-'+randomUUID(),directKey='sk-fixture-'+randomUUID()
-const router='openai/gpt-4.1-mini',direct='gpt-6.1-terra'
+const key=(process.argv.includes('--connections')?'sk-or-fixture-':'sk-test-')+randomUUID(),directKey='sk-fixture-'+randomUUID()
+const router='gpt-6.1-terra',direct='gpt-6.1-terra'
 let fault='',count=0,lastId,wire,server,output='',browser
 function pass(message){console.log('PASS '+message)}
 const render=shape=>{
@@ -107,9 +107,9 @@ async function api(route,data,status=200,{credential,session=cookie}={}){
 }
 const studio=(op,data={},status=200,opts)=>api('studio',{id,rev,op,...data},status,opts)
 const draft=async()=>{const v=await studio('get');rev=v.rev;return v}
-const args=(step='ideas',extra={})=>({step,count:3,token:randomUUID(),operation:randomUUID(),expectedProvider:'openrouter',expectedModel:router,outputLimit:1000,...extra})
+const args=(step='ideas',extra={})=>({step,count:3,token:randomUUID(),operation:randomUUID(),expectedProvider:'openai',expectedModel:router,outputLimit:1000,...extra})
 const history=()=>api('ai-settings',{op:'history',project:id})
-const activate=async(provider='openrouter',model=router)=>{
+const activate=async(provider='openai',model=router)=>{
  const v=await studio('activate',{provider,model,confirm:true})
  rev=v.rev
 }
@@ -123,7 +123,7 @@ try{
  const created=await api('create',{doc:{title:'Phase 13.2 · Mẫu độc lập',ratio:'16:9',secs:4,count:3,audio:false,shots:[]}})
  id=created.id;await draft()
  await studio('preview',args(),403)
- const connect={op:'test',group:'text',mode:'cloud',provider:'openrouter',model:router}
+ const connect={op:'test',group:'text',mode:'cloud',provider:'openai',model:router}
  fault='auth'
  const denied=await api('access',connect,200,{credential:key})
  assert.equal(denied.entries.find(x=>x.group==='text').state,'INVALID_API_KEY')
@@ -132,12 +132,12 @@ try{
  await studio('preview',args(),403)
  await activate()
  const catalog=async()=>api('ai-settings',{op:'catalog'})
- const connectedModel=async()=>(await catalog()).models.find(m=>m.providerId==='openrouter'&&m.providerModelId===router)
+ const connectedModel=async()=>(await catalog()).models.find(m=>m.providerId==='openai'&&m.providerModelId===router)
  assert.equal((await connectedModel()).accountAccess,'READY')
  assert.equal((await connectedModel()).generatedInSession,false)
  assert.equal((await catalog()).models.filter(m=>m.accountAccess==='READY').length,1)
  await studio('preview',args(),409)
- await api('ai-settings',{op:'save-budget',project:id,scope:'PROJECT',usd:'0.10',parallel:1,revision:0})
+ await api('ai-settings',{op:'save-budget',project:id,scope:'PROJECT',usd:'1.00',parallel:20,revision:0})
  const first=args(),quote=await studio('preview',first)
  assert.equal(count,0)
  await studio('generate',first,409)
@@ -147,8 +147,8 @@ try{
  assert.equal(count,1)
  assert.equal(v.studio.ideas.length,3)
  assert.equal(wire.response_format.type,'json_schema')
- assert.equal(wire.provider.allow_fallbacks,false)
- assert.deepEqual(wire.provider.max_price,{prompt:0.4,completion:1.6})
+ assert.equal(wire.store,false)
+ assert.equal(wire.provider,undefined)
  assert.equal((await history())[0].receipt.contentStatus,'COMMITTED')
  assert.equal((await connectedModel()).generatedInSession,true)
  await studio('generate',{...first,confirmation:quote.nonce},409)
@@ -166,13 +166,13 @@ try{
   else if(['missing-cost','disconnect'].includes(kind)){
    assert.equal(charge.state,'UNKNOWN')
    if(kind==='missing-cost'){
-    const done=await studio('reconcile-live',{request:job.token})
+    const done=await studio('invoice-live',{request:job.token,reference:charge.provider_job,usd:'0.002'})
     assert.equal(done.actual,2000000)
    }else{
     const calls=count
     const pending=await api('ai-settings',{op:'unresolved',project:id})
-    assert.equal(pending.length,1)
-    assert.equal(pending[0].provider_job,null)
+    assert(pending.some(x=>x.id===job.token))
+    assert.equal(pending.find(x=>x.id===job.token).provider_job,null)
     const review={op:'review-missing',project:id,request:job.token,provider:charge.provider,model:charge.model,
      updated:charge.updated,confirmed:true,decision:'NOT_BILLED',documentId:'support-fixture-01'}
     await api('ai-settings',{...review,confirmed:false},400)
@@ -182,14 +182,14 @@ try{
     assert.equal(count,calls)
    }
   }else{
-   assert.equal(charge.state,'SETTLED')
-   assert.equal(charge.actual,2000000)
+   assert.equal(charge.state,'UNKNOWN')
+   assert.equal(charge.actual,null)
    assert.equal(charge.receipt.contentStatus,'FAILED')
   }
   if(kind==='credits'){fault='';await api('access',connect,200,{credential:key});await activate()}
  }
  fault=''
- pass('Malformed, refused and truncated content settles the bill, rejected requests release, unknown stays held until evidence')
+ pass('Malformed, refused and truncated content retains the hold, rejected requests release, unknown stays held until evidence')
  const nextProject=await api('create',{doc:{title:'Phase 13.2 · Đồng thời và Direct',ratio:'16:9',secs:4,count:3,audio:false,shots:[]}})
  id=nextProject.id;await draft()
  await api('ai-settings',{op:'save-budget',project:id,scope:'PROJECT',usd:'0.10',parallel:1,revision:0})
@@ -209,7 +209,7 @@ try{
  const proof={op:'review-missing',project:id,request:orphan.id,provider:orphan.provider,model:orphan.model,
   updated:orphan.updated,decision:'BILLED',documentId:'invoice-fixture-02',usd:'0.003',confirmed:true}
  await api('ai-settings',{...proof,documentId:'SUPPORT-fixture-01'},409)
- await api('ai-settings',{...proof,provider:'openai'},409)
+ await api('ai-settings',{...proof,provider:'openrouter'},409)
  await api('ai-settings',{...proof,updated:'stale'},409)
  await api('ai-settings',{...proof,project:created.id},409)
  await api('ai-settings',{...proof,usd:'0'},400)
@@ -268,7 +268,7 @@ try{
  assert.equal(count,previousCalls+1)
  await pipeline('resume',{run:run.id,revision:waiting.run.revision})
  const inReview=await until('WAITING_APPROVAL')
- assert.equal(inReview.stages.find(s=>s.stage==='SCRIPT_GENERATION').doc.ai.actualCost,2000000)
+ assert.equal(inReview.stages.find(s=>s.stage==='SCRIPT_GENERATION').doc.ai.actualCost,null)
  assert.equal(inReview.stages.find(s=>s.stage==='SCRIPT_REVIEW').state,'WAITING_APPROVAL')
  pass('Mixed Pipeline requests one confirmed Text AI call and preserves the script approval gate')
 
@@ -315,15 +315,11 @@ try{
    const page=await browser.newPage({viewport:{width,height:900}})
    await page.route('**/*',route=>new URL(route.request().url()).origin===url?route.continue():route.abort())
    await page.goto(url+'/api-settings.html#text')
-   await page.getByLabel('API key',{exact:true}).waitFor()
-   assert.equal(await page.getByLabel('API key',{exact:true}).getAttribute('type'),'password')
+   await page.getByLabel('Khóa OpenAI',{exact:true}).waitFor()
+   assert.equal(await page.getByLabel('Khóa OpenAI',{exact:true}).getAttribute('type'),'password')
    await page.screenshot({path:path.join(evidence,'config-'+width+'.png')})
-   await page.getByRole('link',{name:'Kiểm thử AI văn bản',exact:true}).click()
-   await page.getByRole('heading',{name:'Kiểm thử AI văn bản',exact:true}).waitFor()
-   await page.getByLabel('Bài thử').selectOption('ideas')
-   await page.getByText('Ba ý tưởng khác nhau, tiêu đề và logline tiếng Việt.').waitFor()
-   assert.equal(await page.getByRole('alert').innerText(),'')
-   assert(!((await page.getByRole('status').allTextContents()).join(' ').includes('Cannot read')))
+   assert.equal(await page.getByText('Kiểm thử AI văn bản',{exact:true}).count(),0)
+   await page.getByText('Giới hạn chi phí',{exact:true}).waitFor()
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
    await page.screenshot({path:path.join(evidence,'text-tests-'+width+'.png'),fullPage:true})
    await page.close()

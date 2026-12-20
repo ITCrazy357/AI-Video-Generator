@@ -74,4 +74,5 @@ export async function restoreTimelines(bundle,id,folder,production){
    crypto.randomUUID(),id,seqIds.get(j.sequence),j.revision,crypto.randomUUID(),j.request_hash,j.request,state,
    j.progress,j.attempts,j.created,j.updated,file,result?JSON.stringify(result):null,j.error)
  }
+ return mediaIds
 }

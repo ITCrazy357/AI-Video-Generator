@@ -58,10 +58,13 @@ export async function createBatch(b,client){
  const existing=await one('SELECT id,fingerprint FROM generation_batches WHERE project=? AND token=?',b.id,b.token)
  if(existing){check(existing.fingerprint===tag,'Mã batch đã dùng với đầu vào khác.',409);return {id:existing.id,repeated:true}}
  const plan=await makePlan(b)
- if(config.features.portfolioMode==='official'&&plan.items.some(i=>i.setting?.mode==='MOCK_GENERATION'))guard(client,'video','generate')
+ if(plan.items.some(i=>i.setting?.mode==='MOCK_GENERATION')){
+  if(config.features.portfolioMode==='official')guard(client,'video','generate')
+  check(config.features.portfolioMode==='demo'||config.mode==='test'&&!config.localControl,'Mock chỉ dùng trong Demo và kiểm thử.',403)
+ }
  if(plan.items.some(i=>cloudModes.includes(i.setting?.mode))){
   const access=guard(client,'video','generate')
-  check(false,access.mode==='mock'?'Chọn chế độ MOCK rõ ràng trong Video Production.':'Nhà cung cấp video chưa được triển khai.',403)
+  check(false,access.mode==='mock'?'Chọn chế độ MOCK rõ ràng trong Video Production.':'Dùng bước Clip để duyệt ảnh, dự toán và xác nhận Veo.',403)
  }
  check(!plan.errors.length,plan.errors.map(x=>x.message).slice(0,8).join(' | '))
  check(plan.items.length,'Không có shot phù hợp.')

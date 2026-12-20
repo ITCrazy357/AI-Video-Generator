@@ -3,8 +3,6 @@ import {guard,cloudEnabled} from '../access.mjs'
 import {config} from '../config.mjs'
 import {check,PublicError} from '../errors.mjs'
 import {sessionFor} from '../text/session.mjs'
-import {request} from '../text/adapters.mjs'
-import {openRouterChat} from '../openrouter.mjs'
 import {budgets,usageEntry,settle} from './ledger.mjs'
 import {modelFor,tasks} from './registry.mjs'
 import {resolveModel} from './routing.mjs'
@@ -17,7 +15,6 @@ const ttl=5*60*1000
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex')
 const reference=(x,key)=>typeof x==='string'&&/^[a-z0-9._:/-]{1,150}$/i.test(x)&&!x.includes(key)&&!/^sk-/i.test(x)?x:null
 const tokens=x=>Number.isSafeInteger(x)&&x>=0?x:null
-const cash=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&Number.isSafeInteger(Math.ceil(x*usdScale))?Math.ceil(x*usdScale):null
 const stepTask={ideas:'idea',direction:'direction',outline:'outline',screenplay:'script',dialogue:'dialogue',continuity:'continuity',review:'analysis',
  revision:'rewrite',director:'storyboard',enhance:'visualPrompt',motion:'motionPrompt',characters:'characterText',environments:'environmentText',shots:'shotText',chapter:'chapterText'}
 export function activateText(client,provider,model,validateOnly=false){
@@ -49,15 +46,6 @@ export async function textQuote({client,project,revision,step,count,prompt,optio
  const price=selection.pricing
  check(price,'Chưa có dữ liệu giá.',422)
  check(!JSON.stringify(prompt.messages).includes(session.key),'Dữ liệu gửi chứa thông tin nhạy cảm.',422)
- let priceLimit
- if(access.provider==='openrouter'){
-  const {price:rates}=session.info
-  check(rates,'Chưa xác minh giá của model trên kết nối này.',422)
-  const declared=Object.fromEntries(price.rates.map(r=>[r.unit,r.amount/r.per]))
-  check(cash(rates.input)<=declared.inputToken&&cash(rates.output)<=declared.outputToken,
-   'Giá nhà cung cấp đã thay đổi. Cần kiểm tra danh mục trước khi chạy.',422)
-  priceLimit={prompt:declared.inputToken/1000,completion:declared.outputToken/1000}
- }
  const estimatedInput=Math.ceil(Buffer.byteLength(JSON.stringify([prompt.messages,prompt.schema]))/3)+64
  const maxInput=Buffer.byteLength(JSON.stringify([prompt.messages,prompt.schema]))+256
  const maxOutput=options.maxTokens
@@ -81,7 +69,7 @@ export async function textQuote({client,project,revision,step,count,prompt,optio
   const offer=offers.get(key)
   check(offer&&offer.code===approve,'Xác nhận hết hạn hoặc dữ liệu đã thay đổi. Xem dự toán lại.',409)
   offers.delete(key)
-  return {access,session,selection,task,priceLimit,inputHash,estimate,maximum,quantities:{inputToken:maxInput,outputToken:maxOutput,cachedToken:0}}
+  return {access,session,selection,task,inputHash,estimate,maximum,quantities:{inputToken:maxInput,outputToken:maxOutput,cachedToken:0}}
  }
  if(offers.size>=32)offers.delete(offers.keys().next().value)
  const nonce=randomUUID()
@@ -96,11 +84,10 @@ function receipt(selection,result,key){
  const usage=result.usage??{}
  const input=tokens(usage.prompt_tokens),output=tokens(usage.completion_tokens),total=tokens(usage.total_tokens)
  const cache=tokens(usage.prompt_tokens_details?.cached_tokens)
- const isRouter=selection.provider==='openrouter'
- const charged=isRouter?cash(usage.cost):null
- const computed=!isRouter&&input!=null&&output!=null&&cache!=null&&cache<=input?
+ const charged=null
+ const computed=input!=null&&output!=null&&cache!=null&&cache<=input?
   quote(selection.pricing,{inputToken:input-cache,outputToken:output,cachedToken:cache}).amount:null
- return {actual:charged,job:isRouter?reference(result.generationId,key):reference(result.requestId,key),
+ return {actual:charged,job:reference(result.requestId,key),
   receipt:{providerRequest:reference(result.requestId,key),generationId:reference(result.generationId,key),
    model:reference(result.providerModel,key)??selection.providerModel,input,output,total,cache,
    computedUpperCharge:computed,costSource:charged==null?null:'PROVIDER_REPORTED'}}
@@ -112,7 +99,7 @@ export async function submitText(quote,requestData,prompt,options,signal,validat
   submit:async()=>{
    let raw,contentError
    try{
-    raw=await submitTextAdapter(quote.access,{config:{...options,provider:quote.access.provider,model:quote.access.model,priceLimit:quote.priceLimit},
+    raw=await submitTextAdapter(quote.access,{config:{...options,provider:quote.access.provider,model:quote.access.model},
      prompt,session:quote.session,signal})
    }catch(error){
     if(!error.receipt)throw error
@@ -130,21 +117,6 @@ export async function submitText(quote,requestData,prompt,options,signal,validat
  if(result.repeated)throw new PublicError('Yêu cầu đã được ghi nhận. Xem lịch sử.',409)
  if(result.result.error)throw result.result.error
  return result.entry
-}
-export async function lookUpText(client,project,token){
- const entry=await usageEntry(token)
- check(entry?.project===project&&entry.mode==='CLOUD'&&entry.provider==='openrouter'&&entry.state==='UNKNOWN','Không tìm thấy giao dịch OpenRouter cần đối soát.',404)
- const {session,access}=connected(client,'ideas')
- const snapshot=JSON.parse(entry.snapshot)
- check(access.provider===entry.provider&&snapshot.providerModel===access.model&&entry.provider_job,
-  'Cần đúng phiên kết nối, model và mã generation đã ghi.',409)
- const origin=openRouterChat.replace(/\/chat\/completions$/,'')
- const {data}=await request(origin+'/generation?id='+encodeURIComponent(entry.provider_job),session.key,AbortSignal.any([session.controller.signal,AbortSignal.timeout(10000)]))
- const amount=cash(data?.total_cost)
- check(data?.id===entry.provider_job&&amount!==null,'Provider chưa trả bằng chứng chi phí phù hợp.',409)
- const confirmed={actual:amount,state:'SETTLED',confirmed:true,providerJob:entry.provider_job,receipt:{costSource:'PROVIDER_REPORTED'}}
- const result=await settle(token,confirmed)
- return {id:result.id,state:result.state,actual:result.actual}
 }
 export async function recordTextInvoice(client,project,token,dollars,providerReference){
  const {session,access}=connected(client,'ideas')

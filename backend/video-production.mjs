@@ -3,7 +3,7 @@ import {randomUUID as uid} from 'node:crypto'
 import {all,one,run,tx,now} from './database.mjs'
 import {read} from './repository.mjs'
 import {check,PublicError} from './errors.mjs'
-import {local,clip,copy} from './storage.mjs'
+import {local,clip,copy,mkdir} from './storage.mjs'
 import {capabilities} from './video-providers.mjs'
 import {canonical,makePlan,boardChoices,preferences,checkedPreferences,isOutdated,importRow,json} from './video-plan.mjs'
 import {batchRow,batchAction,createBatch,jobAction,readTake,takeRow,unpack} from './video-queue.mjs'
@@ -24,10 +24,11 @@ export async function receiveVideo(id,req){
  check(supported.includes(ext),'Chọn MP4, MOV, WEBM, MKV hoặc AVI.')
  return storeImport(id,name,ext,file=>upload(req,file,maxBytes))
 }
-async function storeImport(id,name,ext,write){
+export async function storeImport(id,name,ext,write){
  const key=uid(),file=inputPath(id,key,ext)
  let meta
  try{
+  mkdir(directory(id)+'/imports')
   await write(file)
   meta=await inspectVideo(file,{quality:true})
  }catch(error){

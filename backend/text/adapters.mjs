@@ -1,5 +1,4 @@
 import {classify} from '../../shared/ai-contract.mjs'
-import {openRouterChat} from '../openrouter.mjs'
 import {models} from './config.mjs'
 import {TextError} from './errors.mjs'
 export {TextError} from './errors.mjs'
@@ -41,9 +40,7 @@ export function payload(config,prompt,params){
  const body={model:config.model,messages:prompt.messages,response_format:{type:'json_schema',json_schema:{strict:true,name:prompt.output,schema:prompt.schema}}}
  body[config.provider==='openai'||params?.includes('max_completion_tokens')?'max_completion_tokens':'max_tokens']=config.maxTokens
  if((params?params.includes('temperature'):config.model===models[config.provider])&&config.temperature>=0)body.temperature=config.temperature
- if(config.provider==='openrouter')body.provider={require_parameters:true}
  if(config.provider==='openai')body.store=false
- if(config.provider==='openrouter'&&config.priceLimit)Object.assign(body.provider,{allow_fallbacks:false,max_price:config.priceLimit})
  return body
 }
 class Chat {
@@ -66,6 +63,5 @@ class Chat {
  }
 }
 export class OpenAITextProvider extends Chat{url='https://api.openai.com/v1/chat/completions'}
-export class OpenRouterTextProvider extends Chat{url=openRouterChat}
 
 

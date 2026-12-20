@@ -31,16 +31,16 @@ mkdirSync(evidence,{recursive:true})
 let browser
 
 try{
- const registry=catalog(),direct=modelFor('openai:gpt-4.1-mini'),router=modelFor('openrouter:openai/gpt-4.1-mini')
- assert(registry.providers.length>=10)
+ const registry=catalog(),direct=modelFor('openai:gpt-4.1-mini'),router=modelFor('openai:gpt-6.1-terra')
+ assert.deepEqual(registry.providers.filter(p=>p.mode==='CLOUD').map(p=>p.id),['openai','google'])
  assert.equal(new Set(registry.models.map(model=>model.id)).size,registry.models.length)
- assert.equal(direct.availability,'DEPRECATED')
+ assert.equal(direct,undefined)
  assert.equal(router.accountAccess,'NOT_CONFIGURED')
  assert.equal(catalog(true).models.every(m=>m.mode==='MOCK'),true)
  assert.throws(()=>validateCapability(router,'video'),{code:'UNSUPPORTED_CAPABILITY'})
- const omni=modelFor('google:gemini-omni-1.2-flash')
- assert.throws(()=>validateCapability(omni,'video',{seconds:30}),{code:'UNSUPPORTED_CAPABILITY'})
- assert.throws(()=>validateCapability(omni,'video',{aspect:'47:1'}),{code:'UNSUPPORTED_CAPABILITY'})
+ const veo=modelFor('google:veo-3.1-generate-001')
+ assert.throws(()=>validateCapability(veo,'video',{seconds:30}),{code:'UNSUPPORTED_CAPABILITY'})
+ assert.throws(()=>validateCapability(veo,'video',{aspect:'47:1'}),{code:'UNSUPPORTED_CAPABILITY'})
  assert.throws(()=>validateCapability(router,'script',{referenceImages:1}),{code:'UNSUPPORTED_CAPABILITY'})
  assert.throws(()=>resolveModel({task:'script',mode:'MOCK',taskModel:router.id}),{code:'PROVIDER_UNAVAILABLE'})
  const first=resolveModel({task:'script',mode:'MOCK',taskModel:'mock:fixture-v1',shot:'no',project:'no',group:'no',app:'no'})
@@ -64,11 +64,17 @@ try{
   estimates.push({seconds,shots,generation,amount:answer.total})
  }
  assert.equal(estimator({aiShots:3}).total,null)
- const partial=estimator({seconds:300,shots:50,aiShots:10,providerSeconds:6,regenerations:2,models:{video:omni.id},attributes:{resolution:'720p'}})
- assert.equal(partial.total,null)
- assert.equal(partial.subtotal,5_004_288_000)
+ const sampleVideo={seconds:300,shots:50,aiShots:10,providerSeconds:6,regenerations:2,models:{video:veo.id},attributes:{resolution:'720p'}}
+ delete process.env.KH_VEO_CONFIRMED_PROJECT
+ assert.equal(estimator(sampleVideo).total,null)
+ process.env.KH_GOOGLE_PROJECT=process.env.KH_VEO_CONFIRMED_PROJECT='fixture-test'
+ process.env.KH_VEO_USD_PER_SECOND='0.20'
+ const partial=estimator(sampleVideo)
+ assert.equal(partial.total,14_400_000_000)
+ assert.equal(partial.subtotal,14_400_000_000)
+ delete process.env.KH_VEO_CONFIRMED_PROJECT
  const rate=quote(router.price,{inputToken:12000,outputToken:4000,cachedToken:0})
- assert.equal(rate.amount,usd('0.0112'))
+ assert.equal(rate.amount,usd('0.035'))
  assert.equal(estimator({simulate:true,budget:'0.01'}).overBudget,true)
  writeFileSync(path.join(evidence,'estimates.json'),JSON.stringify(estimates,null,2))
  pass('F: independent integer calculation, 12s through 30m, partial published price and unknown')
@@ -91,10 +97,10 @@ try{
  }),/test rollback/)
  assert.deepEqual(await budgets(project),[])
  await settings('save-budget',{project,scope:'PROJECT',usd:'0.10',parallel:2,revision:0})
- await settings('save-budget',{project,scope:'PROVIDER',target:'openrouter',usd:'0.08',parallel:2,revision:0})
+ await settings('save-budget',{project,scope:'PROVIDER',target:'openai',usd:'0.08',parallel:2,revision:0})
  const cloud=resolveModel({task:'script',mode:'CLOUD',taskModel:router.id})
  const request=()=>({token:randomUUID(),operation:randomUUID(),project,task:'script',selection:cloud,
-  inputHash:'a'.repeat(64),quantities:{inputToken:150000,outputToken:0,cachedToken:0}})
+  inputHash:'a'.repeat(64),quantities:{inputToken:48000,outputToken:0,cachedToken:0}})
  const pair=[request(),request()]
  const program="import {reserve} from './backend/ai/ledger.mjs'; import {closeDatabase} from './backend/database.mjs'; try{const result=await reserve(JSON.parse(process.argv[1])); console.log(JSON.stringify({state:result.entry.state}));}catch(e){console.log(JSON.stringify({code:e.code}));}finally{await closeDatabase()}"
  const processReserve=entry=>execFile(process.execPath,['--input-type=module','-e',program,JSON.stringify(entry)],{env,windowsHide:true})
@@ -127,7 +133,7 @@ try{
  await once(fake,'listening')
  try{
   const fixture={...request(),quantities:{inputToken:1000,outputToken:0,cachedToken:0}}
-  const adapter={authorize:async selection=>assert.equal(selection.provider,'openrouter'),submit:async({idempotencyKey})=>{
+  const adapter={authorize:async selection=>assert.equal(selection.provider,'openai'),submit:async({idempotencyKey})=>{
    const r=await fetch('http://127.0.0.1:'+fake.address().port,{method:'POST',headers:{'Idempotency-Key':idempotencyKey}})
    return {output:await r.json(),actual:400000,job:'fixture-job-2'}
   },validate:({output})=>assert.equal(output.result,'fixture')}
@@ -197,7 +203,7 @@ try{
    page.on('pageerror',error=>errors.push(error.message))
    await page.goto(url+'/api-settings.html#registry')
    await page.getByRole('heading',{name:'Danh sách model',exact:true}).waitFor()
-   await page.getByLabel('Tìm model').fill('Gemini Omni')
+   await page.getByLabel('Tìm model').fill('Veo 3.1')
    await page.getByRole('button',{name:'Chi tiết',exact:true}).click()
    await page.getByRole('dialog',{name:'Chi tiết model'}).waitFor()
    await page.keyboard.press('Escape')

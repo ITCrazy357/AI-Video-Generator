@@ -132,13 +132,32 @@ async function restoreSnapshot(b,snap){
   await restoreBoards(id,boards)
   const mapped=await restoreProduction(production,id,mediaDir)
   await restoreQuality(quality,id,mediaDir,mapped)
-  await restoreTimelines(timeline,id,mediaDir,mapped)
+  const mediaIds=await restoreTimelines(timeline,id,mediaDir,mapped)
+  const project=await detail(id)
+  if(project.story){
+   const d=project.story
+   const ref=key=>key?(mediaIds?.get(key)||mapped?.ids.get(key)||null):null
+   delete d.run
+   d.voices=d.voices.map(ref).filter(Boolean)
+   d.music=ref(d.music)
+   for(const scene of d.scenes){
+    scene.image=ref(scene.image)
+    scene.pictures=(scene.pictures||[]).map(ref).filter(Boolean)
+    scene.refs=scene.refs.map(ref).filter(Boolean)
+    if(!scene.image)scene.accepted=false
+    for(const q of scene.shots){
+     q.video=ref(q.video)
+     q.takes=(q.takes||[]).map(ref).filter(Boolean)
+     if(!q.video)q.approved=false
+    }
+   }
+  }
   for(const r of textUsage){
    await run(`INSERT INTO usage_logs(id,project,rev,operation,step,provider,model,status,input_tokens,output_tokens,total_tokens,cost,estimate,elapsed_ms,created,meta)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,uid(),id,r.rev,r.operation,r.step,r.provider,r.model,r.status==='GENERATING'?'UNKNOWN':r.status,
     r.input_tokens,r.output_tokens,r.total_tokens,r.cost,r.estimate,r.elapsed_ms,r.created,JSON.stringify({...JSON.parse(r.meta||'{}'),copiedFrom:r.id}))
   }
-  await commit(id,{...await detail(id),title:name})
+  await commit(id,{...project,title:name})
   return await detail(id)
  })
 }

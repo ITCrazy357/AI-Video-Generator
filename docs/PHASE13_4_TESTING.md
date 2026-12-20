@@ -1,0 +1,50 @@
+# Phase 13.4 · Nghiệm thu Local
+
+Mốc bắt đầu `f5ae43f` trên main, cây làm việc sạch. Thực hiện trên `codex/phase-13-4`. Không push, merge, deploy, thay đổi Render, gọi dịch vụ AI thật hoặc dùng khóa thật. Không thay schema SQLite 10 và PostgreSQL 006.
+
+## Đối chiếu trước triển khai
+
+| Quyết định | Đường dẫn | Lý do |
+| --- | --- | --- |
+| Giữ | backend/repository.mjs, backend/recovery.mjs, backend/pipeline/worker.mjs, backend/timeline*.mjs, backend/video-package.mjs | Dùng lại revision, sao lưu, nguồn bất biến, hàng đợi, lease, SSE, giải mã và bộ ghi ZIP. |
+| Gộp | frontend/local/home, pipeline, settings, timeline và backend/http/assets.mjs | Local mở cùng quy trình bốn bước từ các URL cũ. Ba mục chính và Ctrl+K dùng chung liên kết. Portfolio giữ tiền tố phiên và các trang cũ. |
+| Xóa | backend/openrouter.mjs, tests/live-openrouter.mjs, backend/text/adapters.mjs, backend/ai/registry.mjs, frontend/local/settings | Loại đường gửi, tra cứu, tùy chọn và dự toán nhà cung cấp ngoài phạm vi. Không dùng TTS, Vision, nhạc AI hay lip-sync trong luồng mới. |
+| Bổ sung | shared/story.mjs, backend/pipeline/story*.mjs, backend/ai/story*.mjs, backend/ai/veo.mjs | Liên kết câu, cảnh, clip, nguồn ảnh và giọng ngoài. Tách lời và tư liệu khỏi render. Mỗi yêu cầu trả phí có quyền riêng, dự toán và giao dịch. |
+
+## Từ giao diện đến đầu ra
+
+- `frontend/local/pipeline/workspace.js` nạp Dự án, Tạo video hoặc Cài đặt. Không chạy các listener của trang cũ ở Local. Vẫn giữ các module cũ vì Portfolio, Demo và bộ thử Mock dùng trực tiếp. Kết quả thử giao diện Mock cũ không thay thế bài nghiệm thu Local.
+- `POST /pipeline` với op story dùng bản ghi dự án hiện có. Mỗi lần lưu tạo revision trong scripts, giữ studio và take cũ. Khi mở kịch bản trước 13.4, chuyển nội dung sang biểu mẫu để duyệt, không tự duyệt hoặc tự mua clip. Bản phục hồi có ID dự án và media mới. Không tự nối lại yêu cầu mất phí từ bản sao.
+- Worker dùng phiên còn hiệu lực khi thực hiện submit hoặc poll. Ledger giữ quyền gửi duy nhất, mã Veo và trạng thái chờ qua restart. Không tự phát lại thao tác thanh toán. Bản clip mới nằm trong video_imports và được liên kết ở shots[].takes. Bản sản xuất gắn storyboard cũ vẫn dùng video_versions.
+- FFmpeg tạo sequence mới, ghim revision và chạy từ FINAL_RENDER. Xác minh SHA-256, frame, kích thước, tốc độ khung hình, thời lượng, codec và âm thanh trước khi công bố. Giọng ghép theo thứ tự xác nhận, chỉ đệm phần lẻ của một frame. Khi cùng số tệp và cảnh có thể khớp theo từng cảnh. Nhánh cũ vẫn giới hạn 24 đoạn ở Brief và chặn cắt lời. Luồng mới hỗ trợ tối đa 100 tệp qua Timeline.
+- CapCut kiểm chủ dự án, ID nguồn và SHA-256. Chỉ lấy clip đã duyệt, giữ nguyên nguồn, mặc định bỏ tiếng và luồng phụ đề. Không thể xóa chữ đã ghi trực tiếp lên khung hình nguồn. Clip giao nguyên thời lượng nguồn, CSV cho biết mốc dùng. Tách ZIP theo ngưỡng 240 MiB, một tệp quá lớn sẽ chuyển cả gói sang thư mục Local.
+- [Luồng sử dụng](USER_FLOWS.md) · [API](API.md) · [Cấu hình](AI_CONNECTION_MANAGEMENT.md) · [Model và nguồn giá](MEDIA_AI_INTEGRATION_PLAN.md).
+
+## Kiểm thử đã chạy
+
+Windows, Node.js 22.23.2, Chrome hồ sơ tạm, FFmpeg và FFprobe thật. Chạy từ bản sao mã trong TEMP, kho và cổng riêng. Với UI cần đặt PW tới playwright-core. Bộ Cloud chặn fetch ngoài fixture loopback và giả lập lệnh lấy token ADC. Giữ môi trường thử riêng, không chạy wildcard.
+
+| Lệnh hoặc bộ thử | Kết quả quan sát |
+| --- | --- |
+| node --check và git diff --check | Đạt trên các module thay đổi và phần diff. |
+| Mo-ung-dung.cmd trong TEMP và node tests/local-launch.mjs | Đạt. Mở trang Dự án, xác minh health, ready, Live tắt. Cổng có tiến trình khác được bảo vệ. |
+| npm test | Đạt 16/16 bộ Phase 01–09, gồm 03.1 và 04.1 sau khi sửa điều hướng cũ và chờ đúng ô mô tả. |
+| npm run test:demo và node tests/portfolio.mjs | Đạt. Phân tách phiên, từ chối truy cập Cloud, tour, tải lại, khi hết phiên và bản rút gọn. |
+| phase10 | Đạt các ca xuất, kiểm tra video và hủy. |
+| phase11, phase1111, phase1111-recovery, phase1111-eta, phase1111-browser | Đạt trên kho tạm. Đầu vào, hàng đợi, SSE, hai tab, khôi phục, ETA theo dữ liệu đo. |
+| phase12 và guided-ui | Đạt. Phase 12 kiểm giao diện Mock trước đây. Guided UI kiểm ba mục, chuyển bước và giữ dự án ở 1366, 768, 390, 360 px. |
+| phase131, phase132, phase1321, phase133 | Đạt. Quyền, ngân sách, giao dịch, lỗi giả, khôi phục và kiểm tra DPAPI Windows bằng khóa giả trong TEMP. Kiểm Cài đặt trên bảy kích thước. |
+| node tests/phase11.mjs --media133 | Đạt Mock 12, 30, 300 giây với 288, 720, 7.200 frame. Bộ bàn giao cũ của phim 300 giây loại các WAV riêng theo giới hạn dung lượng. Đã kiểm riêng cách chia gói 13.4. |
+| node tests/phase134-browser.mjs | Đạt ở 1366×768, 1920×1080 và 390×844. Mở dự án cũ và tạo mới, tải lại, TXT, ảnh, dựng clip tĩnh, phát video trong Chrome, tải tư liệu, MP4 không lời, thêm MP3, quay lại từ Cài đặt và Tiếp tục. |
+| node tests/phase134.mjs | Đạt. Ba nguồn đỏ, lục, lam có tiếng. ZIP thiếu cảnh và đủ cảnh trước MP4, giải nén và đếm 96 frame mỗi clip sạch. MP4 720×1280 H.264/AAC, 24 FPS, 288 frame, đúng thứ tự màu, kiểm sóng 500 Hz và phụ đề ghi hình. Chặn giọng 13 giây trên hình 12 giây. Đo đầu ra im lặng, thay giọng, trộn nhạc và VTT. Phục hồi, nhân bản, chặn nguồn khác dự án và giữ lịch sử nhà cung cấp cũ. Bản 120 giây ghép đủ 30 WAV, giải mã 2.880 frame, không có lệnh AI. |
+| node tests/phase134-large.mjs | Đạt với M4A tạo bằng FFmpeg. Hai tệp 670 và 680 giây thành hai ZIP độc lập. Tệp 1.320 giây sau chuẩn hóa đạt 253.440.078 byte, gói chuyển sang thư mục và kiểm bản sao. Cần khoảng 1,5 GiB trống trong TEMP. |
+| node tests/phase134-cloud.mjs | Đạt trên HTTP giả. Xem trước và hủy ở mobile, từ chối provider cũ, trần thấp, 401/403/429, xác nhận cũ, lặp yêu cầu, mất mạng sau gửi, restart, poll khi thiếu MP4, OpenAI văn bản và hai dạng ảnh, Veo một clip rồi các clip còn thiếu. Chỉ ảnh cảnh 3 thay đổi. 12 yêu cầu tạo giả gồm các lỗi chủ đích, 5 lần tra cứu giả. |
+| PostgreSQL 16 Alpine | Đạt phase091, phase131, phase132, phase1321 và phase134. Mỗi bộ có database riêng trên container tạm loopback, đã dừng container. Không dùng database cá nhân. |
+
+Kết quả trích từ log, 18 ảnh giao diện, bốn MP4 kỹ thuật, hai ZIP và danh sách SHA-256 nằm trong `output/phase134/evidence-01a292e4` tại máy thử, ngoài Git. Phim thử là màu và sóng âm tổng hợp, không đại diện chất lượng kể chuyện hoặc AI.
+
+## Giới hạn và sự cố
+
+- Lần đầu chạy bài 13.4, tiến trình cha nạp module database trước khi đặt KH_HOME và đã mở SQLite mặc định. Máy chủ con cùng các thao tác tạo dữ liệu dùng TEMP. Khi kiểm tra, WAL rỗng, bản sao đọc riêng có schema 10 và integrity_check đạt. Không thấy dấu hiệu migration hay ghi bản ghi thử vào kho cá nhân. Không có đối chiếu từng byte với ảnh chụp trước sự cố. Đã chuyển sang import động sau khi đặt kho tạm và thêm kiểm tra đường dẫn.
+- Đã dùng FFprobe sẵn có trên máy vì thư mục dự án thiếu công cụ. Không đưa binary, database, khóa, phim thử hoặc ảnh chụp vào Git.
+- Chưa kiểm tài khoản, quyền model, hạn ngạch, SKU theo giây, hóa đơn, chất lượng ảnh hoặc clip thật. Tạo Veo bị chặn khi chưa xác minh giá và hạn ngạch. Không chạy CapCut, không kiểm khớp khẩu hình hoặc từng từ. Không thử tải Render và không triển khai.

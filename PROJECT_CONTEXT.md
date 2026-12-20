@@ -1,5 +1,13 @@
 # Khung Hình
 
+## Phạm vi hiện hành · Phase 13.4
+
+Local trên Windows mở **Dự án → Tạo video**. Điều hướng thứ ba là **Cài đặt**. Giao diện tập trung tại `frontend/local/pipeline/workspace.js` và `story.js`. Các trang công cụ trước đây vẫn phục vụ Portfolio và kiểm thử Mock. Các mô tả theo phase bên dưới là lịch sử, không dùng để khôi phục nhà cung cấp hoặc luồng đã gỡ.
+
+Lưu bốn bước trong `scripts.doc.story` theo revision dự án. Kịch bản, ảnh duyệt và từng bản clip có tham chiếu riêng. Không đổi SQLite 10 hoặc PostgreSQL 006. Dự án cũ được đọc trước khi sửa. Giọng thu ngoài, nhạc, SRT/VTT và tùy chọn giữ tiếng gốc dùng Timeline. CapCut tải độc lập. MP4 đi qua worker và xác minh. Xem [luồng sử dụng](docs/USER_FLOWS.md) và [kết quả](docs/PHASE13_4_TESTING.md).
+
+Chỉ dùng OpenAI trực tiếp cho văn bản và ảnh, Google Veo cho video. Tắt Cloud và Live khi mở. Yêu cầu phải qua kiểm tra quyền, xác nhận, Ledger và chống trùng. Chưa nghiệm thu thật, Veo chặn tạo nếu chưa xác nhận giá và hạn ngạch. Không cần API để dùng tư liệu sẵn có. [Kết nối](docs/AI_CONNECTION_MANAGEMENT.md) · [Hợp đồng](docs/MEDIA_AI_INTEGRATION_PLAN.md).
+
 ## Mục tiêu
 
 Tạo video nhiều thể loại từ ý tưởng người dùng hoặc đề xuất AI. Người dùng có thể duyệt kịch bản, hồ sơ nhân vật và bối cảnh, storyboard, prompt hình ảnh và chuyển động, rồi sửa và dựng lại từng cảnh. Đích cuối là phim có kiểm tra liên tục giữa các cảnh, âm thanh, lồng tiếng và phụ đề.

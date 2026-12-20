@@ -7,14 +7,15 @@ import {all} from './database.mjs'
 import {config} from './config.mjs'
 import {drop,sessionFor,testConnection} from './text/session.mjs'
 import {AsyncLocalStorage} from 'node:async_hooks'
+import {veoConfirmed} from './ai/veo.mjs'
 
 
 const clients=new Map()
 const pipelineMock=new AsyncLocalStorage()
-const testMock=config.aiMode==='mock'
-const providers=['openai','openrouter']
+const testMock=config.aiMode==='mock'&&(config.mode==='test'||config.features.portfolioGuest)
+const providers=['openai']
 export const cloudEnabled=client=>config.localControl?scope(client).cloud:config.live
-const available=group=>group==='text'
+const available=group=>['text','image','video'].includes(group)
 const mockModels={text:'fixture-v1',image:'canvas',video:'demo-4s'}
 export function withPipelineMock(run,work){
  check(config.features.portfolioMode!=='official','Mock chỉ có trong Xưởng Local hoặc Demo.',403)
@@ -32,7 +33,7 @@ function scope(client){
 }
 setInterval(()=>{
  for(const [id,user] of clients)if(!user.busy.size&&Date.now()-user.used>8*3600000){
-  drop('text',id)
+  for(const group of ['text','image','video'])drop(group,id)
   clients.delete(id)
  }
 },60000).unref()
@@ -54,6 +55,11 @@ export function inspect(client,group,capability){
  if(mode==='local')return result(cfg.local?.state||'MODEL_UNAVAILABLE',cfg.local?.reason||'Chọn model và kiểm tra dịch vụ Local AI.')
  if(mode==='mock')return mockModels[group]&&!(group==='image'&&capability==='imageToImage')?result('MOCK'):result('PROVIDER_NOT_IMPLEMENTED')
  if(!cfg||!provider)return result('NOT_CONFIGURED')
+ if(group==='video'){
+  if(!cloudEnabled(client)||!cfg.checkedAt)return result(cfg.checkedAt?'CONNECTION_ERROR':'NOT_CONFIGURED')
+  if(capability==='generate'&&!veoConfirmed(cfg.project))return result('MODEL_UNAVAILABLE','Chưa xác minh hạn ngạch và đơn giá Veo theo giây cho dự án này.')
+  return result('READY')
+ }
  const key=cfg.shared?user.shared.get(provider):cfg.key
  if(!key)return result('MISSING_API_KEY')
  if(!available(group))return result('PROVIDER_NOT_IMPLEMENTED')
@@ -78,8 +84,9 @@ async function overview(client){
  const entries=Object.keys(groups).map(group=>{
   const cfg=user.configs.get(group),info=sessionFor(group,client)?.info
   return {...inspect(client,group),implemented:available(group),shared:!!cfg?.shared,hasKey:!!(cfg?.shared?user.shared.get(cfg.provider):cfg?.key),
-   active:!!sessionFor(group,client)?.active,authenticated:!!info?.authenticated,modelAccess:info?.available??null,
-   generated:!!sessionFor(group,client)?.generated,maintenance:!!info?.maintenance,credits:info?.credits??null,limit:info?.limit??null,checkedAt:cfg?.checkedAt??null}
+   ...(group==='video'?{priceConfirmed:veoConfirmed(cfg?.project)}:{}),
+   active:!!(cfg?.active||sessionFor(group,client)?.active),authenticated:!!info?.authenticated,modelAccess:info?.available??null,
+   generated:!!(cfg?.generated||sessionFor(group,client)?.generated),maintenance:!!info?.maintenance,credits:info?.credits??null,limit:info?.limit??null,checkedAt:cfg?.checkedAt??null}
  })
  const usage=await all("SELECT provider,model,count(*) requests,sum(cost) cost,count(*)-count(cost) unknown FROM usage_logs WHERE json_extract(meta,'$.copiedFrom') IS NULL GROUP BY provider,model")
  return {entries,usage,enabled:cloudEnabled(client),localControl:!!config.localControl,vault:await vaultStatus(),
@@ -91,9 +98,31 @@ export async function manage(b,key,client){
  check(client,'Tải lại trang để khởi tạo phiên.')
  if(op==='list')return await overview(client)
  check(!config.features.portfolioGuest,'Kết nối mô hình chưa được mở trên Portfolio.',403)
- check(Object.hasOwn(groups,group)&&['disconnect','save','test','cloud','forget','restore','pause'].includes(op))
+ check(Object.hasOwn(groups,group)&&['activate','disconnect','save','test','cloud','forget','restore','pause'].includes(op))
  const user=scope(client),old=user.configs.get(group)
  check(!user.busy.size,'Đang kiểm tra kết nối.',409)
+ if(op==='activate'){
+  check(config.localControl&&b.confirmed===true&&b.challenge===user.challenge&&old&&old.provider===b.provider&&old.model===b.model&&guard(client,group).state==='READY','Kiểm tra lại dịch vụ trước khi bật Live.',403)
+  user.challenge=randomUUID()
+  if(group==='video')old.active=true
+  else sessionFor(group,client).active=true
+  return overview(client)
+ }
+ if(group==='video'&&b.mode==='cloud'){
+  check(config.localControl&&['save','test'].includes(op)&&!key&&b.provider==='google'&&b.model==='veo-3.1-generate-001','Chỉ hỗ trợ Google Veo trên Google Cloud.',403)
+  const cfg={mode:'cloud',provider:b.provider,model:b.model}
+  user.configs.set(group,cfg)
+  if(op==='test'){
+   check(user.cloud,'Bật quyền kiểm tra Cloud trước.',403)
+   user.busy.add(group)
+   try{
+    const {checkGoogle}=await import('./ai/veo.mjs')
+    cfg.project=await checkGoogle()
+    cfg.checkedAt=new Date().toISOString()
+   }finally{user.busy.delete(group)}
+  }
+  return overview(client)
+ }
  function revoke(provider){
   user.shared.delete(provider)
   for(const [g,c] of user.configs)if(c.shared&&c.provider===provider)drop(g,client)
@@ -105,7 +134,8 @@ export async function manage(b,key,client){
  if(op==='cloud'||op==='pause'){
   check(op==='pause'||typeof b.enabled==='boolean','Chọn trạng thái kết nối.')
   if(op==='cloud')user.cloud=b.enabled
-  drop(group,client)
+  for(const g of ['text','image','video'])drop(g,client)
+  user.configs.delete('video')
   return overview(client)
  }
  if(op==='forget'){
@@ -131,12 +161,14 @@ export async function manage(b,key,client){
   return await overview(client)
  }
  const {mode,provider,model}=b
+ if(mode==='cloud')check(provider==='openai'&&(group==='text'&&model==='gpt-6.1-terra'||group==='image'&&model==='gpt-image-2.6-flare'),'Dịch vụ hoặc model không được hỗ trợ.',403)
+ else check(config.mode==='test'&&!config.localControl,'Local chỉ dùng OpenAI và Google Veo.',403)
  check(['cloud','mock','local'].includes(mode))
  check(mode==='cloud'?providers.includes(provider):provider===mode)
  const shared=mode==='cloud'&&b.shared===true
  if(mode!=='mock')check(typeof model==='string'&&/^[a-zA-Z0-9_.:/-]{0,100}$/.test(model)&&!model.toLowerCase().includes('sk-')&&(!key||!model.includes(key)),'Tên model không hợp lệ.')
  check(!key||mode==='cloud'&&/^[!-~]{1,512}$/.test(key),'Khóa không hợp lệ.')
- check(!key||!(provider==='openai'&&key.startsWith('sk-or-')||provider==='openrouter'&&key.startsWith('sk-')&&!key.startsWith('sk-or-')),'Khóa không đúng nhà cung cấp.')
+ check(!key||!key.startsWith('sk-or-'),'Khóa không đúng nhà cung cấp.')
  let notice
  if(op==='restore'||b.remember===true){
   check(mode==='cloud'&&(op==='restore'?!key&&b.remember!==true:!!key&&['save','test'].includes(op)),'Nhập khóa mới để ghi nhớ.')
@@ -184,4 +216,11 @@ export async function manage(b,key,client){
   }finally{next.checkedAt=new Date().toISOString();user.busy.delete(group)}
  }
  return {...await overview(client),notice}
+}
+
+export function liveSession(client,group,capability){
+ const access=guard(client,group,capability)
+ const session=group==='video'?scope(client).configs.get(group):sessionFor(group,client)
+ check(config.localControl&&!config.features.portfolioGuest&&access.state==='READY'&&session?.active,'Cần kiểm tra kết nối và bật Live cho tác vụ này.',403)
+ return session
 }

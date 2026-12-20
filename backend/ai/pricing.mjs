@@ -1,9 +1,10 @@
 import {check} from '../errors.mjs'
 import {modelFor} from './registry.mjs'
+import {veoConfirmed} from './veo.mjs'
 
 // USD is stored as integer billionths. Round up once per quoted line.
 export const usdScale=1_000_000_000
-export const units=['inputToken','outputToken','cachedToken','image','videoMs','videoClip','audioMs','character','request','credit']
+export const units=['imageInputToken','inputToken','outputToken','cachedToken','image','videoMs','videoClip','audioMs','character','request','credit']
 export function safeMoney(value){
  check(Number.isSafeInteger(value)&&value>=0,'Số tiền ngoài phạm vi.')
  return value
@@ -62,10 +63,11 @@ export function estimator(input){
  const images=count('images',0,10000),references=count('references',0,10000),characters=count('characters',0,1_000_000)
  const textUsage={inputToken:count('inputTokens',0,10_000_000),outputToken:count('outputTokens',0,10_000_000),cachedToken:count('cachedTokens',0,10_000_000)}
  const usage={text:textUsage,analysis:{...textUsage,inputToken:count('analysisInput',0,10_000_000),outputToken:count('analysisOutput',0,10_000_000),cachedToken:0},
-  image:{image:images+references},video:{videoMs,videoClip:aiShots+regeneration},speech:{character:characters,audioMs:count('speechSeconds',0,7200)*1000},
+  image:{image:images+references,inputToken:count('imagePromptTokens',0,1000000),imageInputToken:count('imageInputTokens',references*4096,100000000),outputToken:count('imageOutputTokens',images*4096,100000000)},video:{videoMs,videoClip:aiShots+regeneration},speech:{character:characters,audioMs:count('speechSeconds',0,7200)*1000},
   music:{audioMs:count('musicSeconds',0,7200)*1000},sfx:{audioMs:count('sfxSeconds',0,7200)*1000},
   vision:{request:count('visionRequests',0,10000)},lipSync:{audioMs:count('lipSyncSeconds',0,7200)*1000}}
  const simulation=input.simulate===true
+ for(const [key,name] of Object.entries(input.models??{}))check(Object.hasOwn(categories,key)&&(!name||modelFor(name)?.category===categories[key]),'Model dự toán không hợp lệ.')
  const lines=Object.entries(usage).map(([id,quantity])=>{
   const selected=input.models?.[id]
   const model=selected?modelFor(selected):null
@@ -73,7 +75,8 @@ export function estimator(input){
   const rates=fixturePrices[id]
   const price=simulation?{source:'FIXTURE',units:rates.map(([unit])=>unit),rates:rates.map(([unit,amount,per])=>({unit,amount,per}))}:model?.price
   const amount=!Object.values(quantity).some(Boolean)?{state:'NOT_REQUESTED',amount:0}:
-   !simulation&&model&&model.mode!=='CLOUD'?{state:'NO_API',amount:0}:quote(price,quantity,input.attributes)
+   !simulation&&model&&model.mode!=='CLOUD'?{state:'NO_API',amount:0}:
+   !simulation&&model?.providerId==='google'&&!veoConfirmed(process.env.KH_GOOGLE_PROJECT)?{state:'UNKNOWN',amount:null}:quote(price,quantity,input.attributes)
   return {id,model:model?.id??null,quantity,...amount}
  })
  const subtotal=safeMoney(lines.reduce((total,line)=>total+(line.amount??0),0))

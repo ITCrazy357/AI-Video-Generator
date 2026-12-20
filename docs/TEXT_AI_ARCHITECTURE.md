@@ -1,3 +1,5 @@
+> **Local từ Phase 13.4** · Ưu tiên [Cài đặt và đối soát](AI_CONNECTION_MANAGEMENT.md) và [hợp đồng OpenAI cùng Veo](MEDIA_AI_INTEGRATION_PLAN.md). Các phần dưới mô tả các phase cũ. Luồng chọn nhiều dịch vụ và script Live cũ đã gỡ.
+
 # Kiến trúc Text AI
 
 Từ 13.3, [quyền kết nối](AI_CONNECTION_MANAGEMENT.md) theo phiên được kiểm lại tại access, Xưởng, Pipeline và khi lập dự toán. Việc bật Live bị từ chối nếu đã thay kết nối trong lúc lưu cấu hình. Chuỗi thực thi dưới đây tiếp tục dùng transaction của 13.2.1.

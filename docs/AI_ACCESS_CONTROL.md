@@ -1,3 +1,5 @@
+> **Local từ Phase 13.4** · Ưu tiên [Cài đặt và đối soát](AI_CONNECTION_MANAGEMENT.md) và [hợp đồng OpenAI cùng Veo](MEDIA_AI_INTEGRATION_PLAN.md). Các phần dưới mô tả các phase cũ. Luồng chọn nhiều dịch vụ và script Live cũ đã gỡ.
+
 # Kiểm soát quyền AI • Phase 04.1
 
 [Mở Quản lý API](http://127.0.0.1:4286/api-settings.html#overview) từ thanh bên. Trong Local, **Kết nối** mở thẳng AI văn bản. Chọn **Nâng cao** để đến nhóm khác, danh sách model, ngân sách và lịch sử. Các đường dẫn như `#text` và `#video` vẫn mở đúng nhóm. Việc mở trang không tự động thiết lập kết nối.
@@ -41,7 +43,7 @@ Dòng nguyên nhân cho biết tình trạng cụ thể. Không suy ra tài kho�
 
 ## Kiểm thử
 
-Chạy riêng tests/phase04_1.mjs bằng Node với playwright-core theo PROGRESS.md. Dùng KH_HOME tạm, khóa giả và HTTP loopback. Không chạy tests/live-openrouter.mjs. Xem [modal trang chủ](../examples/phase041/home-guard.png), [trang nhập](../examples/phase041/settings.png), [modal mobile](../examples/phase041/modal-mobile.png) và [cấu hình ảnh mobile](../examples/phase041/image-mobile.png).
+Chạy riêng tests/phase04_1.mjs bằng Node với playwright-core theo PROGRESS.md. Dùng KH_HOME tạm, khóa giả và HTTP loopback. Xem [modal trang chủ](../examples/phase041/home-guard.png), [trang nhập](../examples/phase041/settings.png), [modal mobile](../examples/phase041/modal-mobile.png) và [cấu hình ảnh mobile](../examples/phase041/image-mobile.png).
 
 ## Phase 05
 
