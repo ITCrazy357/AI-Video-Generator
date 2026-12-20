@@ -1,5 +1,7 @@
 # Phase 13.4.5 · Trang Dự án trên Render
 
+- Bản sửa cục bộ 13.4.5.2 sau `fa8e397`. Khi làm chậm phản hồi 500 ms, sự kiện SSE và bộ hẹn giờ từng phát 25 yêu cầu trạng thái đồng thời. Đã gộp về một yêu cầu, chỉ thử đọc lại khi nghẽn mạng. Chrome, Portfolio và launcher trên bản sao tạm đạt. Giữ nguyên worker, chưa đưa sửa đổi này lên Render.
+
 - Sau khi triển khai `4a41e13`, kiểm tra trực tiếp thấy luồng sự kiện của thẻ mẫu đầu tiên dùng mã mở nhanh nên trả 404. Chuyển sang UUID dự án trong phiên và kiểm tra HTTP 200 cùng mã trên thanh địa chỉ. Blueprint ghi rõ giới hạn hiện hành là ba phiên.
 
 - Từ `c57c47f`, thay trang vào xưởng bằng lưới Dự án của Local. Giữ đường dẫn cũ, chuyển giới thiệu và Demo sang `/showcase`. Trang đầu không chiếm suất worker. Mỗi khách tạo phiên riêng khi cần thao tác.

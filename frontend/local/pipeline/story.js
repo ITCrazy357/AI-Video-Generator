@@ -145,14 +145,27 @@ function monitor(){
  if(pack)$('#downloads').innerHTML=pack.folder?'Đã xuất thư mục Local · '+esc(pack.folder):row(...pack.files.map((f,i)=>link('Tải ZIP '+(i+1)+' / '+pack.files.length,f,'Tu-lieu-'+(i+1)+'.zip')))
  if(r&&!r.file&&!r.error)poll=setTimeout(()=>safe(status),1500)
 }
+let readingProgress=false
 async function status(){
- if(d.step!==4||!p.result||p.result.file)return
+ if(readingProgress||d.step!==4||!p.result||p.result.file||p.result.error)return
+ // SSE bursts and the fallback timer share one read. Never repeat the render command.
+ readingProgress=true
+ clearTimeout(poll)
  const seen=p.result
- const {result}=await story('status',req())
- if(p.result!==seen||d.step!==4)return
- p.result=result
- monitor()
- if(result?.file)report('Đã kiểm tra MP4. Bạn có thể xem và tải phim.')
+ try{
+  const {result}=await story('status',req())
+  if(p.result!==seen||d.step!==4)return
+  p.result=result
+  monitor()
+  if(result?.file)report('Đã kiểm tra MP4. Bạn có thể xem và tải phim.')
+ }catch(error){
+  if(p.result!==seen||d.step!==4)return
+  if(error.status===429||error.status>=500||error instanceof TypeError){
+   poll=setTimeout(()=>safe(status),3000)
+   return
+  }
+  throw error
+ }finally{readingProgress=false}
 }
 function updateURL(){
  const u=new URL(location.href)

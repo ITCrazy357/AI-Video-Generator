@@ -79,8 +79,20 @@ try{
  await page.waitForSelector('#downloads a')
  await click('Dựng tự động bằng FFmpeg')
  await page.locator('[data-key=silent]').check()
+ let outstanding=0,peak=0
+ await page.route(url+'/pipeline',async route=>{
+  if(route.request().postDataJSON().action!=='status')return route.fallback()
+  peak=Math.max(peak,++outstanding)
+  try{
+   const response=await route.fetch()
+   await new Promise(resolve=>setTimeout(resolve,500))
+   await route.fulfill({response})
+  }finally{outstanding--}
+ })
  await click('Dựng và xem MP4')
  await page.waitForSelector('#result video',{timeout:60000})
+ assert.equal(peak,1,'Only one progress read may be pending on a slow connection')
+ await page.unroute(url+'/pipeline')
  await capture('render')
  execFileSync(ff,['-v','error','-f','lavfi','-i','sine=f=550:d=4','-ar','48000',home+'/voice.mp3'],{windowsHide:true})
  await file('voice','voice.mp3')
