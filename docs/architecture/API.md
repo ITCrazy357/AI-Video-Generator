@@ -1,6 +1,8 @@
 # API cục bộ
 
-## Portfolio 13.4.4
+## Portfolio 13.4.5
+
+Trang chủ hiển thị sáu mẫu công khai trước khi tạo phiên. `/portfolio` trỏ tới `/`. `/showcase` giữ trang giới thiệu và hai lựa chọn. Khi `/health` trả `needsSession: true`, ứng dụng mở phiên qua POST có Origin hợp lệ trước khi sửa. Với `Accept: application/json`, máy chủ trả 200 kèm cookie cho phiên mới. Biểu mẫu cũ nhận 303. Mỗi tiến trình khách tạo sáu dự án riêng từ đầu vào cho phép. Thao tác open nhận mã mẫu và trả UUID thật của phiên. Ghi và tải media dùng UUID của dự án đó.
 
 `POST /portfolio/session` mở xưởng chính bằng cookie HttpOnly. `POST /pipeline` chỉ cho phép `op=story` với projects, open, status, save, still, capcut, render và quote/submit cho text hoặc imageAI. Cấm poll, Kling, tạo pipeline tùy ý và nhận khóa khách. `POST /access` chỉ cho list/check. List trả enabled, session và trial theo phần tỷ USD khi đọc được hạn mức. `GET /health` ngoài phiên báo phiên bản, commit Render nếu có và trialConfigured. Cờ này chỉ xác nhận có cấu hình. Demo có cookie riêng và chỉ dùng Mock.
 

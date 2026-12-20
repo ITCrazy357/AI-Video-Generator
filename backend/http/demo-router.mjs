@@ -9,9 +9,14 @@ import {MockTextProvider} from '../text/mock.mjs'
 
 const mime={
  '.html':'text/html;charset=utf-8','.css':'text/css;charset=utf-8','.js':'text/javascript;charset=utf-8',
- '.mjs':'text/javascript;charset=utf-8','.json':'application/json;charset=utf-8','.mp4':'video/mp4','.m4a':'audio/mp4','.jpg':'image/jpeg','.webp':'image/webp'
+ '.mjs':'text/javascript;charset=utf-8','.json':'application/json;charset=utf-8','.mp4':'video/mp4','.m4a':'audio/mp4','.jpg':'image/jpeg','.webp':'image/webp','.png':'image/png'
 }
 const publicFiles=[
+ ...(config.features.portfolioWorkspace?[
+  'frontend/local/pipeline/workspace.js','frontend/local/pipeline/projects.js','frontend/local/pipeline/story.css',
+  'frontend/common/ai-ui.js','frontend/local/settings/ai.css','shared/ai-contract.mjs',
+  'shared/portfolio-starters.mjs','frontend/demo/media/tu-tien.r1.png'
+ ]:[]),
  'frontend/demo/portfolio.css','frontend/demo/portfolio.js','frontend/common/timeline-preview.js',
  'frontend/common/demo-tour.js','frontend/common/demo-tour.css','frontend/common/design.css','frontend/demo/entry.css',
  ...['creative.mjs','planning.mjs','timeline-model.mjs','audio-model.mjs','subtitle-model.mjs'].map(file=>'shared/'+file)
@@ -37,7 +42,7 @@ const assets=new Map(allowed.map(([url,file])=>{
 }))
 const mock=new MockTextProvider()
 export function isPreviewAsset(path){
- return path==='/preview'||path==='/demo/config'||path==='/demo/mock'||path!=='/'&&assets.has(path)
+ return path==='/preview'||path==='/demo/config'||path==='/demo/mock'||path==='/ai.css'&&aliases.has(path)||path!=='/'&&assets.has(path)
 }
 const rates=new Map()
 const windowMs=60000

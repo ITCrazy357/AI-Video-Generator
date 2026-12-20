@@ -1,5 +1,7 @@
 # Hướng dẫn portfolio
 
+Trang chủ mở thẳng **Dự án gần đây**. Bấm **Tiếp tục** trên **Tu tiên** để bắt đầu ở bước Clip với một ảnh có sẵn. Năm thẻ **Video mới** là năm bản nháp độc lập. Dùng **Ctrl+K → Giới thiệu và Demo** để trở lại [trang chọn xưởng](https://khung-hinh-portfolio.onrender.com/showcase).
+
 [Mở xưởng chỉnh sửa](https://khung-hinh-portfolio.onrender.com/portfolio) rồi chọn **Tạo video**. Làm theo [bốn bước](USER_FLOWS.md) với kịch bản tự soạn, ảnh, clip và giọng đọc của bạn. Nếu chỉ có ảnh, duyệt ảnh rồi chọn **Dựng ảnh tĩnh bằng FFmpeg**. Bạn có thể tải riêng lời đọc, gói CapCut hoặc MP4. Bản dùng thử hỗ trợ tối đa 60 giây, 30 clip, 12 tệp giọng đọc, 4 lần dựng và 12 MiB mỗi tệp tải lên. Kho tạm 96 MiB. Hãy tải kết quả trước khi rời xưởng. Bản sao trong phiên cũng mất khi máy chủ khởi động lại hoặc phiên hết hạn sau 15 phút không hoạt động.
 
 **Cài đặt** hiển thị hạn mức OpenAI do chủ ứng dụng cấp. Bạn được xem trước nội dung, hình tham chiếu và dự toán trước khi gửi đến OpenAI. Tránh đưa thông tin riêng tư vào yêu cầu. Hết hạn mức hoặc AI tạm ngưng vẫn dùng được các bước thủ công. Kling chỉ có trên Local.

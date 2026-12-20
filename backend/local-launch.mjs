@@ -1,7 +1,7 @@
 import http from 'node:http'
 import {setTimeout as delay} from 'node:timers/promises'
 
-export const workspaceVersion='13.4.4'
+export const workspaceVersion='13.4.5'
 
 // Probe only the configured loopback address. Never follow redirects or send credentials.
 async function runningMode({host,port}){

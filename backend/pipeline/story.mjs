@@ -105,7 +105,8 @@ export async function storyAction(b,client,add,command){
   }))
  }
  if(b.action==='open'){
-  const p=await read(b.id)
+  const id=config.features.portfolioMode==='official'?(await import('./portfolio-starters.mjs')).resolveStarter(b.id):b.id
+  const p=await read(id)
   const pending=await pendingShots(p.id)
   return {id:p.id,title:p.title,rev:p.rev,story:fromProject(p),sources:await listSources(p.id),result:await resultOf(p),
    pending:pending.map(r=>r.shot),legacyPending:pending.filter(r=>r.provider==='google').map(r=>r.shot),legacy:p.shots.map(x=>x.file||null)}

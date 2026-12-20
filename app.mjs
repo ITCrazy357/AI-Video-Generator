@@ -23,6 +23,10 @@ async function start(){
  const closeDatabase=publicMode?(closeGuests??(()=>{})):(await import('./backend/database.mjs')).closeDatabase
  const closeStreams=publicMode?null:(await import('./backend/project-events.mjs')).closeProjectEvents
  const stops=[]
+ if(config.features.portfolioMode==='official'){
+  const {prepareStarters}=await import('./backend/pipeline/portfolio-starters.mjs')
+  await prepareStarters()
+ }
  if(!publicMode&&!config.features.portfolioGuest&&(config.live||config.localControl||config.workers)){
   const {expireSubmissions}=await import('./backend/ai/ledger.mjs')
   const expire=()=>expireSubmissions(new Date(Date.now()-330000).toISOString())

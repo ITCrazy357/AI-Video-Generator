@@ -78,7 +78,7 @@ function scriptPanel(){
  '<details '+(!editor&&!d.source?'open':'')+'><summary>Viết từ ý tưởng với OpenAI</summary>'+
  field('Ý tưởng','idea',d.idea,'area')+button('Xem dự toán kịch bản','text')+'</details></section>'+
  '<section class="panel stack"><h2>Khung phim</h2>'+
- field(portfolio?'Thời lượng (tối đa 60 giây)':'Thời lượng mong muốn (giây)','duration',d.duration,'number','min="1" max="'+(portfolio?60:7200)+'" step="0.1"')+
+ field('Thời lượng mong muốn (giây)','duration',d.duration,'number','min="1" max="'+(portfolio?60:7200)+'" step="0.1"')+
  '<label>Tỷ lệ<select data-key="ratio">'+option('9:16','9:16 · Dọc',d.ratio)+option('16:9','16:9 · Ngang',d.ratio)+'</select></label>'+
  field('Phong cách','style',d.style,'text','placeholder="Tùy chọn"')+(editor?button('Khớp cảnh với thời lượng','fit'):'')+'</section></div>'+editor+
  (editor?'<div class="dock">'+button('Duyệt nội dung và chọn hình','approve',true)+'</div>':'')
@@ -90,6 +90,9 @@ function images(s){
  picker('image','image',s.image)+row(upload('Thay ảnh','image','image/png,image/jpeg,image/webp'),button(s.image?'Tạo lại ảnh':'Tạo với OpenAI','imageAI'))+
  (refs.length?'<details><summary>Chọn tối đa 4 ảnh đã duyệt gửi kèm</summary>'+refs.map(id=>check('<span class="thumb">'+img(source(id))+'</span>'+esc(source(id).label),'ref:'+id,s.refs.includes(id))).join('')+'</details>':'')+
  '<p>'+esc(s.lines.map(l=>l.text).join(' '))+'</p>'+button(s.accepted?'Tiếp tục':'Dùng ảnh này','accept',true)+button('Chuyển sang clip có sẵn','skip')+'</section></div>'
+}
+function klingButton(label,op){
+ return portfolio?'<button disabled title="Kling AI chưa mở trên bản dùng thử">'+label+'</button>':button(label,op)
 }
 function clips(s,items){
  const q=selected(),m=source(q.video)
@@ -104,10 +107,10 @@ function clips(s,items){
  (m?row(button(ready(q)?'Tiếp tục':'Duyệt clip','approveClip',true),ready(q)?button('Tải clip sạch','single'):''):'')+
  field('Chuyển động và góc máy','motion',s.motion,'area')+field('Giây dùng trong bản dựng','seconds',seconds(q.frames),'number','min="0.04" max="7200" step="0.01"')+
  (m?'<small>'+esc(m.label)+' · nguồn '+m.seconds+' giây</small>':'')+
- row(upload(m?'Thay clip':'Nhập clip','video','.mp4,.mov,.webm,.mkv,.avi'),pending||portfolio?'':button('Dự toán Kling','kling'))+
+ row(upload(m?'Thay clip':'Nhập clip','video','.mp4,.mov,.webm,.mkv,.avi'),pending?'':klingButton('Dự toán Kling','kling'))+
  (s.accepted?button('Dựng ảnh tĩnh bằng FFmpeg','still'):'')+
  picker('video','video',q.video)+(p.legacy[index]?button('Nhập clip từ dự án cũ','legacy'):'')+
- '<details><summary>Tùy chỉnh</summary>'+(portfolio?'':button('Dự toán lần lượt clip còn thiếu','remaining'))+(s.shots.length>1&&!pending?button('Bỏ clip này','removeShot'):'')+
+ '<details><summary>Tùy chỉnh</summary>'+klingButton('Dự toán lần lượt clip còn thiếu','remaining')+(s.shots.length>1&&!pending?button('Bỏ clip này','removeShot'):'')+
  ((q.takes||[]).length>1?'<h3>Các bản clip đã lưu</h3>'+q.takes.map((id,i)=>button('Bản '+(i+1)+(q.video===id?' · đang chọn':''),'take:'+i)).join(''):'')+'</details>'+
  button('Tải tư liệu cho CapCut','capcut')+'</section></div>'
 }

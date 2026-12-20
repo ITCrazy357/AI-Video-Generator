@@ -2,11 +2,13 @@
 
 Khung Hình là xưởng dựng video cá nhân trên Windows. Từ kịch bản, ảnh và clip, bạn có thể ghép lời đọc, nhạc, phụ đề rồi xuất MP4 hoặc tải bộ tư liệu để dựng tiếp trong CapCut. Quy trình dùng tệp có sẵn hoạt động ngoại tuyến.
 
-[Portfolio](https://khung-hinh-portfolio.onrender.com/portfolio) · [Demo rút gọn](https://khung-hinh-portfolio.onrender.com/preview) · [Hướng dẫn sử dụng](docs/user-guide/USER_FLOWS.md) · [Tài liệu kỹ thuật](docs/README.md)
+[Mở Khung Hình](https://khung-hinh-portfolio.onrender.com/) · [Giới thiệu và Demo](https://khung-hinh-portfolio.onrender.com/showcase) · [Hướng dẫn sử dụng](docs/user-guide/USER_FLOWS.md) · [Tài liệu kỹ thuật](docs/README.md)
 
 ## Dùng thử trên trình duyệt
 
-Chọn [Mở xưởng chỉnh sửa](https://khung-hinh-portfolio.onrender.com/portfolio) → **Tạo video**. Dán kịch bản, mỗi dòng một cảnh. Chọn **Dùng nguyên văn**, duyệt nội dung rồi tải ảnh và chọn **Dựng ảnh tĩnh bằng FFmpeg** hoặc nhập clip có sẵn. Duyệt clip, thêm giọng đọc hoặc chọn xuất không lời. Tải MP4 hoặc gói CapCut trước khi phiên kết thúc.
+Tại [Dự án gần đây](https://khung-hinh-portfolio.onrender.com/), chọn **Tiếp tục** ở thẻ **Tu tiên** để thử dựng một cảnh từ ảnh. Chọn **Dựng ảnh tĩnh bằng FFmpeg**, duyệt clip rồi xuất MP4 hoặc tải gói CapCut. Mỗi khách có bản riêng.
+
+Để tự làm từ đầu, chọn **Tạo video**. Dán kịch bản, mỗi dòng một cảnh. Chọn **Dùng nguyên văn**, duyệt nội dung rồi tải ảnh hoặc nhập clip. Duyệt clip, thêm giọng đọc hoặc chọn xuất không lời. Tải kết quả trước khi phiên kết thúc.
 
 Xem hạn mức OpenAI trong **Cài đặt**. Chủ ứng dụng tài trợ kịch bản và ảnh khi dịch vụ được cấu hình và còn hạn mức. Khách không cần nhập khóa. Video dùng tệp hoặc FFmpeg. [Chi tiết phiên và giới hạn](docs/user-guide/PORTFOLIO_GUIDE.md).
 

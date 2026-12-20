@@ -8,6 +8,8 @@ Khung Hình là xưởng video cá nhân trên Windows và portfolio kỹ thuậ
 - OpenAI trực tiếp cho văn bản và ảnh. Nút **Lưu khóa** mã hóa bằng Windows DPAPI ngoài dự án. Phiên giữ tham chiếu, cần mở lại khóa sau khi khởi động. Kling AI cho video. [Cloud và Live](docs/user-guide/AI_CONNECTION_MANAGEMENT.md) tắt khi mở. Không tự gửi lại. Chưa xác minh trên tài khoản thật. Kling 3.0 dùng khóa riêng trong DPAPI. Bật Live với giá USD/giây đã xác nhận để tạo clip từ ảnh, hoặc để trống giá nếu chỉ tra cứu.
 - Portfolio dùng cùng bốn bước trong phiên cách ly. Chỉ xưởng chính được dùng OpenAI cho kịch bản và ảnh khi có cấu hình máy chủ và [hạn mức PostgreSQL](docs/architecture/BUDGET_CONTROL.md). Không nhận khóa khách, không gọi Kling. Demo chỉ dùng Mock và mẫu công khai.
 
+Trang chủ Portfolio và liên kết cũ `/portfolio` mở Dự án gần đây. Sáu thẻ mẫu dùng [danh sách công khai](shared/portfolio-starters.mjs) và một ảnh bìa được phép xuất bản. Khi mở dự án hoặc Cài đặt, máy chủ tạo bản riêng trong kho tạm. Các mã mẫu chỉ dùng để mở, mỗi bản lưu nhận UUID riêng. Trang giới thiệu và Demo ở `/showcase`, có thể mở qua Ctrl+K.
+
 ## Bản đồ mã
 
 | Điểm vào | Trách nhiệm |

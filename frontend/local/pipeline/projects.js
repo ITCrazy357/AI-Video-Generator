@@ -1,8 +1,10 @@
-import {page,esc,story,api,go,report,safe,button,link,portfolio} from './workspace.js'
+import {page,esc,story,api,go,report,safe,button,link,newVisitor,ensureSession} from './workspace.js'
 const steps=['Kịch bản','Hình ảnh','Clip','Lồng tiếng và xuất']
 export async function start(){
- const projects=await story('projects')
- const cards=projects.sort((a,b)=>b.updated.localeCompare(a.updated)).map(p=>{
+ const examples=newVisitor
+ const projects=examples?(await import('../../../shared/portfolio-starters.mjs')).starters:
+  (await story('projects')).sort((a,b)=>b.updated.localeCompare(a.updated))
+ const cards=projects.map(p=>{
   const archived=p.status==='ARCHIVED'
   return '<article data-id="'+p.id+'"><a href="'+go('pipeline.html',p.id)+'" class="cover">'+
    (p.preview?'<img src="./'+esc(p.preview)+'" alt="">':p.file?'<video preload="metadata" src="./'+esc(p.file)+'#t=0.1" muted></video>':'<span>▷</span>')+'</a>'+
@@ -12,12 +14,13 @@ export async function start(){
    (p.file?link('Tải kết quả',p.file):'')+'</div></div></article>'
  })
  page.innerHTML='<div class="row between title"><h1>Dự án gần đây</h1><a class="btn main" href="./pipeline.html">＋ Tạo video</a></div>'+
- (portfolio?'<p>Phiên riêng · Video tối đa 60 giây. Hãy tải kết quả trước khi rời xưởng. Dữ liệu tạm có thể mất sau 15 phút không hoạt động. <a href="./api-settings.html">Xem hạn mức OpenAI</a></p>':'')+
  (cards.length?'<section class="grid">'+cards.join('')+'</section>':'<section class="empty"><div class="film">▷</div><h2>Kể câu chuyện đầu tiên</h2><p>Nhập ý tưởng hoặc dán kịch bản của bạn. Có thể dùng hoàn toàn tư liệu có sẵn.</p><a class="btn main" href="./pipeline.html">Tạo video</a></section>')
  page.onclick=e=>safe(async()=>{
   const op=e.target.dataset.do
   if(!op)return
-  const p=projects.find(x=>x.id===e.target.closest('article').dataset.id)
+  if(!await ensureSession())return
+  const id=e.target.closest('article').dataset.id
+  const p=examples?await story('open',{id}):projects.find(x=>x.id===id)
   const b={id:p.id,rev:p.rev}
   if(op==='rename'&&!(b.title=prompt('Tên mới',p.title)?.trim()))return
   if(op==='recover'){

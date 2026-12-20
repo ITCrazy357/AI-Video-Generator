@@ -1,3 +1,9 @@
+# Phase 13.4.5 · Trang Dự án trên Render
+
+- Từ `c57c47f`, thay trang vào xưởng bằng lưới Dự án của Local. Giữ đường dẫn cũ, chuyển giới thiệu và Demo sang `/showcase`. Trang đầu không chiếm suất worker. Mỗi khách tạo phiên riêng khi cần thao tác.
+- Mẫu Tu tiên chỉ dùng ảnh bìa đã duyệt để công khai và nội dung mẫu mới. Năm thẻ Video mới có ID độc lập. Ba mục điều hướng, trang dự án và bốn bước dùng cùng mã với Local. Cài đặt có chung bố cục. Khách chỉ xem hạn mức, không lưu khóa hoặc gọi Kling.
+- Kiểm tra trên bản sao tạm với Live tắt. Hồi quy 16/16, Chrome desktop và mobile, điều hướng từ thẻ sang Clip, kiểm tra ảnh trùng bản gốc, giới hạn và cô lập phiên, Demo, phase133, phase134-browser, phase1341, PostgreSQL 17 với OpenAI giả. Không dùng dịch vụ AI có phí.
+
 # Phase 13.4.4 · Xưởng bốn bước trên Portfolio
 
 Từ `4f33bdb`, đồng bộ giao diện Local lên GitHub và chuẩn bị triển khai [Render Free](docs/development/RENDER_DEPLOYMENT.md) theo yêu cầu. Dữ liệu, media riêng và thông tin xác thực Local nằm ngoài bản phát hành.

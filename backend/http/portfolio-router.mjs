@@ -35,6 +35,7 @@ const workspaces={
  demo:{base:'/demo-workspace/',session:'/demo-workspace/session',cookie:'khPortfolioDemo',pattern:/(?:^|; *)khPortfolioDemo=([a-f0-9]{64})(?:;|$)/}
 }
 const entry=fs.readFileSync(path.join(root,'frontend/portfolio-entry.html'),'utf8')
+const shell=fs.readFileSync(path.join(root,'frontend/local/pipeline/workspace.html'))
 const busyMessage='Các phiên chỉnh sửa đang bận. Bạn vẫn có thể mở Demo.'
 const minute=60000
 const sessionTtl=15*minute
@@ -145,6 +146,7 @@ async function openWorkspace(req,res,guest,mode){
   if(res.destroyed){discard(next);return}
   res.setHeader('Set-Cookie',cookie+'='+next.token+'; Path='+base+'; HttpOnly; SameSite=Strict'+(config.origin.startsWith('https:')?'; Secure':''))
  }
+ if(mode==='official'&&req.headers.accept==='application/json')return sendJSON(res,{ok:true})
  res.writeHead(303,{Location:base})
  res.end()
 }
@@ -223,7 +225,11 @@ export async function handleRequest(req,res){
   const read=req.method==='GET'||req.method==='HEAD'
   if(read&&pathname==='/ready')return send({ok:true,appMode:'portfolio'})
   check(req.headers.host===config.address,'Host không hợp lệ.',400)
-  if(read&&pathname==='/portfolio'){
+  if(read&&['/portfolio','/portfolio/'].includes(pathname)){
+   res.writeHead(302,{Location:'/'})
+   return res.end()
+  }
+  if(read&&pathname==='/showcase'){
    sweep()
    return showEntry(req,res,hasGuestCapacity()?'':busyMessage)
   }
@@ -243,7 +249,12 @@ export async function handleRequest(req,res){
    check(req.headers.origin===config.origin&&!req.headers['x-key']&&!req.headers.authorization,'Yêu cầu Portfolio không hợp lệ.',403)
   }
   if(!guest){
-   if(read&&name==='health')return send({ok:true,appMode:'portfolio',workspaceVersion,commit,liveText:'disabled',trialConfigured:trial.enabled})
+   if(read&&name==='health')return send({ok:true,appMode:'portfolio',portfolioMode:mode,needsSession:true,workspaceVersion,commit,liveText:'disabled',trialConfigured:trial.enabled})
+   // Opening the shared UI, including link previews, must not take a worker slot.
+   if(read&&mode==='official'&&pages.has(name)){
+    res.writeHead(200,{'Content-Type':'text/html;charset=utf-8','Content-Length':shell.length})
+    return res.end(req.method==='HEAD'?undefined:shell)
+   }
    if(read&&pages.has(name)){
     sweep()
     return showEntry(req,res,hasGuestCapacity()?'':busyMessage)

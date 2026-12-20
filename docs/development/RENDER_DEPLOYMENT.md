@@ -5,7 +5,7 @@
 ## Kiểm tra sau mỗi lần phát hành
 
 1. Mở dịch vụ `khung-hinh-portfolio` trong Render Dashboard, đối chiếu commit trong Events. Khi Blueprint chưa áp dụng thay đổi, đồng bộ Blueprint trước. Dùng **Manual Deploy → Deploy latest commit** nếu dịch vụ vẫn chạy commit cũ sau khi cấu hình đã đồng bộ. [Hướng dẫn Render](https://render.com/docs/deploys)
-2. Kiểm tra `/ready` trả `appMode: portfolio` và `/health` trả đúng commit cùng phiên bản. Từ `/portfolio`, mở hai lựa chọn trong hai tab riêng. Xưởng chỉnh sửa có bốn bước. Cài đặt chỉ hiện hạn mức của khách. Demo tại `/demo-workspace/` giữ riêng dự án mẫu và chỉ dùng Mock. Bộ offline tương ứng là `node tests/portfolio.mjs`.
+2. Kiểm tra `/ready` trả `appMode: portfolio` và `/health` trả đúng commit cùng phiên bản. Mở `/` hoặc `/portfolio`, kiểm tra lưới sáu dự án và mở ảnh mẫu ở bước Clip. Từ Ctrl+K, mở `/showcase` để vào Demo. Cài đặt chỉ cấp quyền xem hạn mức. Demo tại `/demo-workspace/` giữ riêng dự án mẫu và chỉ dùng Mock. Bộ offline tương ứng là `node tests/portfolio.mjs`.
    Khi đã kín ba phiên, trang chọn xưởng vẫn trả HTML với một nút **Mở bản Demo**. Nút này vào phiên Demo hiện có hoặc chuyển khách mới sang `/preview`. Yêu cầu mở thêm xưởng chỉnh sửa trả 503 và vẫn có nút Demo.
 3. Khi chạy bản Demo rút gọn, dùng `node tests/phase094.mjs` để kiểm tra live. Thêm `--match` để đối chiếu HTML và JavaScript với checkout tương ứng.
 
