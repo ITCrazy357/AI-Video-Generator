@@ -222,11 +222,14 @@ try{
    if(process.env.KH_PHASE133_EVIDENCE)await page.screenshot({path:process.env.KH_PHASE133_EVIDENCE+'/portfolio-projects-'+width+'.png'})
   }
   await page.setViewportSize({width:1280,height:900})
-  const [opening]=await Promise.all([
+  const [opening,stream]=await Promise.all([
    page.waitForResponse(res=>res.url()===url+'/portfolio/session'),
+   page.waitForResponse(res=>res.url().startsWith(url+'/production-events/')),
    page.getByRole('link',{name:'Tiếp tục'}).first().click()
   ])
   assert.equal(opening.status(),200)
+  assert.equal(stream.status(),200)
+  assert.equal(stream.url(),url+'/production-events/'+new URL(page.url()).searchParams.get('id'))
   await page.locator('[data-do=still]').waitFor()
   assert.equal(await page.locator('[data-key=title]').inputValue(),'Tu tiên')
   assert(!page.url().includes(example.id))

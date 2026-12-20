@@ -356,7 +356,7 @@ export async function start(path){
  if(d.approved&&steps[step-1])d.step=step
  updateURL()
  render()
- events=new EventSource('./production-events/'+id)
+ events=new EventSource('./production-events/'+p.id)
  events.addEventListener('update',()=>safe(status))
  page.addEventListener('click',e=>{
   const op=e.target.closest('[data-do]')?.dataset.do
