@@ -127,3 +127,7 @@
   .kh-ui[data-kh-page=library] > aside:not(.kh-rail) nav { margin: var(--kh-1) 0; }
   .kh-ui[data-kh-page=library] main { grid-row: 3; width: 100%; }
 }
+@media (max-width: 480px) {
+  .kh-ui[data-kh-page=settings] .kh-topbar .kh-crumb { display: none; }
+  .kh-ui[data-kh-page=settings] .kh-topbar { gap: 6px; }
+}

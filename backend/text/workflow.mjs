@@ -1,7 +1,6 @@
 import {randomUUID as uid} from 'node:crypto'
 import {isDeepStrictEqual as equal} from 'node:util'
 import {all,one,run,tx,now} from '../database.mjs'
-import {config as environment} from '../config.mjs'
 import {commit,current,read} from '../repository.mjs'
 import {check,PublicError} from '../errors.mjs'
 import {text} from '../validators.mjs'
@@ -15,7 +14,7 @@ import {allocateFrames,durationReport,intelligenceOutput,intelligencePrompt,inte
 import {library,load as libraryState} from '../library.mjs'
 import {blank,norm} from '../../shared/creative.mjs'
 
-import {inspect,manage} from '../access.mjs'
+import {inspect,manage,cloudEnabled} from '../access.mjs'
 import {decision} from '../../shared/ai-contract.mjs'
 import {sessionFor,startRequest,cancel} from './session.mjs'
 const json=JSON.stringify
@@ -277,7 +276,7 @@ async function prepare(b,client){
   check(Number.isInteger(b.outputLimit)&&b.outputLimit>=128&&b.outputLimit<=cfg.maxTokens,'Giới hạn token không hợp lệ.')
   cfg={...cfg,maxTokens:b.outputLimit}
  }
- const plan={client,project:p.id,revision:p.rev,step:b.step,prompt:t,options:cfg,token:b.token,operation:b.operation,model:b.modelId,...b[pipelineContext]}
+ const plan={client,project:p.id,revision:p.rev,step:b.step,count:ctx.count,prompt:t,options:cfg,token:b.token,operation:b.operation,model:b.modelId,...b[pipelineContext]}
  return {p,s,ctx,t,cfg,session,access,live,plan,rows,special}
 }
 async function reserve(b,client){
@@ -414,15 +413,20 @@ export async function studio(b,client,key){
   if(['activate','mock'].includes(b.op)){
    const a=inspect(client,'text')
    check(b.op==='mock'||a.state==='READY'&&b.confirm===true&&a.model===b.model&&a.provider===b.provider,'Kiểm tra kết nối trước khi bật Live.')
-   if(b.op==='activate')activateText(client,a.provider,a.model)
+   const verified=sessionFor('text',client)
+   if(b.op==='activate')activateText(client,a.provider,a.model,true)
    const next={...(p.studio?.config||defaults),provider:a.provider,model:a.model,requests:1,retries:0}
    await tx(async ()=>await local({...b,op:'save',config:next}))
+   if(b.op==='activate'){
+    check(verified===sessionFor('text',client),'Kết nối đã thay đổi.',409)
+    activateText(client,a.provider,a.model)
+   }
   }
   return studio({op:'get',id:p.id},client)
  }
  if(['preview','reconcile-live','invoice-live'].includes(b.op))return action(b,client)
  const result=await action(b,client)
- result.offline=!environment.live
+ result.offline=!cloudEnabled(client)
  result.access=inspect(client,'text')
  const session=sessionFor('text',client)
  result.connection={ready:false,...session?.info,active:Boolean(session?.active&&result.access.state==='READY')}

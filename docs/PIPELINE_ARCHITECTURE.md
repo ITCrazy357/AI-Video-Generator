@@ -20,4 +20,6 @@ Khi tạo run, cùng một token và đầu vào trả một ID. Giao dịch ghi
 
 Một tác vụ chưa rõ kết quả vào UNKNOWN và cần đối soát trước khi tiếp tục. Tạo lại công đoạn dùng generation mới. Các tệp hợp lệ của lượt trước được giữ và được tái sử dụng khi checksum cùng fingerprint phù hợp. Các thao tác ghi âm thanh, duyệt dữ liệu và chọn take tuân theo ràng buộc của module gốc.
 
+Khi ZIP Local tự động vượt 240 MiB vì nhiều WAV riêng, hệ thống giữ bản phối tổng trong ZIP, liệt kê các tệp ngoài gói ở mục bàn giao và trường `excluded` trong manifest. Các tệp vẫn ở kho gốc. Nếu phần còn lại vẫn vượt trần, bước đóng gói báo lỗi. Không cắt bớt gói tùy chọn hoặc Portfolio. Gói có Text Cloud chưa xác nhận tổng hóa đơn để `actualApi` là null.
+
 Tài liệu chi tiết gồm [luồng pipeline](PIPELINE_DEPENDENCIES.md), [máy trạng thái](PIPELINE_STATE_MACHINE.md), [sao lưu và phục hồi](PIPELINE_RECOVERY.md) và [đo kiểm](PHASE11_TESTING.md).

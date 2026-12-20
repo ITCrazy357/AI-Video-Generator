@@ -103,8 +103,12 @@ Các trang Local và xưởng khách Portfolio dùng cùng hệ thống màu, th
 
 ## Phase 13.2 · Text AI và tư duy kịch bản
 
-Kiến trúc Local có hai lớp kích hoạt. Launcher riêng cho phép kết nối Text AI và người dùng chủ động bật quyền theo phiên sau khi xác minh tài khoản. Mỗi yêu cầu văn bản Cloud có dự toán, nonce gắn với revision và giữ ngân sách bằng Ledger. Worker Pipeline tạm dừng để người dùng xác nhận văn bản, dùng tiếp dữ liệu đã lưu và giữ quyền duyệt. Kết quả phân tích, đề xuất prompt và từng chương lưu theo revision. Xem [kiến trúc](docs/TEXT_AI_ARCHITECTURE.md) và [bàn giao](docs/PHASE13_2_HANDOFF.md).
+Kiến trúc Local có hai lớp kích hoạt. Từ Phase 13.3, launcher chung cho phép mở kết nối Text AI bằng xác nhận trong giao diện và người dùng chủ động bật quyền theo phiên sau khi xác minh tài khoản. Mỗi yêu cầu văn bản Cloud có dự toán, nonce gắn với revision và giữ ngân sách bằng Ledger. Worker Pipeline tạm dừng để người dùng xác nhận văn bản, dùng tiếp dữ liệu đã lưu và giữ quyền duyệt. Kết quả phân tích, đề xuất prompt và từng chương lưu theo revision. Xem [kiến trúc](docs/TEXT_AI_ARCHITECTURE.md) và [bàn giao](docs/PHASE13_2_HANDOFF.md).
 
 ## Phase 13.2.1 · Phục hồi và đối soát
 
 Gateway ghi khoản giữ và quyền gửi cùng transaction trước khi gọi adapter. Local hỗ trợ [đối soát theo chứng từ](docs/BILLING_RECONCILIATION.md) cho giao dịch văn bản mất mã phản hồi. Giữ SQLite v10 và PostgreSQL 006. Danh mục hiển thị riêng kết nối và kết quả tạo nội dung trong phiên. Chưa nghiệm thu tài khoản thật.
+
+## Phase 13.3 · Kết nối và trải nghiệm
+
+[Quản lý kết nối](docs/AI_CONNECTION_MANAGEMENT.md) cho Local trên loopback. RAM theo phiên là mặc định, DPAPI Windows tùy chọn ngoài kho. Giao diện dùng chung dự toán, thẻ kết quả dự án và hướng dẫn theo ngữ cảnh. Chỉ Text AI có đường Cloud. [Media](docs/MEDIA_AI_INTEGRATION_PLAN.md) vẫn chờ tích hợp. [Bằng chứng ngoại tuyến](docs/PHASE13_3_TESTING.md).

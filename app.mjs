@@ -23,13 +23,13 @@ async function start(){
  const closeDatabase=publicMode?(closeGuests??(()=>{})):(await import('./backend/database.mjs')).closeDatabase
  const closeStreams=publicMode?null:(await import('./backend/project-events.mjs')).closeProjectEvents
  const stops=[]
- if(!publicMode&&!config.features.portfolioGuest&&(config.live||config.workers)){
+ if(!publicMode&&!config.features.portfolioGuest&&(config.live||config.localControl||config.workers)){
   const {expireSubmissions}=await import('./backend/ai/ledger.mjs')
   const expire=()=>expireSubmissions(new Date(Date.now()-330000).toISOString())
   await expire()
   // An offline restart can happen before a previous request reaches the cutoff.
   const sweep=()=>expire().catch(()=>console.error('Không thể cập nhật yêu cầu văn bản quá hạn.'))
-  const timer=config.live?setInterval(sweep,60000):setTimeout(sweep,331000)
+  const timer=config.live||config.localControl?setInterval(sweep,60000):setTimeout(sweep,331000)
   timer.unref()
   stops.push(()=>clearTimeout(timer))
  }

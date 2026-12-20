@@ -1,3 +1,4 @@
+import {contentFor,renderResults} from './text-results.js'
 const element=name=>document.createElement(name)
 function node(name,text){const el=element(name);el.textContent=text??'';return el}
 const select=rows=>{const el=element('select');el.append(...rows.map(([value,label])=>new Option(label,value)));return el}
@@ -13,16 +14,19 @@ export function confirmTextQuote(quote){
  const dialog=element('dialog');dialog.className='kh-dialog'
  const title=node('h2','Xác nhận gửi yêu cầu có phí');title.id='text-quote-title'
  dialog.setAttribute('aria-labelledby',title.id)
- const fields=node('p',quote.provider+' / '+quote.model+' · '+quote.task+' · '+quote.template+' v'+quote.version)
+ const titles={idea:'Ý tưởng',script:'Kịch bản',analysis:'Phân tích',direction:'Định hướng',outline:'Dàn ý',dialogue:'Lời thoại',continuity:'Tính liên tục',rewrite:'Sửa cảnh',visualPrompt:'Mô tả hình ảnh',motionPrompt:'Chuyển động',characterText:'Nhân vật',environmentText:'Bối cảnh',shotText:'Chia shot',chapterText:'Viết chương'}
+ const fields=node('p',quote.provider+' / '+quote.model+' · '+(titles[quote.task]||quote.task)+' × '+(quote.count??1))
+ const balance=node('p','Dự án còn '+usd(quote.projectRemaining)+' · Đang giữ '+usd(quote.held)+' (trong đó chưa đối soát '+usd(quote.unresolved)+') · Đã xác nhận '+usd(quote.spent))
+ const account=node('p','Số dư nhà cung cấp · '+(quote.credits==null?'Không xác định':quote.credits+' USD'))
  const quantities=node('p','Ước tính '+quote.estimatedInput+' token vào · Tối đa '+quote.maxOutput+' token ra')
- const cost=node('p','Dự kiến '+usd(quote.estimate)+' · Dự trù tối đa '+usd(quote.maximum)+' · Còn '+usd(quote.remaining))
+ const cost=node('p','Dự kiến '+usd(quote.estimate)+' · Dự trù tối đa '+usd(quote.maximum)+' · Có thể dùng '+usd(quote.remaining))
  const hint=node('p','Dự trù nội bộ theo bảng giá đã ghim. Hóa đơn thực có thể khác khi đầu vào hoặc giá thay đổi.')
- const payload=element('details');payload.open=true
+ const payload=element('details')
  payload.append(node('summary','Nội dung và schema gửi cho nhà cung cấp'),node('pre',JSON.stringify({messages:quote.messages,schema:quote.outputSchema},null,2)))
  const actions=element('form');actions.method='dialog';actions.className='lineup'
  const close=node('button','Hủy');close.value='cancel';close.autofocus=true
  const send=node('button','Xác nhận gửi một yêu cầu');send.value='submit';send.className='aiPrimary'
- actions.append(close,send);dialog.append(title,fields,quantities,cost,hint,payload,actions)
+ actions.append(close,send);dialog.append(title,fields,cost,balance,account,hint,quantities,payload,actions)
  if(quote.warning)cost.append(node('strong',' · Sắp chạm hạn mức'))
  document.body.append(dialog);dialog.showModal()
  return new Promise(resolve=>dialog.addEventListener('close',()=>{resolve(dialog.returnValue==='submit');dialog.remove()},{once:true}))
@@ -30,8 +34,8 @@ export function confirmTextQuote(quote){
 
 const cases=[
  ['connection','01 · Kiểm tra kết nối',null,0,'API key hợp lệ, tài khoản thấy model và xác nhận hỗ trợ JSON Schema.'],
- ['ideas','02 · Ba ý tưởng phim hài','ideas',1100,'Ba ý tưởng khác nhau, tiêu đề và logline tiếng Việt.'],
- ['script','03 · Kịch bản hoạt hình 30 giây','screenplay',2600,'Tổng 30 giây, các cảnh liên tiếp, dùng đúng brief.'],
+ ['ideas','02 · Ba ý tưởng theo dự án','ideas',1100,'Ba ý tưởng khác nhau, tiêu đề và logline tiếng Việt.'],
+ ['script','03 · Kịch bản theo dự án','screenplay',2600,'Các cảnh liên tiếp, đúng thời lượng và nội dung đã chọn.'],
  ['characters','04 · Nhân vật','characters',1600,'Mỗi hồ sơ trỏ đúng tên đã xuất hiện trong kịch bản.'],
  ['environments','05 · Bối cảnh','environments',1600,'Địa điểm, thời gian và ánh sáng theo nguồn kịch bản.'],
  ['shots','06 · Chia cảnh thành shot','shots',1800,'Tổng frame của các shot bằng frame của cảnh.'],
@@ -60,17 +64,28 @@ export async function renderTextTest(card,state){
  let pendingRows=[]
  chapter.type='number';chapter.min='1';chapter.max='20';chapter.value='1'
  const sceneField=label('Cảnh áp dụng',scene),chapterField=label('Chương số',chapter)
- const output=node('pre'),report=element('details');report.append(node('summary','Kết quả và nhật ký kiểm thử'),output)
+ const results=node('div');results.className='results';results.setAttribute('aria-label','Nội dung dự án')
+ const output=node('pre'),report=element('details');report.append(node('summary','Thông tin kỹ thuật và nhật ký'),output)
  const validation=node('p')
  casesField.value='ideas'
- let running
+ let running,working=false,showSeq=0
  const action=(title,fn)=>{
   const button=node('button',title);button.type='button'
   button.onclick=async()=>{
-   if(button.disabled)return
+   if(button.disabled||working&&button!==cancel)return
+   if(button!==cancel){
+    working=true
+    for(const field of [project,casesField,scene,chapter])field.disabled=true
+   }
    button.disabled=true;status.textContent=''
    try{await fn()}catch(error){status.textContent=error.message}
-   finally{button.disabled=false}
+   finally{
+    if(button!==cancel){
+     working=false
+     for(const field of [project,casesField,scene,chapter])field.disabled=false
+    }
+    button.disabled=false
+   }
   }
   return button
  }
@@ -84,7 +99,24 @@ export async function renderTextTest(card,state){
   await show()
  }
  function current(){return cases.find(([id])=>id===casesField.value)}
+ function display(v,step,data){
+  renderResults(results,v,step,data,{action,save:async patch=>{
+   if(v.id!==project.value)throw Error('Dự án đã thay đổi.')
+   const saved=await projectApi('save',{...patch,rev:v.rev})
+   display(saved,step,contentFor(saved.studio,step))
+   status.textContent='Đã lưu bản nháp · Bản '+saved.rev
+  },prepare:async next=>{
+   output.textContent='';report.open=false
+   if(next)casesField.value=next
+   await show()
+   status.textContent='Kiểm tra nội dung và dự toán trước khi gửi phiên bản mới.'
+   const target=preview.hidden?casesField:preview
+   target.focus()
+  }})
+ }
  async function show(){
+  const seq=++showSeq
+  results.replaceChildren()
   criteria.textContent=current()[4]
   sceneField.hidden=!['shots','enhance','motion','revision'].includes(current()[2])
   chapterField.hidden=current()[2]!=='chapter'
@@ -100,7 +132,7 @@ export async function renderTextTest(card,state){
   guidance.textContent=linkOnly?'Kiểm tra khóa và model trong mục Kết nối.':
    !connected?'Kết nối AI văn bản để chạy bài thử.':!id?'Chọn dự án ở bước 1.':''
   const v=id?await projectApi('get'):null
-  if(id!==project.value)return
+  if(id!==project.value||seq!==showSeq)return
   if(connected&&v&&!linkOnly){
    activate.hidden=!!v.connection.active
    preview.hidden=!activate.hidden
@@ -108,6 +140,7 @@ export async function renderTextTest(card,state){
   }
   scene.replaceChildren(new Option('Chọn cảnh',''),...(v?.studio?.script?.scenes??[]).map(s=>new Option(s.sceneNumber+' · '+s.title,s.sceneId)))
   if([...scene.options].some(o=>o.value===selected))scene.value=selected
+  if(v&&current()[2])display(v,current()[2],contentFor(v.studio,current()[2],scene.value,Number(chapter.value)-1))
   validation.textContent=v?.duration?.some(row=>row.overrun)?'Có cảnh vượt thời lượng đọc ước tính. Xem dữ liệu thời lượng ở phần kết quả.':''
  }
  function connectLink(){const el=node('a','Mở kết nối AI văn bản');el.href='#text';return el}
@@ -125,7 +158,10 @@ export async function renderTextTest(card,state){
   output.textContent='';report.open=false
   show().catch(error=>{status.textContent=error.message})
  }
- casesField.onchange=()=>show().catch(error=>{status.textContent=error.message})
+ casesField.onchange=scene.onchange=chapter.onchange=()=>{
+  output.textContent='';report.open=false;status.textContent=''
+  show().catch(error=>{status.textContent=error.message})
+ }
  const create=action('Tạo dự án thử và đặt trần 0,10 USD',async()=>{
   const withTime=new Date().toLocaleTimeString('vi')
   const created=await post('create',{doc:{title:'Kiểm thử Text AI · '+withTime,ratio:'16:9',secs:4,count:3,shots:[],audio:false}})
@@ -137,8 +173,10 @@ export async function renderTextTest(card,state){
   const sample=caseBrief[casesField.value]
   if(!project.value||!sample)throw Error('Chọn dự án và bài thử có brief mẫu.')
   const v=await projectApi('get')
+  if(v.studio.status==='APPROVED'||v.studio.locked.length||v.studio.proposal)throw Error('Bản đã bảo vệ. Tạo dự án thử riêng để dùng mẫu.')
   if(v.studio.brief.topic&&!confirm('Thay nội dung hiện tại của dự án bằng mẫu đã chọn?'))return
   await projectApi('save',{rev:v.rev,brief:{...v.studio.brief,...sample,language:'Tiếng Việt'}})
+  await show()
   status.textContent='Đã lưu nội dung mẫu.'
  })
  const activate=action('Bật Live cho phiên này',async()=>{
@@ -156,10 +194,11 @@ export async function renderTextTest(card,state){
   if(!step){location.hash='text';return}
   const v=await projectApi('get'),args={rev:v.rev,step,outputLimit,modelId:v.access.provider+':'+v.access.model,
    expectedProvider:v.access.provider,expectedModel:v.access.model,token:crypto.randomUUID(),operation:crypto.randomUUID(),
-   sceneId:scene.value,...(step==='ideas'?{count:3,instruction:'Đề xuất ba phim ngắn hài bằng tiếng Việt'}:{}),
+   sceneId:sceneField.hidden?'':scene.value,...(step==='ideas'?{count:3,instruction:'Đề xuất ba ý tưởng khác nhau theo mô tả của dự án'}:{}),
    ...(step==='revision'?{instruction:'Rút gọn hành động và giữ nguyên các chi tiết cần tính liên tục.'}:{}),
    ...(step==='chapter'?{chapter:Number(chapter.value)-1,fps:24}:{})}
   if(id==='locked'&&!v.studio.locked.includes(scene.value))throw Error('Chọn cảnh đã khóa để thử.')
+  if(step==='screenplay'&&v.studio.script&&!confirm('Tạo phiên bản kịch bản mới? Bản cũ nằm trong lịch sử. Bản đã duyệt cần xem xét đề xuất riêng.'))return
   const quote=await projectApi('preview',args)
   if(!await confirmTextQuote(quote))return
   status.textContent='Đang chờ phản hồi của '+quote.provider
@@ -168,11 +207,14 @@ export async function renderTextTest(card,state){
   const start=performance.now()
   try{
    const result=await projectApi('generate',{...args,confirmation:quote.nonce})
-   const ledger=await post('ai-settings',{op:'history',project:running.id})
+   const data=contentFor(result.studio,step,args.sceneId,args.chapter)
+   display(result,step,data)
+   const ledger=await post('ai-settings',{op:'history',project:running.id}).catch(()=>[])
+   const row=ledger.find(item=>item.id===args.token)
    output.textContent=JSON.stringify({test:name,elapsedMs:Math.round(performance.now()-start),
-    validation:'Đạt kiểm tra dữ liệu và điều kiện lưu',ledger:ledger.find(row=>row.id===args.token),draft:result.studio.proposal,
-    recent:result.studio.intelligence?.proposals,duration:result.duration},null,2)
-   report.open=true;status.textContent='Đã nhận kết quả. Đối chiếu tiêu chí trước khi duyệt.'
+    project:result.id,revision:result.rev,scene:args.sceneId,request:args.token,provider:quote.provider,model:quote.model,
+    estimate:usd(quote.estimate),confirmed:usd(row?.actual),state:row?.state,ledger:row,content:data},null,2)
+   report.open=false;status.textContent='Đã nhận kết quả. Đối chiếu tiêu chí trước khi duyệt.'
   }finally{running=null;cancel.hidden=true}
  })
  const cancel=action('Hủy yêu cầu đang chạy',async()=>{
@@ -211,7 +253,7 @@ export async function renderTextTest(card,state){
   try{unresolved=await post('ai-settings',{op:'unresolved',project:id})}
   catch(error){if(error.status!==404)throw error}
   if(project.value!==id)return
-  output.textContent=JSON.stringify(history,null,2);report.open=true
+  output.textContent=JSON.stringify(history,null,2);report.open=false
   if(!unresolved){
    resetReview(history.filter(row=>row.state==='UNKNOWN'&&reference(row)))
    status.textContent='Máy chủ hiện tại chỉ hỗ trợ đối soát khi đã có mã giao dịch.'
@@ -270,6 +312,6 @@ export async function renderTextTest(card,state){
   step('Chọn dự án thử',label('Dự án',project),create),
   step('Chọn bài thử',label('Bài thử',casesField),criteria,sceneField,chapterField,validation,sampleButton,assemble),
   step('Kiểm tra và xác nhận',guidance,controls,status),
-  report,tools,editor)
+  results,report,tools,editor)
  await refresh(new URLSearchParams(location.hash.split('?')[1]).get('project')??'')
 }

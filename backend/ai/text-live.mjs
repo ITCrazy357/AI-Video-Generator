@@ -1,5 +1,5 @@
 import {createHash,randomUUID} from 'node:crypto'
-import {guard} from '../access.mjs'
+import {guard,cloudEnabled} from '../access.mjs'
 import {config} from '../config.mjs'
 import {check,PublicError} from '../errors.mjs'
 import {sessionFor} from '../text/session.mjs'
@@ -20,23 +20,23 @@ const tokens=x=>Number.isSafeInteger(x)&&x>=0?x:null
 const cash=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&Number.isSafeInteger(Math.ceil(x*usdScale))?Math.ceil(x*usdScale):null
 const stepTask={ideas:'idea',direction:'direction',outline:'outline',screenplay:'script',dialogue:'dialogue',continuity:'continuity',review:'analysis',
  revision:'rewrite',director:'storyboard',enhance:'visualPrompt',motion:'motionPrompt',characters:'characterText',environments:'environmentText',shots:'shotText',chapter:'chapterText'}
-export function activateText(client,provider,model){
+export function activateText(client,provider,model,validateOnly=false){
  const access=guard(client,'text')
  const session=sessionFor('text',client)
  check(access.state==='READY'&&session?.info.ready&&session.provider===provider&&session.model===model,'Kiểm tra kết nối trước khi bật Live.',403)
  check(modelFor(provider+':'+model)?.price,'Chưa có dữ liệu giá cho model đã chọn.',422)
- session.active=true
+ if(!validateOnly)session.active=true
 }
 function connected(client,step){
  const task=stepTask[step]
  check(task,'Nhiệm vụ AI văn bản không hợp lệ.')
  const access=guard(client,'text',tasks[task][1])
  const session=sessionFor('text',client)
- check(config.live&&!config.features.portfolioGuest&&access.state==='READY'&&session?.active&&session.info.ready&&session.key,
+ check(cloudEnabled(client)&&!config.features.portfolioGuest&&access.state==='READY'&&session?.active&&session.info.ready&&session.key,
   'Cần xác nhận bật Live trong phiên này.',403)
  return {access,session,task}
 }
-export async function textQuote({client,project,revision,step,prompt,options,token,operation,model,runId,stage,shot,pinned},approve){
+export async function textQuote({client,project,revision,step,count,prompt,options,token,operation,model,runId,stage,shot,pinned},approve){
  const {access,session,task}=connected(client,step)
  const selectedId=access.provider+':'+access.model
  const rows=await modelSettings(project)
@@ -86,7 +86,9 @@ export async function textQuote({client,project,revision,step,prompt,options,tok
  if(offers.size>=32)offers.delete(offers.keys().next().value)
  const nonce=randomUUID()
  offers.set(key,{code:nonce,expires:Date.now()+ttl})
- return {nonce,provider:selection.provider,model:selection.providerModel,task,template:prompt.name,version:prompt.version,
+ const projectBudget=active.find(policy=>policy.scope==='PROJECT')
+ return {nonce,count:step==='ideas'?count:1,credits:session.info.credits,held:projectBudget.held,spent:projectBudget.spent,
+  unresolved:projectBudget.unresolved,projectRemaining:projectBudget.remaining,provider:selection.provider,model:selection.providerModel,task,template:prompt.name,version:prompt.version,
   estimatedInput,maxInput,maxOutput,estimate,maximum,remaining,warning:active.some(p=>(p.cap-p.remaining+maximum)*100>=p.cap*p.warn),
   messages:prompt.messages,outputSchema:prompt.schema}
 }

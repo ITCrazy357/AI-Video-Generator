@@ -83,7 +83,8 @@ export function configuration(env){
  const ffprobe=env.FFPROBE_PATH||env.KH_FFPROBE||(process.platform==='win32'&&fs.existsSync(path.join(root,'ffprobe.exe'))?path.join(root,'ffprobe.exe'):'ffprobe')
  const home=path.resolve(env.KH_HOME||root)
  return Object.freeze({appMode,features,mode,production,host,port,origin:publicUrl.origin,address:publicUrl.host,dbDriver,databaseUrl,storageProvider,ffmpeg,ffprobe,home,
-  live,workers,autoBrowser:!production&&mode!=='test'&&env.KHUNG_HINH_NO_BROWSER!=='1',
+  live,workers,localControl:features.localWorkspace&&!portfolioGuest&&publicUrl.origin==='http://'+bindHost+':'+port&&process.argv.includes('--local-launcher'),
+  autoBrowser:!production&&mode!=='test'&&env.KHUNG_HINH_NO_BROWSER!=='1',
   mediaWorkers:integer(env,'MAX_MEDIA_WORKERS',production?1:6,1,6),dbPool:integer(env,'DATABASE_POOL_SIZE',production?2:4,1,12),
   autoMigrate:choice(env,'DATABASE_AUTO_MIGRATE',['0','1'],production?'0':'1')==='1',
   aiMode:portfolioGuest?(portfolioMode==='demo'?'mock':'cloud'):choice(env,'KH_AI_MODE',['mock','cloud'],'cloud'),

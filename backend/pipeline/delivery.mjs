@@ -61,22 +61,34 @@ export async function delivery(c,parts=deliveryParts){
  if(parts.includes('quality')&&qualityReport)entries.push(asJson('quality.json',safeFiles(qualityReport)))
  if(parts.includes('report'))entries.push(asJson('production.json',safeFiles({run:c.pipeline.id,project:c.id,mode:c.pipeline.mode,estimate:c.pipeline.doc.estimate,
   providerMode:c.settings.provider,videoAdapter:c.outputs.VIDEO_GENERATION?.source,stages:Object.keys(c.outputs),revision:final.revision})),
-  asJson('cost.json',{estimatedApi:c.pipeline.doc.estimate?.estimatedCost??null,actualApi:0,currency:'USD'}))
+  asJson('cost.json',{estimatedApi:c.pipeline.doc.estimate?.estimatedCost??null,actualApi:c.pipeline.doc.ai?.textMode==='CLOUD'?null:0,currency:'USD'}))
  const thumb=c.outputs.VIDEO_GENERATION?.shots?.[0]?.thumb
  if(parts.includes('video')&&thumb&&fs.statSync(local(thumb),{throwIfNoEntry:false})?.size)entries.push({name:'thumbnail.jpg',file:thumb})
  entries.push(asJson('export.json',safeFiles(report)))
- const total=entries.reduce((bytes,e)=>bytes+(e.file?fs.statSync(local(e.file)).size:Buffer.byteLength(e.text)),0)
- check(total<=(config.features.portfolioGuest?16:240)*1024*1024,'Gói bàn giao vượt giới hạn. Bỏ bớt thành phần.')
+ const size=()=>entries.reduce((bytes,e)=>bytes+(e.file?fs.statSync(local(e.file)).size:Buffer.byteLength(e.text)),0)
+ const limit=(config.features.portfolioGuest?16:240)*1024*1024
+ const excluded=[]
+ // Keep the master and all original stems on disk. Never trim a custom package.
+ if(c.stage&&!config.features.portfolioGuest&&size()>limit){
+  for(let i=entries.length-1;i>=0;i--){
+   const {name}=entries[i]
+   if(name.startsWith('audio/')&&name!=='audio/master.wav'){
+    excluded.push(name)
+    entries.splice(i,1)
+   }
+  }
+ }
+ check(size()<=limit,'Gói bàn giao vượt giới hạn. Bỏ bớt thành phần.')
  const checks=[]
  for(const entry of entries){
   c.signal?.throwIfAborted()
   checks.push({name:entry.name,sha256:entry.file?await sha256(entry.file):createHash('sha256').update(entry.text).digest('hex')})
  }
  check(checks.find(x=>x.name==='video.mp4')?.sha256===report.sha||!parts.includes('video'),'MP4 thay đổi khi đóng gói.')
- entries.push(asJson('manifest.json',{version:1,project:c.id,run:c.pipeline.id,files:checks,exportFingerprint:digest(report)}))
+ entries.push(asJson('manifest.json',{version:1,project:c.id,run:c.pipeline.id,files:checks,excluded,exportFingerprint:digest(report)}))
  const packageId=c.stage?tokenFor(c.stage.id,c.stage.doc.generation,'delivery'):tokenFor(c.pipeline.id,checks)
  const archive='storage/'+c.id+'/pipeline/'+c.pipeline.id+'/'+packageId+'.zip'
  await zip(archive,entries,{signal:c.signal,publish:c.publishFile})
  c.signal?.throwIfAborted()
- return done({file:archive,sha:await sha256(archive),bytes:fs.statSync(local(archive)).size,entries:checks})
+ return done({file:archive,sha:await sha256(archive),bytes:fs.statSync(local(archive)).size,entries:checks,excluded})
 }

@@ -36,10 +36,18 @@ const materials=req=>{
    factChecks:['Đối chiếu kiến thức'],totalDuration:duration,scenes:[{...render(shape.properties.scenes.items),
     sceneId:'draft-'+count,sceneNumber:1,title:'Bờ sông',location:'Bờ sông',characters:['Mai','Lan'],action:'Mai và Lan quan sát mặt nước.',
     startTime:0,endTime:duration,duration}]})
+  if(connectionsOnly){
+   form.synopsis='Hai người bạn khám phá dòng sông.'
+   form.scenes[0].dialogue=[{speaker:'Mai',line:'Cậu nhìn dòng nước kìa.'}]
+   form.scenes[0].narration.text='Buổi sáng bên sông.'
+  }
  }
  return form
 }
+const connectionsOnly=process.argv.includes('--connections')
+let allRequests=0
 const fixture=createServer(async(req,res)=>{
+ allRequests++
  const json=(value,status=200)=>res.writeHead(status,{'Content-Type':'application/json','Retry-After':'12','X-Request-Id':'req-fixture-'+count}).end(JSON.stringify(value))
  const url=new URL(req.url,'http://127.0.0.1')
  if(![key,directKey].some(x=>req.headers.authorization==='Bearer '+x)||fault==='auth')return json({error:{code:'invalid_api_key',message:key}},401)
@@ -69,8 +77,8 @@ await new Promise(resolve=>probe.close(resolve))
 const url='http://127.0.0.1:'+port
 const databaseUrl=process.env.KH_PHASE132_PG_URL
 if(databaseUrl)assert.equal(new URL(databaseUrl).hostname,'127.0.0.1')
-async function start(){
- server=spawn(process.execPath,['tests/loopback-only.mjs',fake],{windowsHide:true,env:{...process.env,KH_HOME:home,APP_MODE:'local',NODE_ENV:'test',
+async function start(noVault=false){
+ server=spawn(process.execPath,['tests/loopback-only.mjs',fake,...(connectionsOnly?['--local-launcher']:[])],{windowsHide:true,env:{...process.env,...(noVault?{TEMP:''}:{}),KH_HOME:home,APP_MODE:'local',NODE_ENV:'test',
   HOST:'127.0.0.1',PORT:String(port),PUBLIC_ORIGIN:url,MAX_MEDIA_WORKERS:'1',KH_AI_MODE:'cloud',KHUNG_HINH_NO_BROWSER:'1',
   DATABASE_DRIVER:databaseUrl?'postgres':'sqlite',DATABASE_URL:databaseUrl??'',DATABASE_AUTO_MIGRATE:'1',STORAGE_PROVIDER:'local'},stdio:['ignore','pipe','pipe']})
  server.stdout.on('data',x=>output+=x);server.stderr.on('data',x=>output+=x)
@@ -108,6 +116,10 @@ const activate=async(provider='openrouter',model=router)=>{
 
 try{
  await start();cookie=await sessions();other=await sessions()
+ if(connectionsOnly){
+  const {connections}=await import('./phase133.mjs')
+  await connections({api,url,home,start,stop,key,directKey,router,direct,other,calls:()=>({all:allRequests,posts:count,wire})})
+ }else{
  const created=await api('create',{doc:{title:'Phase 13.2 · Mẫu độc lập',ratio:'16:9',secs:4,count:3,audio:false,shots:[]}})
  id=created.id;await draft()
  await studio('preview',args(),403)
@@ -318,10 +330,27 @@ try{
   }
   pass('Text configuration and test UI in Chrome desktop and mobile')
  }
+ }
 }finally{
  await browser?.close();await stop()
  fixture.closeAllConnections();fixture.close()
  assert(!output.includes(key)&&!output.includes(directKey))
+ if(connectionsOnly&&databaseUrl){
+  const target=new URL(databaseUrl)
+  assert(/^\/[a-z0-9_]*_test_[a-z0-9_]+$/.test(target.pathname))
+  const {createPool}=await import('../backend/db/postgres.mjs')
+  const pool=createPool(databaseUrl,1)
+  try{
+   const {rows}=await pool.query("SELECT tablename FROM pg_tables WHERE schemaname='public'")
+   for(const {tablename} of rows){
+    assert(/^[a-z0-9_]+$/.test(tablename))
+    const data=await pool.query('SELECT row_to_json(r) FROM "'+tablename+'" r')
+    const text=JSON.stringify(data.rows)
+    assert(!text.includes(key)&&!text.includes(directKey)&&!text.includes('fixture-before-replacement'))
+   }
+   console.log('PASS PostgreSQL fixture credential scan across '+rows.length+' tables')
+  }finally{await pool.end()}
+ }
  for(const f of readdirSync(home,{recursive:true})){
   const file=path.join(home,f)
   if(statSync(file).isFile())assert(!readFileSync(file).includes(key)&&!readFileSync(file).includes(directKey))

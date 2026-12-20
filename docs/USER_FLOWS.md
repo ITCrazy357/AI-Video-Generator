@@ -2,6 +2,8 @@
 
 Trên máy cá nhân, mở **Hướng dẫn tạo MP4** ở Trang chủ để xem năm bước thử với hình mô phỏng. Chọn **Công cụ dựng phim** để mở tám công cụ theo thứ tự sản xuất, hoặc nhấn Ctrl+K để tìm nhanh.
 
+Nút **Hướng dẫn 9 bước** trên thanh công cụ cho biết đầu vào, kết quả và bước tiếp theo. [Thẻ ý tưởng và kịch bản](AI_CONNECTION_MANAGEMENT.md) dùng chung dự án với Xưởng. Chọn thẻ để lưu lựa chọn, chỉnh sửa bản nháp hoặc mở bước dự toán tiếp theo.
+
 ## Quản lý API
 
 1. Chọn **Kết nối**. Ở chế độ Cloud cho văn bản, chọn nhà cung cấp và model. Lựa chọn ban đầu của phiên chưa cấu hình là OpenAI. Cấu hình có sẵn được giữ nguyên.

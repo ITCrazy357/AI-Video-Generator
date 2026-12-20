@@ -14,6 +14,7 @@ function failure(code,wait,paid,usage,kind){
  const hint=seconds>0&&Number.isFinite(seconds)?' • thử lại sau '+seconds+' giây':''
  const error=new TextError((messages[code]||'Nhà cung cấp không khả dụng')+hint,paid&&(code>=500||code===408||!code),usage)
  error.state=classify(code,kind)
+ error.maintenance=code===503&&kind==='maintenance'
  error.notAccepted=paid&&[400,401,402,403,404,413,422,429].includes(code)
  return error
 }

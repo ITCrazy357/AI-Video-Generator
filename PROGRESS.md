@@ -1,3 +1,9 @@
+# Phase 13.3 · Quản lý kết nối và trải nghiệm AI · 20/12/2026
+
+- Kiểm tra lại 13.2.1, gồm 16 tệp sửa và một bài thử mới. Commit riêng `c5c2bd9`. Roadmap trước đó gom chung media ở 13.3+, nay tách kết nối thành 13.3 và giữ media cho các đợt tiếp theo.
+- Một launcher Local, quyền Cloud theo phiên, tùy chọn DPAPI, thẻ ý tưởng và kịch bản theo revision, dự toán và hướng dẫn chín bước. SQLite 10, PostgreSQL 006, không đổi schema.
+- [Kết quả, giới hạn và bàn giao](docs/PHASE13_3_TESTING.md) · [Hướng dẫn](docs/AI_CONNECTION_MANAGEMENT.md) · [Kế hoạch media](docs/MEDIA_AI_INTEGRATION_PLAN.md). Ngoại tuyến, không dùng tài khoản hay khóa thật. Chưa bắt đầu Phase 14.
+
 # Phase 13.2.1 · Phục hồi Gateway và đối soát ngoại tuyến · 20/12/2026
 
 - Trước sửa, nhánh main sạch tại `daeb093`. Giữ nguyên phiên Local cổng 4286. Không dùng kho đang chạy để thử. Không đổi schema SQLite 10 hay migration PostgreSQL 006.

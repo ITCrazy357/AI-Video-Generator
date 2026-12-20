@@ -1,4 +1,6 @@
-# Kiến trúc Text AI Phase 13.2
+# Kiến trúc Text AI
+
+Từ 13.3, [quyền kết nối](AI_CONNECTION_MANAGEMENT.md) theo phiên được kiểm lại tại access, Xưởng, Pipeline và khi lập dự toán. Việc bật Live bị từ chối nếu đã thay kết nối trong lúc lưu cấu hình. Chuỗi thực thi dưới đây tiếp tục dùng transaction của 13.2.1.
 
 Trước Phase 13.2, Xưởng ghi dự trù và gọi adapter trực tiếp qua `executeText`. Sổ `ai_ledger` Phase 13.1 tồn tại riêng và Pipeline văn bản dùng Mock trong worker.
 

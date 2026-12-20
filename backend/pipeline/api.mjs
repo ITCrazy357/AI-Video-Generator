@@ -2,7 +2,7 @@ import {all,one,run,tx,now} from '../database.mjs'
 import {check} from '../errors.mjs'
 import {config} from '../config.mjs'
 import {create,read} from '../repository.mjs'
-import {guard} from '../access.mjs'
+import {guard,cloudEnabled} from '../access.mjs'
 import {board} from '../storyboard.mjs'
 import {production} from '../video-production.mjs'
 import {quality} from '../quality.mjs'
@@ -287,7 +287,7 @@ export async function pipeline(b,client){
  const r=await getRun(b.run)
  check(r,'Không tìm thấy quy trình.',404)
  if(['text-preview','text-submit'].includes(b.op)){
-  check(!config.features.portfolioGuest&&config.live,'Chỉ hỗ trợ Text AI Live trong Local.',403)
+  check(!config.features.portfolioGuest&&cloudEnabled(client),'Chỉ hỗ trợ Text AI Live trong Local.',403)
   check(r.state==='BLOCKED','Công đoạn chưa chờ xác nhận.',409)
   revision(r,b)
   const stage=(await stagesOf(r.id)).find(s=>s.stage===b.stage&&s.state==='BLOCKED')

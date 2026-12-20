@@ -81,6 +81,7 @@ export async function testConnection(p,b,client,key){
  }catch(e){
   session.key=''
   info.state=e.state||(info.limit!==null&&info.limit<=0?'QUOTA_EXCEEDED':info.credits!==null&&info.credits<=0?'INSUFFICIENT_CREDITS':info.available===false||info.structured===false?'MODEL_UNAVAILABLE':'CONNECTION_ERROR')
+  info.maintenance=e.maintenance===true
   info.error=e instanceof TextError?e.message:'Không xác minh được kết nối hoặc model.'
  }
  info.elapsed=Date.now()-start

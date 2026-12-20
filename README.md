@@ -47,7 +47,9 @@ node app.mjs
 
 Trên Windows cũng có thể mở `Mo-ung-dung.cmd`. Sau khi khởi động, mở [xưởng cục bộ](http://127.0.0.1:4286/) hoặc kiểm tra [health](http://127.0.0.1:4286/health).
 
-Để kiểm thử kết nối văn bản, dùng `Mo-kiem-thu-AI-van-ban.cmd`. Trên Windows, hai launcher kiểm tra cổng trước khi mở SQLite và hàng đợi. Nếu Khung Hình đã chạy đúng chế độ, trình duyệt mở lại phiên đang chạy. Nếu khác chế độ, lưu công việc, chờ xuất video xong, rồi nhấn **Ctrl+C** ở cửa sổ cũ. Cửa sổ mới chờ tối đa hai phút và tự khởi động khi cổng trống. Nếu cổng thuộc dịch vụ khác hoặc không phản hồi, launcher dừng và báo cổng. Trường `liveText` của `/health` là `manual` khi có thể kiểm thử và `disabled` ở chế độ ngoại tuyến. Khóa chỉ tồn tại trong phiên máy chủ.
+Trên Windows, dùng **Mo-ung-dung.cmd** cho cả soạn thủ công, Mock và kiểm thử văn bản. Tệp mở kiểm thử cũ gọi cùng launcher. Cửa sổ kiểm tra cổng trước khi mở SQLite và tránh khởi động hai máy chủ cùng lúc.
+
+Trong [Quản lý API](http://127.0.0.1:4286/api-settings.html#overview), lưu khóa cho phiên hoặc chủ động chọn ghi nhớ bằng Windows. Cho phép Cloud rồi kiểm tra model. Tạo nội dung thật còn cần bật Live và xác nhận dự toán từng lượt. Sau khi máy chủ khởi động lại, quyền Cloud và Live đều tắt. Xem [hướng dẫn](docs/AI_CONNECTION_MANAGEMENT.md).
 
 | Cấu hình | Mặc định và cách dùng |
 | --- | --- |

@@ -32,6 +32,7 @@ async function totals(project,scope,target){
  const [where,args]=filters(project,scope,target)
  const totals=await one(`SELECT COALESCE(SUM(CASE WHEN state IN ('RESERVED','SUBMITTING','PENDING','UNKNOWN') THEN reserved ELSE 0 END),0) held,
   COALESCE(SUM(CASE WHEN state='SETTLED' THEN actual-refunded ELSE 0 END),0) spent,
+  COALESCE(SUM(CASE WHEN state='UNKNOWN' THEN reserved ELSE 0 END),0) unresolved,
   COUNT(CASE WHEN state IN ('RESERVED','SUBMITTING','PENDING','UNKNOWN') THEN 1 END) pending
   FROM ai_ledger WHERE mode='CLOUD' AND `+where,...args)
  return totals

@@ -1,8 +1,12 @@
-# Quản lý khóa • Phase 04.1
+# Quản lý khóa
+
+Từ Phase 13.3, xem [lưu trong phiên, ghi nhớ bằng Windows và thu hồi](AI_CONNECTION_MANAGEMENT.md). Chuyển provider không chia sẻ khóa. Xóa riêng từng nhà cung cấp để kết thúc cả bản ghi nhớ và bản RAM của phiên hiện tại.
+
+## Quy tắc gốc Phase 04.1
 
 - [Quản lý API](http://127.0.0.1:4286/api-settings.html) dùng được trước khi mở dự án. Phiên chính hiện tắt kết nối thật. Không cần khóa cho các chức năng thủ công.
 - Trường password chỉ có thể hiện nội dung đang nhập. Khi đổi provider hoặc gửi, trường này được xóa. Khóa gửi qua X-Key đến POST /access khi lưu hoặc kiểm tra. Không đưa vào model, URL, JSON, project, SQLite, backup, web storage hoặc nhật ký. Không gửi khóa qua chat.
-- Cookie kh31 HttpOnly, SameSite=Strict xác định phiên. Cấu hình và khóa nằm trong RAM backend theo phiên và nhóm, dùng qua các dự án trong cùng hồ sơ trình duyệt. Không đọc khóa từ hệ điều hành. Khởi động lại mất cấu hình phiên. Đóng tab không bảo đảm xóa khóa. Không có cam kết xóa vật lý RAM.
+- Cookie kh31 HttpOnly, SameSite=Strict xác định phiên. Cấu hình và khóa nằm trong RAM backend theo phiên và nhóm, dùng qua các dự án trong cùng hồ sơ trình duyệt. Chỉ giải mã bản Windows sau khi người dùng chọn mở khóa đã ghi nhớ. Khởi động lại mất cấu hình phiên. Đóng tab không bảo đảm xóa khóa. Không có cam kết xóa vật lý RAM.
 - Để chia sẻ, chọn Dùng chung trong từng nhóm của cùng nhà cung cấp. Nhóm sau có thể để trống ô khóa nếu đã có khóa chung. Nhập khóa mới khi bật chia sẻ thay khóa chung và hủy xác thực trước đó. Bỏ chọn và nhập khóa riêng để ghi đè cho một nhóm. Không chuyển khóa sang provider khác.
 - Ngắt kết nối bỏ khóa của nhóm. Khi không còn nhóm nào dùng khóa chung, backend bỏ khóa đó. Thu hồi khóa chung xóa bản dùng chung khỏi phiên, không thu hồi tại nhà cung cấp. Không tự chuyển về MOCK.
 - Chỉ sử dụng trên máy tin cậy. Không chia sẻ ảnh hiện khóa, trace, DevTools Network hoặc HAR. Liên kết chính thức được mở chủ động tại [OpenRouter](https://openrouter.ai/settings/keys) và [OpenAI](https://platform.openai.com/api-keys). Không mở tự động hoặc thực hiện thanh toán.

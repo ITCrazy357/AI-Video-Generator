@@ -100,7 +100,8 @@ try{
  await center.waitForFunction(()=>document.querySelector('#state').textContent==='READY')
  assert.equal(await center.inputValue('#secret'),'');assert.equal(posts,0)
  const closed=center.waitForEvent('close')
- await center.getByText('Quay lại và tiếp tục').click();await closed
+ await center.getByText('Quay lại và tiếp tục').click().catch(error=>{if(!center.isClosed())throw error})
+ await closed
  assert.equal(await page.inputValue('[data-field=idea]'),'Bản nháp không được mất')
  assert(page.url().includes(id));assert.equal(posts,0)
  pass('One modal, ESC, smart redirect, focus, password toggle, return to draft, no automatic generation')

@@ -1,5 +1,7 @@
 # Kiến trúc Khung Hình
 
+Từ Phase 13.3, launcher Local cho phép [cấu hình Cloud theo phiên](AI_CONNECTION_MANAGEMENT.md). Kho Windows độc lập với SQLite, PostgreSQL và backup. Các mô tả theo phase bên dưới phản ánh thời điểm triển khai.
+
 ## Tổ chức mã nguồn hiện tại
 
 Mỗi màn hình Local có HTML, CSS và JavaScript trong một thư mục tính năng dưới `frontend/local/`. Portfolio và media công khai nằm trong `frontend/demo/`. Các thành phần dùng chung ở trình duyệt nằm trong `frontend/common/`. Module nghiệp vụ có thể nạp từ cả Node.js và trình duyệt nằm trong `shared/`.

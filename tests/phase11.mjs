@@ -261,7 +261,11 @@ async function testProviders(){
  }
 }
 try{
- if(process.argv.includes('--modes'))await testModes()
+ if(process.argv.includes('--media133')){
+  const {verifyMedia}=await import('./phase133-media.mjs')
+  await verifyMedia({home,produce,outputs,stage,assertPackage})
+ }
+ else if(process.argv.includes('--modes'))await testModes()
  else if(process.argv.includes('--vertical'))await testScale(false)
  else if(process.argv.includes('--long'))await testScale(true)
  else if(process.argv.includes('--failure'))await testFailure()

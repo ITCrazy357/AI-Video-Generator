@@ -1,3 +1,5 @@
+import {randomUUID} from 'node:crypto'
+import {vaultAction,vaultStatus} from './ai/windows-vault.mjs'
 import {probeLocal} from './local-access.mjs'
 import {groups,decision,apiKeyRequired} from '../shared/ai-contract.mjs'
 import {check,PublicError} from './errors.mjs'
@@ -10,7 +12,8 @@ import {AsyncLocalStorage} from 'node:async_hooks'
 const clients=new Map()
 const pipelineMock=new AsyncLocalStorage()
 const testMock=config.aiMode==='mock'
-const enabled=config.live
+const providers=['openai','openrouter']
+export const cloudEnabled=client=>config.localControl?scope(client).cloud:config.live
 const available=group=>group==='text'
 const mockModels={text:'fixture-v1',image:'canvas',video:'demo-4s'}
 export function withPipelineMock(run,work){
@@ -19,8 +22,23 @@ export function withPipelineMock(run,work){
  return pipelineMock.run(identity,()=>work(identity))
 }
 function scope(client){
- if(!clients.has(client))clients.set(client,{configs:new Map(),shared:new Map(),busy:new Set()})
- return clients.get(client)
+ if(!clients.has(client)){
+  check(clients.size<512,'Quá nhiều phiên cục bộ.',429)
+  clients.set(client,{configs:new Map(),shared:new Map(),privateText:new Map(),busy:new Set(),cloud:false,challenge:randomUUID()})
+ }
+ const user=clients.get(client)
+ user.used=Date.now()
+ return user
+}
+setInterval(()=>{
+ for(const [id,user] of clients)if(!user.busy.size&&Date.now()-user.used>8*3600000){
+  drop('text',id)
+  clients.delete(id)
+ }
+},60000).unref()
+export function hasTextKey(client,provider){
+ const user=scope(client)
+ return user.privateText.has(provider)||user.shared.has(provider)
 }
 export function inspect(client,group,capability){
  check(Object.hasOwn(groups,group),'Nhóm AI không hợp lệ.')
@@ -41,7 +59,7 @@ export function inspect(client,group,capability){
  if(!available(group))return result('PROVIDER_NOT_IMPLEMENTED')
  if(!model)return result('MODEL_UNAVAILABLE','Chọn model trước khi kiểm tra.')
  if(cfg.failure)return result(cfg.failure)
- if(!enabled)return result('CONNECTION_ERROR','Kết nối Cloud đang tắt trên máy chủ ngoại tuyến.')
+ if(!cloudEnabled(client))return result('CONNECTION_ERROR','Kết nối Cloud đang tắt.')
  const session=sessionFor(group,client)
  if(!session||session.provider!==provider||session.model!==model)return result('NOT_CONFIGURED','Chưa kiểm tra khóa với model này.')
  const info=session.info
@@ -60,10 +78,12 @@ async function overview(client){
  const entries=Object.keys(groups).map(group=>{
   const cfg=user.configs.get(group),info=sessionFor(group,client)?.info
   return {...inspect(client,group),implemented:available(group),shared:!!cfg?.shared,hasKey:!!(cfg?.shared?user.shared.get(cfg.provider):cfg?.key),
-   credits:info?.credits??null,limit:info?.limit??null,checkedAt:cfg?.checkedAt??null}
+   active:!!sessionFor(group,client)?.active,authenticated:!!info?.authenticated,modelAccess:info?.available??null,
+   generated:!!sessionFor(group,client)?.generated,maintenance:!!info?.maintenance,credits:info?.credits??null,limit:info?.limit??null,checkedAt:cfg?.checkedAt??null}
  })
  const usage=await all("SELECT provider,model,count(*) requests,sum(cost) cost,count(*)-count(cost) unknown FROM usage_logs WHERE json_extract(meta,'$.copiedFrom') IS NULL GROUP BY provider,model")
- return {entries,usage,enabled,portfolio:config.features.portfolioGuest,portfolioMode:config.features.portfolioMode,shared:[...user.shared.keys()]}
+ return {entries,usage,enabled:cloudEnabled(client),localControl:!!config.localControl,vault:await vaultStatus(),
+  challenge:config.localControl?user.challenge:undefined,privateText:[...user.privateText.keys()],portfolio:config.features.portfolioGuest,portfolioMode:config.features.portfolioMode,shared:[...user.shared.keys()]}
 }
 export async function manage(b,key,client){
  const {op,group}=b
@@ -71,14 +91,40 @@ export async function manage(b,key,client){
  check(client,'Tải lại trang để khởi tạo phiên.')
  if(op==='list')return await overview(client)
  check(!config.features.portfolioGuest,'Kết nối mô hình chưa được mở trên Portfolio.',403)
- check(Object.hasOwn(groups,group)&&['disconnect','save','test'].includes(op))
+ check(Object.hasOwn(groups,group)&&['disconnect','save','test','cloud','forget','restore','pause'].includes(op))
  const user=scope(client),old=user.configs.get(group)
  check(!user.busy.size,'Đang kiểm tra kết nối.',409)
  function revoke(provider){
   user.shared.delete(provider)
   for(const [g,c] of user.configs)if(c.shared&&c.provider===provider)drop(g,client)
  }
+ if(['cloud','forget','restore','pause'].includes(op)||b.remember===true){
+  check(config.localControl&&group==='text'&&b.confirmed===true&&b.challenge===user.challenge,'Xác nhận lại từ giao diện Local.',403)
+  user.challenge=randomUUID()
+ }else if(config.localControl&&group==='text'&&(key||op==='disconnect'))user.challenge=randomUUID()
+ if(op==='cloud'||op==='pause'){
+  check(op==='pause'||typeof b.enabled==='boolean','Chọn trạng thái kết nối.')
+  if(op==='cloud')user.cloud=b.enabled
+  drop(group,client)
+  return overview(client)
+ }
+ if(op==='forget'){
+  check(providers.includes(b.provider))
+  user.busy.add(group)
+  try{
+   if(b.onDisk===true)await vaultAction(b.provider,'remove')
+   user.privateText.delete(b.provider)
+   revoke(b.provider)
+   for(const [g,c] of user.configs)if(c.provider===b.provider){
+    drop(g,client)
+    user.configs.set(g,{mode:'cloud',provider:c.provider,model:c.model})
+   }
+   return await overview(client)
+  }finally{user.busy.delete(group)}
+ }
  if(op==='disconnect'){
+  if(group==='text'&&b.provider)check(b.provider===old?.provider,'Kết nối đã thay đổi. Tải lại trang.',409)
+  if(group==='text')user.privateText.delete(old?.provider)
   if(old?.shared&&(b.revoke===true||![...user.configs].some(([g,c])=>g!==group&&c.shared&&c.provider===old.provider)))revoke(old.provider)
   drop(group,client)
   user.configs.set(group,{mode:'cloud',provider:'',model:''})
@@ -86,22 +132,43 @@ export async function manage(b,key,client){
  }
  const {mode,provider,model}=b
  check(['cloud','mock','local'].includes(mode))
- check(mode==='cloud'?['openrouter','openai'].includes(provider):provider===mode)
+ check(mode==='cloud'?providers.includes(provider):provider===mode)
  const shared=mode==='cloud'&&b.shared===true
  if(mode!=='mock')check(typeof model==='string'&&/^[a-zA-Z0-9_.:/-]{0,100}$/.test(model)&&!model.toLowerCase().includes('sk-')&&(!key||!model.includes(key)),'Tên model không hợp lệ.')
  check(!key||mode==='cloud'&&/^[!-~]{1,512}$/.test(key),'Khóa không hợp lệ.')
- const value=mode!=='cloud'?undefined:key||(shared?user.shared.get(provider):old?.provider===provider&&!old.shared?old.key:undefined)
- if(old?.shared&&(!shared||old.provider!==provider)&&![...user.configs].some(([g,c])=>g!==group&&c.shared&&c.provider===old.provider))revoke(old.provider)
- if(key&&shared&&user.shared.has(provider)&&user.shared.get(provider)!==key)revoke(provider)
- if(shared&&key)user.shared.set(provider,key)
+ check(!key||!(provider==='openai'&&key.startsWith('sk-or-')||provider==='openrouter'&&key.startsWith('sk-')&&!key.startsWith('sk-or-')),'Khóa không đúng nhà cung cấp.')
+ let notice
+ if(op==='restore'||b.remember===true){
+  check(mode==='cloud'&&(op==='restore'?!key&&b.remember!==true:!!key&&['save','test'].includes(op)),'Nhập khóa mới để ghi nhớ.')
+  user.busy.add(group)
+  try{
+   if(op==='restore')key=await vaultAction(provider,'open')
+   else await vaultAction(provider,'save',key)
+  }catch(error){
+   if(op==='restore')throw error
+   notice='Windows chưa lưu được khóa mới. Khóa mới chỉ có trong phiên này.'
+  }finally{user.busy.delete(group)}
+ }
+ const own=group==='text'?user.privateText.get(provider)||(old?.provider===provider&&old.shared?user.shared.get(provider):undefined):old?.provider===provider&&!old.shared?old.key:undefined
+ const value=mode!=='cloud'?undefined:key||(shared?user.shared.get(provider)||own:own)
+ if(value)check(!model.includes(value),'Tên model không hợp lệ.')
+ if(shared&&value){
+  if(user.shared.has(provider)&&user.shared.get(provider)!==value)revoke(provider)
+  user.shared.set(provider,value)
+  if(group==='text')user.privateText.delete(provider)
+ }else if(group==='text'&&value){
+  if(user.shared.has(provider))revoke(provider)
+  user.privateText.set(provider,value)
+ }
  const next={mode,provider,model:mode==='mock'?mockModels[group]||'mock':model,shared,key:shared?undefined:value}
- if(op==='test'||old?.provider!==provider||old.model!==next.model||old.shared!==shared||old.key!==next.key)drop(group,client)
+ if(op==='test'||key||old?.provider!==provider||old.model!==next.model||old.shared!==shared||old.key!==next.key)drop(group,client)
+ if(sessionFor(group,client))next.checkedAt=old?.checkedAt
  user.configs.set(group,next)
  if(mode==='local'&&op==='test'){
   user.busy.add(group)
   try{next.local=await probeLocal(group,model)}finally{next.checkedAt=new Date().toISOString();user.busy.delete(group)}
  }
- if(mode==='cloud'&&op==='test'&&model&&value&&available(group)&&enabled){
+ if(mode==='cloud'&&op==='test'&&model&&value&&available(group)&&cloudEnabled(client)){
   user.busy.add(group)
   try{
    await testConnection({id:group,studio:{config:{timeout:10}}},next,client,value)
@@ -116,5 +183,5 @@ export async function manage(b,key,client){
    throw e
   }finally{next.checkedAt=new Date().toISOString();user.busy.delete(group)}
  }
- return await overview(client)
+ return {...await overview(client),notice}
 }

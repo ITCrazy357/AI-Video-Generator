@@ -1,6 +1,6 @@
 # Kiểm thử Text AI bằng tài khoản của bạn
 
-Dùng dự án thử nghiệm độc lập và nội dung mẫu trong **Quản lý API → Kiểm thử AI văn bản**. Launcher `Mo-kiem-thu-AI-van-ban.cmd` chỉ cho phép kết nối Local trên loopback. Sau khi kiểm tra kết nối, người dùng tự chọn **Bật Live Text AI cho phiên**. Mỗi lần chạy lại mở dự toán và yêu cầu xác nhận riêng.
+Dùng dự án thử nghiệm độc lập và nội dung mẫu trong **Quản lý API → Kiểm thử AI văn bản**. Mở `Mo-ung-dung.cmd` rồi [cho phép kết nối Cloud](AI_CONNECTION_MANAGEMENT.md) trên loopback. Sau khi kiểm tra kết nối, người dùng tự chọn **Bật Live cho phiên này**. Mỗi lần chạy lại mở dự toán và yêu cầu xác nhận riêng.
 
 Chạy TEST 01 bằng **Kiểm tra kết nối** trong cấu hình. Thử TEST 02 bằng ba ý tưởng hài tiếng Việt với dữ liệu mẫu, rồi kiểm schema, nội dung, thời gian, token và sổ chi phí. Các bài còn lại gồm kịch bản hoạt hình, nhân vật, bối cảnh, shot, visual/motion prompt, sửa cảnh, cảnh khóa, continuity, quảng cáo, giáo dục và dàn ý 5 phút. Bài sửa cảnh dùng kịch bản dự án thử đã lưu. Chọn cảnh đã khóa cho TEST 09, yêu cầu phải dừng trước khi gửi.
 

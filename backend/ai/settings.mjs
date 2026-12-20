@@ -2,7 +2,7 @@ import {all,one,run,tx,now} from '../database.mjs'
 import {check} from '../errors.mjs'
 import {config} from '../config.mjs'
 import {read} from '../repository.mjs'
-import {inspect} from '../access.mjs'
+import {inspect,hasTextKey} from '../access.mjs'
 import {sessionFor} from '../text/session.mjs'
 import {catalog,modelFor,tasks} from './registry.mjs'
 import {resolveModel,validateCapability} from './routing.mjs'
@@ -58,7 +58,9 @@ export async function aiSettings(b,key,client){
    const adapter=value.providers.find(p=>p.id===m.providerId)?.adapter
    const implemented=m.mode!=='CLOUD'||m.category==='text'&&adapter==='legacy-text'
    const ready=m.mode==='CLOUD'&&implemented&&text.state==='READY'&&m.providerId===text.provider&&m.providerModelId===text.model
-   return {...m,implemented,accountAccess:m.mode!=='CLOUD'?null:ready?'READY':'NOT_CONFIGURED',
+   const selected=implemented&&m.mode==='CLOUD'&&m.providerId===text.provider&&m.providerModelId===text.model
+   return {...m,implemented,keySaved:implemented&&m.mode==='CLOUD'&&hasTextKey(client,m.providerId),
+    connectionState:selected?(sessionFor('text',client)?.info.maintenance?'MAINTENANCE':text.state):null,modelAccess:selected?sessionFor('text',client)?.info.available??null:null,accountAccess:m.mode!=='CLOUD'?null:ready?'READY':'NOT_CONFIGURED',
     generatedInSession:ready&&sessionFor('text',client)?.generated===true}
   })
   return {...value,models,portfolio,portfolioMode:config.features.portfolioMode,

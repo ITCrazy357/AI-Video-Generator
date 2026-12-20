@@ -239,7 +239,50 @@ const mode = document.createElement('span')
 mode.className = 'kh-chip kh-mode'
 mode.textContent = 'Đang kết nối'
 top.prepend(toggle,crumb)
-top.append(mode,command)
+const steps = [
+ ['settings','Kết nối AI','Chọn nhà cung cấp, lưu khóa và kiểm tra model. Có thể bỏ qua khi tự soạn hoặc dùng Mock.'],
+ ['studio','Nhập ý tưởng','Nhập chủ đề, người xem và thời lượng. Chọn một ý tưởng làm nguồn cho kịch bản.'],
+ ['studio','Phát triển kịch bản','Từ ý tưởng đã chọn, viết cảnh và lời thoại. Kiểm tra thời lượng rồi duyệt kịch bản.'],
+ ['library','Xây dựng nhân vật và bối cảnh','Nhập mô tả và ảnh tham chiếu. Duyệt hồ sơ dùng chung cho các cảnh.'],
+ ['storyboard','Tạo storyboard','Chia cảnh thành shot, gắn tài sản và duyệt bảng phân cảnh.'],
+ ['production','Sản xuất video','Từ bảng đã duyệt, nhập clip hoặc tạo take Mock cho từng shot.'],
+ ['quality','Kiểm tra và chỉnh sửa','Xem từng take, xử lý cảnh lỗi rồi chuyển bản chọn sang Timeline.'],
+ ['audio','Lồng tiếng và âm thanh','Nhập bản thu, phối nhạc và đồng bộ phụ đề với bản dựng.'],
+ ['export','Xuất video','Kiểm tra bản dựng, chọn cấu hình và xuất MP4 bằng FFmpeg.']
+]
+const help=button('Hướng dẫn 9 bước','timeline')
+const guide=document.createElement('dialog')
+guide.className='kh-dialog'
+guide.setAttribute('aria-label','Hướng dẫn sản xuất')
+help.onclick=()=>{
+ const key=activeRoute()
+ let i=steps.findIndex(([route])=>route===key)
+ if(key==='studio'&&location.hash&&!['#ideas','#brief'].includes(location.hash))i=2
+ if(key==='settings'&&location.hash.startsWith('#text-testing'))i=1
+ if(key==='timeline')i=6
+ if(key==='pipeline')i=1
+ i=Math.max(i,0)
+ const [,name,hint]=steps[i]
+ const heading=document.createElement('h2'),detail=document.createElement('p'),cost=document.createElement('p')
+ heading.textContent='Bước '+(i+1)+'/9 · '+name
+ detail.textContent=hint
+ cost.textContent='Thao tác trên máy và Mock không tính phí API. Tạo văn bản Cloud cần xác nhận chi phí riêng.'
+ guide.replaceChildren(heading,detail,cost)
+ if(steps[i+1]){
+  const [next,label]=steps[i+1]
+  const link=document.createElement('a')
+  link.href=target(next,i===1?'./studio.html#script':links.flatMap(([,items])=>items).find(([k])=>k===next)[2])
+  link.textContent='Tiếp theo · '+label+' →'
+  link.onclick=()=>guide.close()
+  guide.append(link)
+ }
+ const close=button('Đóng hướng dẫn','close')
+ close.onclick=()=>guide.close()
+ guide.append(close)
+ guide.showModal()
+}
+document.body.append(guide)
+top.append(mode,help,command)
 if (main) {
  main.dataset.khMain = ''
  main.tabIndex = -1

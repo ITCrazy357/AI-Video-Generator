@@ -1,5 +1,7 @@
 # Kiến trúc AI Provider
 
+Xem [phạm vi Cloud hiện hành](AI_CONNECTION_MANAGEMENT.md) và [kế hoạch từng adapter media](MEDIA_AI_INTEGRATION_PLAN.md). Chỉ hiển thị quyền model cho đúng nhóm, provider và model vừa kiểm tra. Một model trong catalog có thể vẫn thiếu adapter hoặc giá.
+
 UI của Phase 12 gọi `POST /ai-settings` và route nghiệp vụ hiện có. Backend lấy quyền qua Phase 04.1 trước khi thực thi, phân giải model từ registry rồi chuyển cho adapter tương ứng. Gateway nội bộ chịu trách nhiệm giữ ngân sách, gửi yêu cầu duy nhất và ghi trạng thái đối soát. Cấu hình môi trường Local/Portfolio và chế độ thực thi `MOCK`/`LOCAL`/`CLOUD` là hai trục độc lập.
 
 | Nhóm | Trước Phase 13.1 | Sau Phase 13.1 |

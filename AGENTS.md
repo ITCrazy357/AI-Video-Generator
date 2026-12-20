@@ -114,3 +114,9 @@ Hoàn thiện hệ thống trước khi chọn model thật. Từ Phase 04 đế
 - Mặc định Live tắt. Chỉ launcher Local riêng cho phép người dùng kiểm tra kết nối và tự xác nhận bật Live. Khóa chỉ nằm trong RAM theo phiên. Demo và Portfolio không được lưu khóa hoặc gọi Cloud.
 - Mỗi yêu cầu Cloud cần quyền Phase 04.1, model có giá, ngân sách theo Ledger, xem trước dữ liệu và xác nhận gắn với revision. Tách lỗi nội dung khỏi phí thực, giữ UNKNOWN và không tự gửi lại.
 - Hồi quy bằng `node tests/phase132.mjs` với HTTP giả trên loopback. Không chạy bài Live thủ công bằng tài khoản hoặc khóa thật khi chưa có yêu cầu riêng.
+
+## Phase 13.3
+
+- Xem [kết nối và kho Windows](docs/AI_CONNECTION_MANAGEMENT.md) và [kiểm thử](docs/PHASE13_3_TESTING.md). Dùng `Mo-ung-dung.cmd` cho Local. Cloud tắt theo phiên lúc khởi động. Phân biệt kiểm tra kết nối, bật Live và xác nhận từng dự toán.
+- Mặc định RAM. Chỉ ghi nhớ hoặc mở khóa DPAPI khi người dùng chọn rõ. Giữ kho ngoài dữ liệu dự án. Mọi thử nghiệm dùng khóa giả trong TEMP, HTTP giả và cổng riêng. Không gọi adapter thật hay chạy script Live.
+- Chạy thêm `node tests/phase1321.mjs`, `node tests/phase133.mjs`, `node tests/phase11.mjs --media133` theo phạm vi. Bảo toàn bản duyệt, transaction, chống trùng, UNKNOWN và cách ly Portfolio.

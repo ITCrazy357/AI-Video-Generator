@@ -25,6 +25,8 @@ const price=value=>value==null?'Chưa có dữ liệu giá':
  (value/1_000_000_000).toLocaleString('vi',{minimumFractionDigits:2,maximumFractionDigits:9})+' USD'
 const format=(n)=>n.toLocaleString('vi')
 const stateLabel={
+ INVALID_API_KEY:'Khóa không hợp lệ',QUOTA_EXCEEDED:'Hết hạn mức',RATE_LIMITED:'Quá nhiều yêu cầu',INSUFFICIENT_CREDITS:'Không đủ số dư',
+ CONNECTION_ERROR:'Chưa kết nối',MODEL_UNAVAILABLE:'Model không khả dụng',DISABLED:'Đã tắt',MAINTENANCE:'Đang bảo trì',
  AVAILABLE:'Có trong kho',UNVERIFIED:'Quyền tài khoản chưa xác minh',DEPRECATED:'Đã thông báo ngừng',UNAVAILABLE:'Không khả dụng',
  FIXTURE:'Dữ liệu Mock',MOCK_FIXTURE:'Dự toán mô phỏng',PUBLIC_DOCS:'Có trong tài liệu',LOCAL_IMPLEMENTATION:'Xử lý trên máy',
  NOT_CONFIGURED:'Chưa cấu hình',READY:'Đã kiểm tra kết nối',UNKNOWN:'Chưa đối soát',RESERVED:'Đã giữ ngân sách',
@@ -67,7 +69,8 @@ function providerList(card,registry,access){
   const entries=access.entries.filter(x=>x.provider===item.id)
   const checked=entries.map(x=>x.checkedAt).filter(Boolean).sort().at(-1)
   return [item.name,item.type,item.adapter?'Có adapter':'Chưa có adapter',stateLabel[item.connection],
-   entries.some(x=>x.hasKey)?'Đã nhập':'Chưa nhập',checked?new Date(checked).toLocaleString('vi'):'Chưa kiểm tra',
+   entries.some(x=>x.hasKey)||access.privateText?.includes(item.id)||access.shared?.includes(item.id)?'Đã lưu khóa':
+    access.vault?.saved.includes(item.id)?'Đã ghi nhớ trên máy':'Chưa nhập',checked?new Date(checked).toLocaleString('vi'):'Chưa kiểm tra',
    registry.models.filter(model=>model.providerId===item.id).map(model=>model.category).filter((value,i,all)=>all.indexOf(value)===i).join(', ')||'—',
    item.mode==='CLOUD'&&item.documentedModels!=null?item.documentedModels+' / '+item.verifiedModels:'—',item.docs?link(item.docs):'—']
  })
@@ -79,7 +82,9 @@ function modelStatus(m){
  if(m.implemented==null)return stateLabel[m.availability]+' · '+stateLabel[m.verification]
  const lifecycle=['DEPRECATED','UNAVAILABLE','DISABLED'].includes(m.availability)?stateLabel[m.availability]:null
  return [lifecycle,m.implemented?'Có adapter':'Chỉ có trong danh mục',
-  m.implemented&&(m.accountAccess==='READY'?'Đã kiểm tra kết nối':'Chưa xác minh kết nối'),
+  m.keySaved&&'Đã lưu khóa',m.implemented&&(stateLabel[m.connectionState]||'Chưa xác minh kết nối'),
+  m.modelAccess===true?'Có quyền truy cập model':m.modelAccess===false?'Không truy cập được model':null,
+  !m.price&&'Chưa xác định chi phí',
   m.generatedInSession?'Đã tạo nội dung trong phiên':m.accountAccess==='READY'?'Chưa tạo nội dung trong phiên':null
  ].filter(Boolean).join(' · ')
 }
@@ -254,7 +259,7 @@ function estimatePanel(card,registry){
   const duration=text('p','Timeline '+format(chosen.timelineSeconds)+' giây · Provider '+format(chosen.generationSeconds)+' giây')
   const totals=text('p',(chosen.total==null?'Phần đã có giá '+price(chosen.subtotal)+' · ':'')+
    'Dự phòng '+price(chosen.reserve)+' · Tổng '+price(chosen.total)+
-   (chosen.vnd==null?'':' · '+format(chosen.vnd)+' VND (tỷ giá nhập tay)')+(chosen.overBudget?' · Vượt ngân sách':''))
+   (chosen.vnd==null?'':' · '+format(chosen.vnd)+' VND (người dùng nhập '+format(Number(vnd.value))+' VND/USD lúc '+new Date().toLocaleString('vi')+')')+(chosen.overBudget?' · Vượt ngân sách':''))
   result.replaceChildren(label,duration,table(['Hạng mục','Dự toán'],chosen.lines.map(r=>[priceGroups[r.id][1],price(r.amount)+(r.state==='PARTIAL'?' · chỉ tính đầu ra':'')])),totals)
   if(!compare)return
   const scenarios=[

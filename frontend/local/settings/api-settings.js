@@ -102,6 +102,10 @@ function render(message=''){
  card.insertAdjacentHTML('beforeend',`
  <span class="badge" id="state"></span>
  <p class="intro" id="intro"></p>
+ <div id="cloudPanel" class="lineup"><strong id="cloudState"></strong><button id="cloud"></button><button id="pause">Tắt Live</button></div>
+ <details id="accounts"><summary>Nhà cung cấp và dịch vụ</summary><div id="accountList"></div>
+  <div class="lineup"><a href="#registry">Xem model</a><a href="#estimator">Xem chi phí</a></div>
+ </details>
  <div class="api-step">
   <h3>Chọn dịch vụ</h3>
   <div class="service-fields">
@@ -114,23 +118,42 @@ function render(message=''){
  <div class="api-step" id="credentials">
   <h3><label for="secret">API key</label></h3>
   <div class="password"><input id="secret" type="password" autocomplete="new-password" spellcheck="false" placeholder="Dán khóa của nhà cung cấp đã chọn"><button id="show" aria-controls="secret">Hiện</button></div>
-  <div class="key-links"><small>Khóa chỉ được giữ trong phiên này.</small><a id="keys" target="_blank" rel="noopener noreferrer">Lấy API key</a></div>
+  <div class="key-links"><small id="keyState" role="status"></small><a id="keys" target="_blank" rel="noopener noreferrer">Lấy API key</a></div>
+  <div class="lineup"><button id="replace">Thay đổi khóa</button><button id="forget">Xóa khóa</button><button id="restore">Dùng khóa đã ghi nhớ</button></div>
+  <label class="share-key" id="persistence"><input id="remember" type="checkbox"> Ghi nhớ an toàn trên máy này bằng Windows</label>
   <label class="share-key"><input id="shared" type="checkbox"> Dùng chung khóa cho các nhóm cùng nhà cung cấp</label>
   <small id="sharing"></small>
  </div>
  <div class="api-step">
   <h3 id="actionTitle">Kiểm tra kết nối</h3>
-  <p id="reason"></p><p id="message" role="status"></p>
+  <p id="verified"></p><p id="reason"></p><p id="message" role="status"></p>
   <div class="lineup"><button class="aiPrimary" id="test">Kiểm tra kết nối</button><button id="save">Lưu cấu hình</button><a id="continueTest" href="#text-testing">Thử tạo 3 ý tưởng →</a></div>
   <details id="management"><summary>Quản lý khóa và hạn mức</summary>
    <small id="balance"></small>
-   <div class="lineup"><button id="replace">Thay đổi API key</button><button id="disconnect">Ngắt kết nối</button><button id="revoke">Thu hồi khóa chung</button><a id="billing" target="_blank" rel="noopener noreferrer">Thanh toán</a></div>
+   <div class="lineup"><button id="disconnect">Ngắt kết nối</button><button id="revoke">Thu hồi khóa chung</button><a id="billing" target="_blank" rel="noopener noreferrer">Thanh toán</a></div>
   </details>
  </div>`)
  $('#intro').textContent=tab==='text'?'Chỉ cần một nhà cung cấp để viết kịch bản. Các dịch vụ khác nằm trong Nâng cao.':'Cài đặt riêng cho nhóm này. Chọn Kết nối để quay về AI văn bản.'
  const mode=$('#mode'),provider=$('#provider'),model=$('#model'),key=$('#secret'),shared=$('#shared')
  const ready=entry.state==='READY'
- $('#state').textContent=ready?'READY':({MOCK:'Đang mô phỏng',LOCAL_READY:'Sẵn sàng',NOT_CONFIGURED:'Chưa kết nối',MISSING_API_KEY:'Thiếu khóa'})[entry.state]||'Cần kiểm tra'
+ const control=tab==='text'&&state.localControl
+ const remembered=p=>state.vault?.saved.includes(p)
+ const stored=p=>state.privateText?.includes(p)||state.shared.includes(p)
+ $('#cloudState').textContent=state.enabled?(entry.active?'Cloud · Live đã bật':'Cloud · Cho phép kiểm tra'):'Cloud đang tắt'
+ $('#cloud').textContent=state.enabled?'Tắt Cloud':'Cho phép kết nối Cloud'
+ $('#pause').hidden=!entry.active
+ $('#accounts').hidden=tab!=='text'
+ for(const [id,label] of [['openai','OpenAI'],['openrouter','OpenRouter · tùy chọn'],['google','Google']]){
+  const row=node('div','','summary')
+  const button=node('button',label)
+  button.disabled=id==='google'
+  button.onclick=()=>{mode.value='cloud';setup();provider.value=id;reset();provider.dispatchEvent(new Event('input',{bubbles:true}));provider.focus()}
+  const status=id==='google'?'Video và giọng nói · Chưa tích hợp':
+   'Văn bản · '+(entry.provider===id&&ready?'Đã xác minh '+entry.model:stored(id)?'Đã lưu khóa':remembered(id)?'Đã ghi nhớ trên máy':'Chưa cấu hình')+
+   (id==='openai'?' · Hình ảnh chưa tích hợp':'')
+  row.append(button,node('small',status));$('#accountList').append(row)
+ }
+ $('#state').textContent=entry.maintenance?'Đang bảo trì':ready?'READY':({MOCK:'Đang mô phỏng',LOCAL_READY:'Sẵn sàng',NOT_CONFIGURED:'Chưa kết nối',MISSING_API_KEY:'Thiếu khóa'})[entry.state]||'Cần kiểm tra'
  $('#state').dataset.ready=String(ready)
  $('#state').setAttribute('aria-label',entry.reason)
  $('#continueTest').hidden=!ready||tab!=='text'
@@ -145,18 +168,37 @@ function render(message=''){
  function reset(){
   key.value='';key.type='password';$('#show').textContent='Hiện'
   const cloud=mode.value==='cloud',p=provider.value
-  shared.checked=entry.provider===p&&entry.shared
+  shared.checked=state.shared.includes(p)&&!state.privateText?.includes(p)
+  const saved=tab==='text'?stored(p):entry.provider===p&&entry.hasKey
+  const disk=remembered(p)
+  $('#cloudPanel').hidden=!cloud||!control
+  $('#remember').checked=false
+  $('#persistence').hidden=!control||!state.vault?.supported||saved
+  $('#replace').hidden=!saved||!cloud
+  $('#forget').hidden=!control||!cloud||!(saved||disk)
+  $('#restore').hidden=!control||!cloud||!disk
+  $('#show').hidden=!!saved||!entry.implemented
+  key.readOnly=!!saved||!entry.implemented
+  $('#keyState').textContent=!entry.implemented?'Chưa tích hợp. Không cần nhập khóa.':
+   (saved?'Đã lưu khóa · trong phiên':control&&!state.vault?.supported?'Windows không khả dụng · chỉ lưu trong phiên':'Mặc định chỉ lưu trong phiên')+
+   (disk?' · Có bản ghi nhớ trên máy':'')
+  $('#verified').textContent=!cloud||entry.provider!==p?'':[
+   entry.authenticated?'Đã xác minh kết nối':entry.hasKey?'Kết nối chưa xác minh':'',
+   entry.modelAccess===true?'Có quyền truy cập '+entry.model:entry.modelAccess===false?'Không truy cập được model':'',
+   entry.generated?'Đã tạo nội dung trong phiên':'',
+   entry.checkedAt?'Lần kiểm tra gần nhất '+new Date(entry.checkedAt).toLocaleString('vi'):''
+  ].filter(Boolean).join(' · ')
   $('#providerField').hidden=!cloud
   $('#modelField').hidden=mode.value==='mock'
-  $('#credentials').hidden=$('#replace').hidden=$('#billing').hidden=!cloud
+  $('#credentials').hidden=$('#billing').hidden=!cloud
   $('#management').hidden=!entry.provider&&!cloud
-  $('#disconnect').hidden=!entry.provider
+  $('#disconnect').hidden=!entry.provider||entry.provider!==p
   $('#test').hidden=!cloud&&mode.value==='mock'||cloud&&(!entry.implemented||!state.enabled)
   $('#save').classList.toggle('aiPrimary',$('#test').hidden)
   $('#save').textContent=$('#test').hidden?'Lưu cấu hình':'Chỉ lưu'
   $('#actionTitle').textContent=$('#test').hidden?'Lưu lựa chọn':'Kiểm tra kết nối'
-  $('#secret').placeholder=entry.hasKey&&p===entry.provider?'Để trống để giữ khóa đã lưu':'Dán khóa '+(providers[p]||'')+' tại đây'
-  $('#revoke').hidden=!entry.shared
+  $('#secret').placeholder=!entry.implemented?'Chưa hỗ trợ':saved?'••••••••••••':'Dán khóa '+(providers[p]||'')+' tại đây'
+  $('#revoke').hidden=!entry.shared||entry.provider!==p
   $('#choices').replaceChildren(...(tab==='text'?models[p]||[]:[]).map(x=>new Option(x,x)))
   model.value=entry.provider===p&&entry.model?entry.model:tab==='text'&&cloud?models[p]?.[0]??'':mode.value==='mock'?'mock':''
   model.disabled=mode.value==='mock'
@@ -165,7 +207,7 @@ function render(message=''){
   if(mode.value==='mock')support.textContent=['text','image','video'].includes(tab)?'MOCK • Không gọi API, không phát sinh phí.':'Chưa hỗ trợ kết nối'
   else if(!cloud)support.textContent='Chỉ kiểm tra được danh mục trên máy. Chưa hỗ trợ tạo nội dung.'
   else if(!entry.implemented)support.textContent='Chưa hỗ trợ kết nối. Bạn chưa cần nhập khóa cho dịch vụ này.'
-  else if(!state.enabled)support.textContent='Kết nối thật đang tắt. Để kiểm tra, mở Mo-kiem-thu-AI-van-ban.cmd rồi nhập khóa tại đó.'
+  else if(!state.enabled)support.textContent=control?'Có thể lưu khóa trước. Cho phép Cloud để kiểm tra model. Mỗi lần tạo nội dung cần xác nhận chi phí.':'Mở Mo-ung-dung.cmd trên máy để quản lý quyền kết nối.'
   else support.textContent='Kiểm tra chỉ xác minh khóa và model. Mỗi lần tạo nội dung cần xác nhận riêng.'
   sharing()
  }
@@ -177,30 +219,65 @@ function render(message=''){
  setup();mode.onchange=setup;provider.onchange=reset;shared.onchange=sharing
  card.addEventListener('input',()=>{
   $('#state').dataset.ready='false';$('#continueTest').hidden=true
-  $('#message').textContent=''
+  $('#message').textContent='';$('#verified').textContent=''
   $('#reason').textContent='';$('#balance').textContent='';$('#state').textContent='Chưa lưu'
   $('#back').textContent='Quay lại'
  })
  $('#show').onclick=()=>{key.type=key.type==='password'?'text':'password';$('#show').textContent=key.type==='password'?'Hiện':'Ẩn'}
- $('#replace').onclick=()=>{key.value='';key.type='password';$('#show').textContent='Hiện';key.focus()}
+ $('#replace').onclick=()=>{
+  key.value='';key.readOnly=false;key.placeholder='Dán khóa mới';key.type='password'
+  $('#show').hidden=false;$('#show').textContent='Hiện';$('#replace').hidden=true
+  $('#persistence').hidden=!control||!state.vault?.supported
+  $('#continueTest').hidden=true
+  $('#keyState').textContent='Khóa mới chỉ thay thế bản trên máy nếu chọn ghi nhớ.'
+  key.focus()
+ }
  async function submit(op,revoke=false){
   if(busy)return
-  busy=true;card.inert=true
-  const group=tab,secret=key.value.trim();key.value=''
+  const group=tab,p=provider.value,secret=['save','test'].includes(op)?key.value.trim():''
+  const remember=!!secret&&$('#remember').checked
+  const confirmations={
+   cloud:state.enabled?'Tắt Cloud và hủy quyền Live trong phiên này?':'Cho phép kiểm tra kết nối Cloud trong phiên này? Chưa bật Live hay gửi nội dung.',
+   pause:'Tắt Live và yêu cầu kiểm tra lại model?',
+   forget:'Xóa khóa '+providers[p]+' trong phiên và bản ghi nhớ Windows nếu có?',
+   restore:'Mở khóa '+providers[p]+' từ Windows vào phiên này?'
+  }
+  const question=confirmations[op]||(remember?'Ghi nhớ khóa mới cho '+providers[p]+' bằng tài khoản Windows này và thay bản đã ghi nhớ nếu có?':'')
+  if(question&&!confirm(question))return
+  const pending=op==='cloud'?key.value:''
+  const checked=$('#remember').checked
+  busy=true;card.inert=true;key.value=''
   $('#message').textContent='Đang xử lý…'
   try{
-   state=await access({op,group,mode:mode.value,provider:provider.value,model:model.value.trim(),shared:shared.checked,revoke},op==='disconnect'?'':secret)
+   state=await access({op,group,mode:mode.value,provider:provider.value,model:model.value.trim(),shared:shared.checked,revoke,
+    ...(question?{challenge:state.challenge,confirmed:true,remember,enabled:!state.enabled,onDisk:op==='forget'}:{})},secret)
    const result=state.entries.find(x=>x.group===group)
    if(!card.isConnected)return
-   render(op==='save'?'Đã lưu cấu hình trong phiên.':op==='disconnect'?'Đã ngắt kết nối.':result.message)
-  }catch(e){if(card.isConnected){$('#message').textContent=e.message;$('#message').className='failure'}}
+   render(state.notice||({save:'Đã lưu cấu hình trong phiên.',disconnect:'Đã ngắt kết nối.',forget:'Đã xóa khóa.',restore:'Đã mở khóa trong phiên.',test:result.hasKey||result.mode!=='cloud'?result.message:'Nhập khóa trước khi kiểm tra.'})[op]||'')
+   if(op==='cloud'){
+    if($('#mode').value!=='cloud'){
+     $('#mode').value='cloud'
+     $('#mode').onchange()
+    }
+    if($('#provider').value!==p){
+     $('#provider').value=p;$('#provider').onchange()
+     $('#provider').dispatchEvent(new Event('input',{bubbles:true}))
+    }
+    $('#model').value=model.value
+    if(pending&&$('#secret').readOnly)$('#replace').click()
+    $('#secret').value=pending;$('#remember').checked=checked;$('#shared').checked=shared.checked
+    $('#shared').onchange()
+   }
+  }catch(e){
+   if(control)state=await access({op:'list'}).catch(()=>state)
+   if(card.isConnected){$('#message').textContent=e.message;$('#message').className='failure'}}
   finally{busy=false;card.inert=false}
  }
- for(const op of ['save','test','disconnect'])$('#'+op).onclick=()=>submit(op)
+ for(const op of ['save','test','disconnect','cloud','pause','restore','forget'])$('#'+op).onclick=()=>submit(op)
  $('#revoke').onclick=()=>submit('disconnect',true)
  if(page!=='overview'&&mode.value==='cloud')key.focus({preventScroll:true})
 }
-function balance(x){return 'Số dư '+(x.credits==null?'chưa rõ':x.credits+' USD')+' · Hạn mức '+(x.limit==null?'chưa rõ':x.limit+' USD')}
+function balance(x){return 'Số dư '+(x.credits==null?'Không xác định':x.credits+' USD')+' · Hạn mức '+(x.limit==null?'Không xác định':x.limit+' USD')}
 async function load(){
  try{
   state=await access({op:'list'})
@@ -212,5 +289,5 @@ async function load(){
   render()
  }catch(e){error(e)}
 }
-window.onhashchange=()=>{if(state){render();window.scrollTo(0,0)}}
+window.onhashchange=()=>{if(state){load();window.scrollTo(0,0)}}
 load()

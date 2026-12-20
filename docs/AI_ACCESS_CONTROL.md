@@ -2,6 +2,8 @@
 
 [Mở Quản lý API](http://127.0.0.1:4286/api-settings.html#overview) từ thanh bên. Trong Local, **Kết nối** mở thẳng AI văn bản. Chọn **Nâng cao** để đến nhóm khác, danh sách model, ngân sách và lịch sử. Các đường dẫn như `#text` và `#video` vẫn mở đúng nhóm. Việc mở trang không tự động thiết lập kết nối.
 
+Với [launcher Local 13.3](AI_CONNECTION_MANAGEMENT.md), chỉ phiên có cookie và xác nhận hợp lệ mới được kiểm tra Cloud. Tắt Cloud gỡ phiên đã xác minh và hủy các dự toán đang chờ của phiên. Quyền thử kết nối không cho phép tự gửi nội dung.
+
 ## Luồng xử lý
 
 1. ai-contract.mjs định nghĩa nhóm, capability, trạng thái và thông báo. ai-ui.js gọi POST /access op=check tới máy chủ loopback trước hành động AI. Không đưa khóa vào bước này. Backend kiểm tra lại trước khi đặt chỗ chi phí, tạo job hoặc gọi adapter.

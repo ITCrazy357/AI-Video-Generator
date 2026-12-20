@@ -353,7 +353,7 @@ function render(){
  $('runMetrics').textContent=run?[run.doc.configuration.brief.general.title,current?'Công đoạn hiện tại · '+display(current.stage):null,elapsed?elapsed+' s đã trôi qua':null,
   (shots.length||jobs.length)?(shots.length||jobs.filter(j=>j.state==='COMPLETED').length)+' shot hoàn tất':null,
   jobs.some(j=>j.state==='FAILED')?jobs.filter(j=>j.state==='FAILED').length+' shot lỗi':null,
-  stageEta!=null?'Công đoạn hiện tại còn khoảng '+stageEta+' s':null,'Chi phí API 0'].filter(Boolean).join(' · '):''
+  stageEta!=null?'Công đoạn hiện tại còn khoảng '+stageEta+' s':null,run.doc.ai?.textMode==='CLOUD'?'Phí Cloud · Xem sổ chi phí':'Chi phí API 0'].filter(Boolean).join(' · '):''
  renderEta()
  $('progress').value=progress
  const inspectorOpen=new Set([...$('inspector').querySelectorAll('details[open]')].map(x=>x.querySelector('summary').textContent))
@@ -510,6 +510,7 @@ function render(){
  }else{preview.hidden=true;preview.removeAttribute('src')}
  if(delivery?.file){
   $('delivery').append(link('Tải gói ZIP',delivery.file,'Khung-Hinh.zip'),el('small',delivery.entries.length+' tệp'))
+  if(delivery.excluded?.length)$('delivery').append(el('small','Gói tự động giữ bản phối tổng để vừa giới hạn 240 MiB. Các tệp còn trên máy ngoài ZIP gồm '+delivery.excluded.join(', ')))
   if(!guest)$('delivery').append(button('Chọn nội dung ZIP',()=>choosePackage(run.id)))
  }
  for(const [panel,scrollTop] of panelScroll)panel.scrollTop=scrollTop
