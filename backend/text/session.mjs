@@ -1,3 +1,4 @@
+import {resolveCredential} from '../ai/windows-vault.mjs'
 import {check} from '../errors.mjs'
 import {request,TextError} from './adapters.mjs'
 import {models} from './config.mjs'
@@ -28,14 +29,15 @@ export function cancel(id,client,token){
  job.controller.abort()
  return {cancelled:true}
 }
-export async function testConnection(p,b,client,key){
+export async function testConnection(p,b,client,credential){
+ const key=await resolveCredential(credential)
  check(client&&typeof key==='string'&&/^[!-~]{8,512}$/.test(key),'Nhập khóa API hợp lệ trong ô mật khẩu.')
  const {provider,model}=b
  check(provider==='openai'&&!key.startsWith('sk-or-')&&modelFor('openai:'+model)?.category===(p.id==='image'?'image':'text'),'Dịch vụ hoặc model không được hỗ trợ.')
  drop(p.id,client)
  const start=Date.now(),controller=new AbortController()
  const info={provider,model,ready:false,authenticated:false,available:null,credits:null,limit:null,price:null,structured:null,error:null}
- const session={provider,model,key,controller,info}
+ const session={provider,model,key:credential,controller,info}
  sessions.set(profile(p.id,client),session)
  const signal=AbortSignal.any([controller.signal,AbortSignal.timeout((p.studio?.config.timeout||60)*1000)])
  try{

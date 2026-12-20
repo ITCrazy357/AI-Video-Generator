@@ -1,3 +1,4 @@
+import {currentCredential,resolveCredential} from './windows-vault.mjs'
 import {createHash,randomUUID} from 'node:crypto'
 import {guard,cloudEnabled} from '../access.mjs'
 import {config} from '../config.mjs'
@@ -45,7 +46,7 @@ export async function textQuote({client,project,revision,step,count,prompt,optio
   'Bảng giá hoặc model đã thay đổi kể từ khi tạo lần sản xuất.',409)
  const price=selection.pricing
  check(price,'Chưa có dữ liệu giá.',422)
- check(!JSON.stringify(prompt.messages).includes(session.key),'Dữ liệu gửi chứa thông tin nhạy cảm.',422)
+ check(!JSON.stringify(prompt.messages).includes(await resolveCredential(session.key)),'Dữ liệu gửi chứa thông tin nhạy cảm.',422)
  const estimatedInput=Math.ceil(Buffer.byteLength(JSON.stringify([prompt.messages,prompt.schema]))/3)+64
  const maxInput=Buffer.byteLength(JSON.stringify([prompt.messages,prompt.schema]))+256
  const maxOutput=options.maxTokens
@@ -93,14 +94,15 @@ function receipt(selection,result,key){
    computedUpperCharge:computed,costSource:charged==null?null:'PROVIDER_REPORTED'}}
 }
 export async function submitText(quote,requestData,prompt,options,signal,validate){
+ const key=await resolveCredential(quote.session.key)
  const result=await executeMetered({...requestData,selection:quote.selection,task:quote.task,inputHash:quote.inputHash,quantities:quote.quantities},{
-  authorize:()=>{check(quote.session.active&&quote.session.key&&quote.session.info.ready,'Kết nối đã hết hạn.',403)},
+  authorize:()=>{check(quote.session.active&&currentCredential(quote.session.key)&&quote.session.info.ready,'Kết nối đã hết hạn.',403)},
   signal,
   submit:async()=>{
    let raw,contentError
    try{
     raw=await submitTextAdapter(quote.access,{config:{...options,provider:quote.access.provider,model:quote.access.model},
-     prompt,session:quote.session,signal})
+     prompt,session:{...quote.session,key},signal})
    }catch(error){
     if(!error.receipt)throw error
     raw=error.receipt
@@ -109,7 +111,7 @@ export async function submitText(quote,requestData,prompt,options,signal,validat
    if(!contentError){
     try{await validate(raw.content)}catch(error){contentError=error}
    }
-   const evidence=receipt(quote.selection,raw,quote.session.key)
+   const evidence=receipt(quote.selection,raw,key)
    evidence.receipt.contentStatus=contentError?'FAILED':'VALIDATED'
    return {...evidence,code:contentError?'CONTENT_INVALID':null,output:{error:contentError}}
   }
@@ -123,7 +125,7 @@ export async function recordTextInvoice(client,project,token,dollars,providerRef
  const entry=await usageEntry(token)
  const receipt=entry?JSON.parse(entry.snapshot).receipt:{}
  check(entry?.project===project&&entry.mode==='CLOUD'&&entry.provider===access.provider&&entry.state==='UNKNOWN'&&
-  reference(providerReference,session.key)&&[entry.provider_job,receipt?.providerRequest,receipt?.generationId].includes(providerReference),
+  reference(providerReference,await resolveCredential(session.key))&&[entry.provider_job,receipt?.providerRequest,receipt?.generationId].includes(providerReference),
   'Mã trên hóa đơn phải khớp giao dịch đã ghi.',409)
  const result=await settle(token,{state:'SETTLED',actual:usd(dollars),confirmed:true,receipt:{costSource:'OPERATOR_INVOICE'}})
  return {id:result.id,state:result.state,actual:result.actual}

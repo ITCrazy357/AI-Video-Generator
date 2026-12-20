@@ -1,3 +1,4 @@
+import {resolveCredential} from './windows-vault.mjs'
 import fs from 'node:fs'
 import {Readable} from 'node:stream'
 import {createHash,randomUUID as uid} from 'node:crypto'
@@ -77,7 +78,8 @@ export async function storyAI(b,client,validate){
   unit='1 clip '+seconds+' giây · 720p · '+d.ratio+' · không tiếng · dùng '+(q.frames/24).toFixed(2)+' giây'
  }
  const shown=group==='text'?prompt.messages.map(x=>x.content).join('\n'):prompt
- check(!session.key||!shown.includes(session.key),'Nội dung chứa khóa.')
+ const credential=group==='video'?null:await resolveCredential(session.key)
+ check(!credential||!shown.includes(credential),'Nội dung chứa khóa.')
  const source=images.map(m=>[m.id,m.sha])
  const inputHash=digest([selection,session.project,task,group==='text'?null:q.id,prompt,source,d.ratio,seconds,quantities])
  const operation=tokenFor(id,task,inputHash,group==='text'?d.scenes.map(s=>s.id):group==='image'?s.image:q.video)
@@ -112,9 +114,9 @@ export async function storyAI(b,client,validate){
    }
    let response
    if(group==='text'){
-    response=await writeStory(guard(client,group,capability),session,prompt,signal,d)
+    response=await writeStory(guard(client,group,capability),{...session,key:credential},prompt,signal,d)
    }else{
-    response=await openAIImage({session,prompt,images,ratio:d.ratio,signal})
+    response=await openAIImage({session:{...session,key:credential},prompt,images,ratio:d.ratio,signal})
     const {bytes}=response
     const req=Readable.from([bytes])
     req.headers={'x-file-name':'OpenAI-'+uid()+'.png','content-length':String(bytes.length)}
@@ -125,7 +127,7 @@ export async function storyAI(b,client,validate){
    }
    const {requestId,usage}=response
    const job=typeof requestId==='string'&&/^[a-z0-9._-]{1,150}$/i.test(requestId)&&!/^sk-/i.test(requestId)&&
-    session.key&&!requestId.includes(session.key)?requestId:null
+    credential&&!requestId.includes(credential)?requestId:null
    const tokens=n=>Number.isSafeInteger(n)&&n>=0?n:null
    return {actual:null,job,receipt:{contentStatus:'VALIDATED',providerRequest:job,
     input:tokens(usage?.prompt_tokens??usage?.input_tokens),output:tokens(usage?.completion_tokens??usage?.output_tokens)}}

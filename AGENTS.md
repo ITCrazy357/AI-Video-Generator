@@ -17,7 +17,7 @@
 ## Quyền AI
 
 - Chỉ OpenAI trực tiếp cho văn bản và ảnh, Google Veo cho video. Không khôi phục đường gọi cũ. Giữ lịch sử và bản ghi nhớ cũ. Không tự tìm khóa, bật Live, tải model, nạp tiền hoặc thử tài khoản thật. Cần yêu cầu riêng trước mọi thử nghiệm có phí.
-- Đọc [kết nối](docs/user-guide/AI_CONNECTION_MANAGEMENT.md), [hợp đồng](docs/architecture/MEDIA_AI_INTEGRATION_PLAN.md), [ngân sách](docs/architecture/BUDGET_CONTROL.md) và [đối soát](docs/architecture/BILLING_RECONCILIATION.md). RAM theo phiên là mặc định. Chỉ ghi nhớ hoặc mở DPAPI khi người dùng chọn. Không ghi bí mật, header hoặc phản hồi thô vào mã, log, Git, ảnh, trace, JSON, backup hay web storage.
+- Đọc [kết nối](docs/user-guide/AI_CONNECTION_MANAGEMENT.md), [hợp đồng](docs/architecture/MEDIA_AI_INTEGRATION_PLAN.md), [ngân sách](docs/architecture/BUDGET_CONTROL.md) và [đối soát](docs/architecture/BILLING_RECONCILIATION.md). Local ghi khóa OpenAI bằng Windows DPAPI CurrentUser khi người dùng bấm Lưu khóa. Không lưu khóa rõ theo phiên hoặc chuyển sang RAM khi ghi lỗi. Chỉ mở bản lưu khi người dùng chọn. Không ghi bí mật, header hoặc phản hồi thô vào mã, log, Git, ảnh, trace, JSON, backup hay web storage.
 - Dùng shared/ai-contract.mjs, frontend/common/ai-ui.js và guard backend/access.mjs trước khi ghi hoặc gửi. Không tin quyền frontend. Giữ nháp, thông báo tập trung, phân biệt quota và tần suất. Không ẩn chức năng vì thiếu khóa. Thủ công không cần API. Chỉ dùng Mock có nhãn khi được chọn.
 - Ghim model, chế độ, phiên bản giá, token và revision. Xem trước dữ liệu và xác nhận từng dự toán. Giữ ngân sách và quyền gửi trong transaction. Không chuyển provider, tự retry hoặc giải phóng khoản UNKNOWN khi thiếu bằng chứng. Phân biệt lỗi nội dung với phí thực.
 
@@ -25,4 +25,4 @@
 
 - Theo [hướng dẫn kiểm thử](docs/development/CLEANUP.md) và [nghiệm thu 13.4](docs/development/PHASE13_4_TESTING.md). Kiểm cú pháp, chạy npm test và các bộ liên quan trên bản sao tạm với KH_TEXT_LIVE=0. Dùng khóa giả, HTTP loopback có chặn mạng, không chạy test bằng wildcard. Kiểm PostgreSQL bằng database riêng trên loopback. Xem ảnh thực khi đổi giao diện. Không suy ra chất lượng AI từ Mock.
 - Cập nhật PROGRESS.md sau mỗi đợt, cùng bối cảnh và lộ trình khi thay đổi. Nêu đầu vào, kết quả, lỗi và giới hạn. Giữ binary, dữ liệu riêng, phim thử và bằng chứng ngoài Git.
-- Khi hoàn tất và kiểm thử đạt, mặc định commit đúng phạm vi. Chỉ push khi chỉ dẫn hiện tại cho phép, rà bí mật và tệp thử trước, dùng fast-forward đến origin/main hoặc nhánh cùng tên rồi xác minh. **Nhánh Phase 13.4 và 13.4.1 chỉ commit local, chưa push, merge hoặc deploy Render cho đến khi người dùng duyệt.**
+- Khi hoàn tất và kiểm thử đạt, mặc định commit đúng phạm vi. Chỉ push khi chỉ dẫn hiện tại cho phép, rà bí mật và tệp thử trước, dùng fast-forward đến origin/main hoặc nhánh cùng tên rồi xác minh. **Nhánh Phase 13.4 và các bản vá chỉ commit local, chưa push, merge hoặc deploy Render cho đến khi người dùng duyệt.**

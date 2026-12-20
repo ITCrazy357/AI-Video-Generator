@@ -116,3 +116,8 @@ details.panel{margin-top:18px}
  .screen,.screen img,.screen video{height:clamp(310px,calc(100vh - 335px),470px)}
  .work .panel{gap:10px;padding:16px}
 }
+.connection{gap:8px;border-top:1px solid #383d48;padding-top:14px}
+.connection span{font-size:.9rem;color:#c5cbd5}
+.connection .ok{color:#96e0b3}
+.connection .failed{color:#ffada0}
+.connection button:disabled,[data-do="save:text"]:disabled{opacity:.58;cursor:not-allowed}

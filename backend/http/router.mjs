@@ -1,3 +1,4 @@
+import {workspaceVersion} from '../local-launch.mjs'
 import {randomUUID} from 'node:crypto'
 import {inspect,liveSession} from '../access.mjs'
 import {serveImage} from '../images.mjs'
@@ -22,7 +23,7 @@ function health(client){
  return {hasFF,provider,schema:schemaVersion,videoMode:inspect(client,'video').mode,textProvider:inspect(client,'text').mode,
   appMode:config.features.portfolioGuest?'portfolio':config.appMode,
   portfolioMode:config.features.portfolioMode,
-  liveText:config.live?'manual':'disabled',localControl:!!config.localControl,workspaceVersion:'13.4',
+  liveText:config.live?'manual':'disabled',localControl:!!config.localControl,workspaceVersion,
   imageEnabled:enabled('image','textToImage'),videoAIEnabled:enabled('video','generate')}
 }
 export async function handleRequest(req,res){

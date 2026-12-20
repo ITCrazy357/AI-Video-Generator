@@ -14,6 +14,13 @@ Mở trang HTML để nhận phiên. Dùng POST cùng Origin tới `/pipeline`, 
 
 Đưa media vào `/timeline-upload/{id}` hoặc `/audio-upload/{id}`. Khóa OpenAI chỉ gửi qua X-Key khi lưu ở `/access`. Không cho phép khóa dịch vụ Google từ trình duyệt. `/ai-settings` quản lý budgets, save-budget, history và review-missing. Xem [quyền và trạng thái](../user-guide/AI_CONNECTION_MANAGEMENT.md).
 
+### Khóa và phiên Local 13.4.2
+
+- POST /access với op=list cho biết vault.supported, vault.saved, entries[].persisted, checkedAt và active. Phản hồi không chứa khóa.
+- Nút Lưu khóa gửi op=save với group=text, remember=true, confirmed=true và challenge của phiên. Windows DPAPI CurrentUser ghi tệp bằng thao tác đổi tên nguyên tử. Khi ghi thất bại, trả lỗi và giữ nguyên bản cũ. Thay đổi quyền shared của khóa đang dùng không gửi lại X-Key.
+- restore yêu cầu xác nhận và không gọi mạng. disconnect bỏ tham chiếu trong phiên. forget với onDisk=true quên bản mã. Sau khi đổi khóa, phiên đã cấp quyền trước đó không được dùng khóa mới.
+- cloud cho phép kiểm tra. test đọc thông tin model. Kiểm tra entries[].state kể cả khi HTTP 200. activate cần READY và xác nhận hợp lệ. Local báo riêng trường hợp chưa kiểm tra, thiếu khóa, sai khóa, vượt tần suất và hết hạn mức. Không tự bật Live hay gửi lại yêu cầu.
+
 ## API và tài liệu các phase trước
 
 Địa chỉ mặc định http://127.0.0.1:4286. GET /health trả hasFF, provider và schema. GET /, /index.html, /ui.js và MP4 hợp lệ hỗ trợ giao diện. Media chỉ từ demo/1..3.mp4, output/UUID.mp4 hoặc storage/UUID/videos|exports/UUID.mp4.

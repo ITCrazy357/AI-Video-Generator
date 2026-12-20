@@ -16,6 +16,8 @@ node_modules/
 *.key
 *.p12
 *.pfx
+*.dpapi
+*.dpapi.*
 *.pgdump
 !.env.example
 

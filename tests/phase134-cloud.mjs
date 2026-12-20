@@ -56,7 +56,7 @@ const fixture=createServer(async(req,res)=>{
 })
 fixture.listen(0,'127.0.0.1')
 await once(fixture,'listening')
-Object.assign(process.env,{KH_FIXTURE_134:'http://127.0.0.1:'+fixture.address().port,KH_GOOGLE_PROJECT:'fixture-test',KH_VEO_CONFIRMED_PROJECT:'fixture-test',KH_VEO_USD_PER_SECOND:'0.20',KH_TEST_AI_MODE:'cloud'})
+Object.assign(process.env,{TEMP:home,KH_FIXTURE_134:'http://127.0.0.1:'+fixture.address().port,KH_GOOGLE_PROJECT:'fixture-test',KH_VEO_CONFIRMED_PROJECT:'fixture-test',KH_VEO_USD_PER_SECOND:'0.20',KH_TEST_AI_MODE:'cloud'})
 const start=()=>boot(home,['--import','./tests/phase134-loopback.mjs'])
 let cookie,p
 async function call(path,b,status=200,key){
@@ -73,7 +73,9 @@ async function connect(){
  assert(!initial.enabled)
  await cfg('save',{mode:'cloud',group:'text',provider:'openrouter',model:'openai/gpt-4.1-mini'},403,fake)
  await cfg('save',{mode:'cloud',group:'video',provider:'google',model:'gemini-omni-1.2-flash'},403)
- const init=await cfg('save',{mode:'cloud',group:'text',provider:'openai',model:'gpt-6.1-terra',shared:true},200,fake)
+ const persist=initial.vault.supported?{remember:true,challenge:(await cfg('list')).challenge,confirmed:true}:{}
+ const init=await cfg('save',{...persist,mode:'cloud',group:'text',provider:'openai',model:'gpt-6.1-terra',shared:true},200,fake)
+ assert.equal(init.entries.find(x=>x.group==='text').persisted,initial.vault.supported)
  assert.equal(init.enabled,false)
  await cfg('cloud',{group:'text',enabled:true,challenge:init.challenge,confirmed:true})
  for(const [group,model] of Object.entries({text:'gpt-6.1-terra',image:'gpt-image-2.6-flare',video:'veo-3.1-generate-001'})){

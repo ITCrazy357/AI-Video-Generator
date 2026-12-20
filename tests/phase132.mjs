@@ -55,6 +55,12 @@ const fixture=createServer(async(req,res)=>{
  if(url.pathname.endsWith('/models/user'))return json({data:[{id:router,supported_parameters:['response_format','structured_outputs','max_completion_tokens'],
   pricing:{prompt:'0.0000004',completion:'0.0000016'}}]})
  if(url.pathname.endsWith('/credits'))return json({data:{total_credits:1,total_usage:0}})
+ if(connectionsOnly&&url.pathname.endsWith('/models/gpt-image-2.6-flare'))return json({id:'gpt-image-2.6-flare'})
+ if(connectionsOnly&&url.pathname.endsWith('/models/'+direct)){
+  if(fault==='rate')return json({error:{code:'rate_limit_exceeded'}},429)
+  if(fault==='quota')return json({error:{code:'insufficient_quota'}},429)
+  await delay(180)
+ }
  if(url.pathname.endsWith('/models/'+direct))return json({id:direct})
  if(url.pathname.endsWith('/generation'))return json({data:{id:url.searchParams.get('id'),total_cost:0.002}})
  if(req.method!=='POST'||!url.pathname.endsWith('/chat/completions'))return json({},404)
@@ -118,7 +124,7 @@ try{
  await start();cookie=await sessions();other=await sessions()
  if(connectionsOnly){
   const {connections}=await import('./phase133.mjs')
-  await connections({api,url,home,start,stop,key,directKey,router,direct,other,calls:()=>({all:allRequests,posts:count,wire})})
+  await connections({api,url,home,start,stop,key,directKey,router,direct,other,setFault:value=>{fault=value},calls:()=>({all:allRequests,posts:count,wire})})
  }else{
  const created=await api('create',{doc:{title:'Phase 13.2 · Mẫu độc lập',ratio:'16:9',secs:4,count:3,audio:false,shots:[]}})
  id=created.id;await draft()

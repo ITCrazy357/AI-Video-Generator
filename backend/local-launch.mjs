@@ -1,6 +1,8 @@
 import http from 'node:http'
 import {setTimeout as delay} from 'node:timers/promises'
 
+export const workspaceVersion='13.4.2'
+
 // Probe only the configured loopback address. Never follow redirects or send credentials.
 async function runningMode({host,port}){
  const url='http://'+(host==='::1'?'[::1]':host)+':'+port
@@ -16,7 +18,7 @@ async function runningMode({host,port}){
   }
   const info=JSON.parse(body)
   if(info?.appMode==='local'&&Number.isInteger(info.schema)&&typeof info.hasFF==='boolean'
-     &&['manual','disabled'].includes(info.liveText))return info.workspaceVersion==='13.4'?info.liveText:'older'
+     &&['manual','disabled'].includes(info.liveText))return info.workspaceVersion===workspaceVersion?info.liveText:'older'
  }catch(error){
   if(error.code==='ECONNREFUSED')return 'free'
  }

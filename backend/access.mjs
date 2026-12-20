@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto'
-import {vaultAction,vaultStatus} from './ai/windows-vault.mjs'
+import {currentCredential,sessionOnly,vaultAction,vaultStatus} from './ai/windows-vault.mjs'
 import {probeLocal} from './local-access.mjs'
 import {groups,decision,apiKeyRequired} from '../shared/ai-contract.mjs'
 import {check,PublicError} from './errors.mjs'
@@ -39,7 +39,7 @@ setInterval(()=>{
 },60000).unref()
 export function hasTextKey(client,provider){
  const user=scope(client)
- return user.privateText.has(provider)||user.shared.has(provider)
+ return currentCredential(user.privateText.get(provider))||currentCredential(user.shared.get(provider))
 }
 export function inspect(client,group,capability){
  check(Object.hasOwn(groups,group),'Nhóm AI không hợp lệ.')
@@ -49,7 +49,11 @@ export function inspect(client,group,capability){
  const mode=cfg?.mode||(testMock&&mockModels[group]?'mock':'cloud')
  const provider=cfg?.provider||(mode==='mock'?'mock':'')
  const model=cfg?.model||(mode==='mock'?mockModels[group]:'')
- const result=(s,msg)=>decision(group,mode,provider,model,s,msg)
+ const result=(state,msg)=>{
+  const access=decision(group,mode,provider,model,state,msg)
+  if(config.localControl&&['NOT_CONFIGURED','MISSING_API_KEY'].includes(state))access.message=access.reason
+  return access
+ }
  if(capability!==undefined&&!groups[group][2].includes(capability))return result('MODEL_UNAVAILABLE','Chức năng chưa được hỗ trợ.')
  if(config.features.portfolioMode==='official')return result('MISSING_API_KEY',apiKeyRequired)
  if(mode==='local')return result(cfg.local?.state||'MODEL_UNAVAILABLE',cfg.local?.reason||'Chọn model và kiểm tra dịch vụ Local AI.')
@@ -61,7 +65,7 @@ export function inspect(client,group,capability){
   return result('READY')
  }
  const key=cfg.shared?user.shared.get(provider):cfg.key
- if(!key)return result('MISSING_API_KEY')
+ if(!currentCredential(key))return result('MISSING_API_KEY')
  if(!available(group))return result('PROVIDER_NOT_IMPLEMENTED')
  if(!model)return result('MODEL_UNAVAILABLE','Chọn model trước khi kiểm tra.')
  if(cfg.failure)return result(cfg.failure)
@@ -83,14 +87,17 @@ async function overview(client){
  const user=scope(client)
  const entries=Object.keys(groups).map(group=>{
   const cfg=user.configs.get(group),info=sessionFor(group,client)?.info
-  return {...inspect(client,group),implemented:available(group),shared:!!cfg?.shared,hasKey:!!(cfg?.shared?user.shared.get(cfg.provider):cfg?.key),
+  const access=inspect(client,group)
+  const credential=cfg?.shared?user.shared.get(cfg.provider):cfg?.key
+  return {...access,implemented:available(group),shared:!!cfg?.shared,hasKey:currentCredential(credential),
+   persisted:currentCredential(credential)&&typeof credential!=='string',
    ...(group==='video'?{priceConfirmed:veoConfirmed(cfg?.project)}:{}),
-   active:!!(cfg?.active||sessionFor(group,client)?.active),authenticated:!!info?.authenticated,modelAccess:info?.available??null,
+   active:access.state==='READY'&&!!(cfg?.active||sessionFor(group,client)?.active),authenticated:!!info?.authenticated,modelAccess:info?.available??null,
    generated:!!(cfg?.generated||sessionFor(group,client)?.generated),maintenance:!!info?.maintenance,credits:info?.credits??null,limit:info?.limit??null,checkedAt:cfg?.checkedAt??null}
  })
  const usage=await all("SELECT provider,model,count(*) requests,sum(cost) cost,count(*)-count(cost) unknown FROM usage_logs WHERE json_extract(meta,'$.copiedFrom') IS NULL GROUP BY provider,model")
  return {entries,usage,enabled:cloudEnabled(client),localControl:!!config.localControl,vault:await vaultStatus(),
-  challenge:config.localControl?user.challenge:undefined,privateText:[...user.privateText.keys()],portfolio:config.features.portfolioGuest,portfolioMode:config.features.portfolioMode,shared:[...user.shared.keys()]}
+  challenge:config.localControl?user.challenge:undefined,privateText:[...user.privateText.keys()].filter(id=>currentCredential(user.privateText.get(id))),portfolio:config.features.portfolioGuest,portfolioMode:config.features.portfolioMode,shared:[...user.shared.keys()].filter(id=>currentCredential(user.shared.get(id)))}
 }
 export async function manage(b,key,client){
  const {op,group}=b
@@ -123,9 +130,9 @@ export async function manage(b,key,client){
   }
   return overview(client)
  }
- function revoke(provider){
+ function revoke(provider,keepText=false){
   user.shared.delete(provider)
-  for(const [g,c] of user.configs)if(c.shared&&c.provider===provider)drop(g,client)
+  for(const [g,c] of user.configs)if(c.shared&&c.provider===provider&&!(keepText&&g==='text')){drop(g,client);delete c.checkedAt}
  }
  if(['cloud','forget','restore','pause'].includes(op)||b.remember===true){
   check(config.localControl&&group==='text'&&b.confirmed===true&&b.challenge===user.challenge,'Xác nhận lại từ giao diện Local.',403)
@@ -134,7 +141,7 @@ export async function manage(b,key,client){
  if(op==='cloud'||op==='pause'){
   check(op==='pause'||typeof b.enabled==='boolean','Chọn trạng thái kết nối.')
   if(op==='cloud')user.cloud=b.enabled
-  for(const g of ['text','image','video'])drop(g,client)
+  for(const [g,c] of user.configs){drop(g,client);delete c.checkedAt;delete c.failure}
   user.configs.delete('video')
   return overview(client)
  }
@@ -169,31 +176,31 @@ export async function manage(b,key,client){
  if(mode!=='mock')check(typeof model==='string'&&/^[a-zA-Z0-9_.:/-]{0,100}$/.test(model)&&!model.toLowerCase().includes('sk-')&&(!key||!model.includes(key)),'Tên model không hợp lệ.')
  check(!key||mode==='cloud'&&/^[!-~]{1,512}$/.test(key),'Khóa không hợp lệ.')
  check(!key||!key.startsWith('sk-or-'),'Khóa không đúng nhà cung cấp.')
- let notice
+ if(key&&!sessionOnly)check(config.localControl&&op==='save'&&b.remember===true,'Dùng Lưu khóa trong Cài đặt trên Windows.',403)
  if(op==='restore'||b.remember===true){
   check(mode==='cloud'&&(op==='restore'?!key&&b.remember!==true:!!key&&['save','test'].includes(op)),'Nhập khóa mới để ghi nhớ.')
   user.busy.add(group)
   try{
-   if(op==='restore')key=await vaultAction(provider,'open')
-   else await vaultAction(provider,'save',key)
-  }catch(error){
-   if(op==='restore')throw error
-   notice='Windows chưa lưu được khóa mới. Khóa mới chỉ có trong phiên này.'
+   if(op!=='restore')check(key.length>=8,'Nhập khóa API hợp lệ trong ô mật khẩu.')
+   key=await vaultAction(provider,op==='restore'?'open':'save',key)
   }finally{user.busy.delete(group)}
  }
- const own=group==='text'?user.privateText.get(provider)||(old?.provider===provider&&old.shared?user.shared.get(provider):undefined):old?.provider===provider&&!old.shared?old.key:undefined
+ const prior=old?.provider===provider?(old.shared?user.shared.get(provider):old.key):undefined
+ const own=group==='text'?user.privateText.get(provider)||prior:old?.shared?undefined:prior
  const value=mode!=='cloud'?undefined:key||(shared?user.shared.get(provider)||own:own)
- if(value)check(!model.includes(value),'Tên model không hợp lệ.')
+ const same=old?.provider===provider&&old.model===model&&currentCredential(value)&&value===prior
+ if(value)check(currentCredential(value),'Khóa đã thay đổi. Mở và kiểm tra lại kết nối.',409)
+ if(typeof value==='string')check(!model.includes(value),'Tên model không hợp lệ.')
  if(shared&&value){
   if(user.shared.has(provider)&&user.shared.get(provider)!==value)revoke(provider)
   user.shared.set(provider,value)
   if(group==='text')user.privateText.delete(provider)
  }else if(group==='text'&&value){
-  if(user.shared.has(provider))revoke(provider)
+  if(user.shared.has(provider))revoke(provider,same)
   user.privateText.set(provider,value)
  }
  const next={mode,provider,model:mode==='mock'?mockModels[group]||'mock':model,shared,key:shared?undefined:value}
- if(op==='test'||key||old?.provider!==provider||old.model!==next.model||old.shared!==shared||old.key!==next.key)drop(group,client)
+ if(op==='test'||!same)drop(group,client)
  if(sessionFor(group,client))next.checkedAt=old?.checkedAt
  user.configs.set(group,next)
  if(mode==='local'&&op==='test'){
@@ -206,7 +213,7 @@ export async function manage(b,key,client){
    await testConnection({id:group,studio:{config:{timeout:10}}},next,client,value)
   }catch(e){
    drop(group,client)
-   if(e instanceof PublicError){
+   if(e instanceof PublicError&&e.status!==409){
     const state=e.message.includes('model')?'MODEL_UNAVAILABLE':'INVALID_API_KEY'
     next.failure=state
     const access=decision(group,mode,provider,model,state)
@@ -215,7 +222,7 @@ export async function manage(b,key,client){
    throw e
   }finally{next.checkedAt=new Date().toISOString();user.busy.delete(group)}
  }
- return {...await overview(client),notice}
+ return overview(client)
 }
 
 export function liveSession(client,group,capability){

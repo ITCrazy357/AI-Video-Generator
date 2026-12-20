@@ -6,7 +6,7 @@ export function workspaceProfile(){
 const style=document.createElement('link')
 style.rel='stylesheet';style.href='./ai.css';document.head.append(style)
 export async function access(body,key){
- const res=await fetch('./access',{method:'POST',headers:{'Content-Type':'application/json',...(key?{'X-Key':key}:{})},body:JSON.stringify(body)})
+ const res=await fetch('./access',{method:'POST',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json',...(key?{'X-Key':key}:{})},body:JSON.stringify(body)})
  const result=await res.json()
  if(!res.ok)throw Object.assign(Error(result.error),{access:result.access})
  return result

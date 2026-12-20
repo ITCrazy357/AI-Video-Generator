@@ -53,7 +53,7 @@ Các mô-đun và giới hạn gọi thật xem AI_PROVIDERS.md. Quy tắc kiể
 
 ## Phase 03.1 • AI văn bản
 
-studio.js tách lựa chọn đang kiểm tra khỏi chế độ đang chạy. app.mjs kiểm tra Origin và dùng cookie kh31 HttpOnly, SameSite=Strict. backend/text/session.mjs giữ khóa và trạng thái trong RAM theo phiên trình duyệt và dự án. adapters.mjs cố định máy chủ, hỗ trợ hủy qua AbortSignal và lọc lỗi. workflow.mjs kiểm tra phiên, rev, model, xác nhận và ngân sách trước khi tạo nội dung. Kiểm tra kết nối chỉ dùng GET phía nhà cung cấp. Không tự đổi model hoặc trả kết quả Mock khi Live lỗi.
+studio.js tách lựa chọn đang kiểm tra khỏi chế độ đang chạy. app.mjs kiểm tra Origin và dùng cookie kh31 HttpOnly, SameSite=Strict. Từ Local 13.4.2, backend/text/session.mjs chỉ giữ tham chiếu khóa và trạng thái. backend/ai/windows-vault.mjs thực hiện DPAPI và đối chiếu khóa trước khi dùng. adapters.mjs cố định máy chủ, hỗ trợ hủy qua AbortSignal và lọc lỗi. workflow.mjs kiểm tra phiên, rev, model, xác nhận và ngân sách trước khi tạo nội dung. Kiểm tra kết nối chỉ dùng GET phía nhà cung cấp. Không tự đổi model hoặc trả kết quả Mock khi Live lỗi.
 
 ## Phase 04 • Thư viện
 

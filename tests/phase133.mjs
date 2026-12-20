@@ -13,7 +13,7 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
 }
 
 // Reuse the local HTTP fixtures and teardown in phase132.mjs --connections.
-export async function connections({api,url,home,start,stop,key,directKey,router,direct,calls,other}){
+export async function connections({api,url,home,start,stop,key,directKey,router,direct,calls,other,setFault}){
  const evidence=process.env.KH_PHASE133_EVIDENCE||home
  mkdirSync(evidence,{recursive:true})
  const list=()=>api('access',{op:'list'})
@@ -26,9 +26,20 @@ export async function connections({api,url,home,start,stop,key,directKey,router,
  await api('access',grant)
  await api('access',grant,403)
  await api('access',{...base,op:'save'},400,{credential:key})
- await api('access',{...base,op:'save'},200,{credential:directKey})
+ if(initial.vault.supported){
+  await api('access',{...base,op:'save'},403,{credential:directKey})
+  assert(!(await list()).entries.find(x=>x.group==='text').hasKey)
+ }
  await api('access',{...base,op:'save',remember:true,confirmed:true,challenge:(await list()).challenge},400)
  assert(!(await list()).vault.saved.length)
+ if(initial.vault.supported){
+  const saved=await api('access',{...base,op:'save',remember:true,confirmed:true,challenge:(await list()).challenge},200,{credential:directKey})
+  assert(saved.entries.find(x=>x.group==='text').persisted)
+  const denied=await api('access',{...base,op:'activate',confirmed:true,challenge:saved.challenge},403)
+  assert.match(denied.error,/Chưa kiểm tra/)
+  assert.doesNotMatch(denied.error,/hết Token/)
+  await api('access',{...base,op:'forget',onDisk:true,confirmed:true,challenge:saved.challenge})
+ }
  assert.equal(calls().all,0)
  console.log('PASS session challenge, cross-provider refusal and no implicit persistence')
  assert(process.env.PW,'Chrome and PW required')
@@ -71,11 +82,14 @@ export async function connections({api,url,home,start,stop,key,directKey,router,
    console.log('PASS '+group+' Chrome 7 viewports')
   }
   await goto(page)
-  if(initial.vault.supported)assert(!await page.isChecked('#remember'))
+  assert.equal(await page.locator('#remember').count(),0)
+  const live=page.locator('[data-do="activate:text"]')
+  const save=page.locator('[data-do="save:text"]')
+  assert(await live.isDisabled()&&await save.isDisabled())
   await page.fill('#key',directKey)
-  if(initial.vault.supported)await page.check('#remember')
   await action('Lưu khóa');await marked()
   assert.equal(await page.inputValue('#key'),'')
+  assert(await save.isDisabled())
   await page.reload();await marked()
   const vault=path.join(tmpdir(),'KhungHinh','Accounts',createHash('sha256').update(home.toLowerCase()).digest('hex'),'openai.dpapi')
   if(initial.vault.supported){
@@ -83,11 +97,46 @@ export async function connections({api,url,home,start,stop,key,directKey,router,
   }
   await action('Cho phép kiểm tra Cloud');await idle()
   await page.locator('[data-do="test:text"]').focus()
-  await page.keyboard.press('Enter');await ready()
+  await page.keyboard.press('Enter')
+  await page.locator('#message').getByText('Đang kiểm tra Kịch bản…').waitFor()
+  await ready()
+  assert.match(await page.textContent('#message'),/Kiểm tra Kịch bản thành công/)
+  assert(await live.isEnabled())
+  for(const [fault,reason] of [['rate',/tần suất/],['quota',/hạn mức/],['auth',/không hợp lệ/]]){
+   setFault(fault)
+   await action('Kiểm tra kịch bản');await idle()
+   assert.match(await page.textContent('#message'),reason)
+   assert(await live.isDisabled())
+  }
+  setFault('')
+  await action('Kiểm tra kịch bản');await ready()
   assert.equal(calls().posts,0)
   await capture('connection')
   const peer=await context.newPage();await goto(peer)
   await peer.getByText('Đã kiểm tra · Live tắt',{exact:true}).waitFor()
+  await live.click();await idle()
+  const active=page.locator('#connection-text .ok')
+  assert.match(await active.textContent(),/Live đang bật/)
+  const previous=calls().all
+  await page.fill('#key',directKey)
+  await action('Lưu khóa');await idle()
+  assert.match(await active.textContent(),/Live đang bật/)
+  await page.check('#share')
+  await action('Lưu quyền dùng ảnh');await idle()
+  assert.equal(calls().all,previous)
+  assert.match(await active.textContent(),/Live đang bật/)
+  await action('Kiểm tra hình ảnh');await idle()
+  assert.match(await page.textContent('#connection-image'),/Đã kiểm tra · Live tắt/)
+  await page.uncheck('#share')
+  await action('Lưu quyền dùng ảnh');await idle()
+  assert(await page.locator('[data-do="activate:image"]').isDisabled())
+  assert.match(await active.textContent(),/Live đang bật/)
+  await page.fill('#key',directKey+'-replacement')
+  await action('Lưu khóa');await idle()
+  assert(await live.isDisabled())
+  await page.fill('#key',directKey)
+  await action('Lưu khóa');await idle()
+  assert(await live.isDisabled())
   await action('Tắt Cloud và Live');await idle()
   await peer.reload();await peer.waitForSelector('#key')
   assert.equal(await peer.getByText('Đã kiểm tra · Live tắt',{exact:true}).count(),0)
@@ -96,6 +145,15 @@ export async function connections({api,url,home,start,stop,key,directKey,router,
   if(initial.vault.supported){
    await action('Mở khóa đã ghi nhớ');await marked()
    assert.equal(calls().all,before)
+   await stop();await start()
+   await page.reload();await page.waitForSelector('#key')
+   assert(await live.isDisabled())
+   assert.equal(await page.inputValue('#key'),'')
+   await action('Mở khóa đã ghi nhớ');await idle()
+   assert.equal(calls().all,before)
+   await action('Cho phép kiểm tra Cloud');await idle()
+   await action('Kiểm tra kịch bản');await ready()
+   assert.equal(calls().all,before+1)
    await action('Quên trên máy');await idle()
    assert(!existsSync(vault))
   }
@@ -106,12 +164,13 @@ export async function connections({api,url,home,start,stop,key,directKey,router,
   assert.equal(calls().posts,0)
   console.log('PASS DPAPI, masked input, explicit grant, two tabs, disabled Live and no automatic POST')
   await stop();await start(true)
-  await goto(page)
+  await page.reload();await page.waitForSelector('#key')
   const offline=await list()
   assert(!offline.vault.supported)
-  const memory=await api('access',{...base,op:'save',remember:true,confirmed:true,challenge:offline.challenge},200,{credential:directKey})
-  assert(memory.notice&&memory.entries.find(x=>x.group==='text').hasKey)
+  const failed=await api('access',{...base,op:'save',remember:true,confirmed:true,challenge:offline.challenge},409,{credential:directKey})
+  assert.match(failed.error,/Windows/)
+  assert(!(await list()).entries.find(x=>x.group==='text').hasKey)
   assert.equal(calls().posts,0)
-  console.log('PASS unavailable Windows vault warns and falls back to RAM')
+  console.log('PASS unavailable Windows vault refuses to cache a key')
  }finally{await browser.close()}
 }
