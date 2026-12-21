@@ -1,6 +1,6 @@
 # Render Free · Portfolio Demo
 
-Tài liệu triển khai bên dưới mô tả nhánh công khai 13.4.5.1. Phase 14 chỉ được nghiệm thu trên máy. Không đồng bộ Blueprint cho nhánh này. Phase 14 hỗ trợ cùng hai biến máy chủ cho OpenAI. Chạy thử bằng sổ riêng và khóa giả, tuyệt đối không kết nối sổ Render khi kiểm thử.
+GitHub và Render có thể chạy hai commit khác nhau. So sánh commit trong /health với nhánh main sau mỗi lần triển khai. Kiểm thử dùng sổ riêng và khóa giả.
 
 [Website](https://khung-hinh-portfolio.onrender.com/) · [Readiness](https://khung-hinh-portfolio.onrender.com/ready) · [Health](https://khung-hinh-portfolio.onrender.com/health)
 
@@ -28,11 +28,15 @@ Thời gian từng request trong bảng kết quả gồm cả mạng. Để đo
 
 Blueprint và Dockerfile đặt `APP_MODE=portfolio`, `NODE_ENV=production` và `HOST=0.0.0.0`. Render cấp `PORT` và `RENDER_EXTERNAL_URL`. Có thể đặt `PUBLIC_ORIGIN` thành URL HTTPS của domain riêng. Giữ `DATABASE_URL` trống và `KH_TEXT_LIVE=0`. [Biến môi trường Render](https://render.com/docs/environment-variables) · [Cổng Web Service](https://render.com/docs/web-services)
 
-### OpenAI cho khách ở bản 13.4.5.1
+### OpenAI cho khách
 
 1. Kiểm tra vùng và suất PostgreSQL miễn phí trước khi đồng bộ [Blueprint](../../render.yaml). Blueprint yêu cầu `khung-hinh-trial-ledger` gói free, chặn IP bên ngoài và liên kết `KH_PORTFOLIO_DATABASE_URL` bằng mạng riêng. Với Web Service quản lý thủ công, đặt **Internal Database URL** của PostgreSQL riêng cùng vùng vào biến này trong **Environment**. Hết suất miễn phí thì giữ xưởng ở chế độ thủ công. Không tái sử dụng kho dự án. Render Free có thời hạn 30 ngày cho PostgreSQL. Khi hết hạn, giữ chức năng trả phí tắt nếu chưa khôi phục đầy đủ sổ.
 2. Chủ ứng dụng đặt khóa dự án OpenAI dành riêng cho bản dùng thử vào `KH_PORTFOLIO_OPENAI_KEY` tại đây rồi triển khai. Không đưa giá trị vào Git, Blueprint, ảnh hoặc chat. Không dùng khóa Kling. Bỏ biến khóa và triển khai lại để tắt. Thiếu một biến thì chỉ mở thao tác thủ công và Demo.
 3. Mở Cài đặt để kiểm tra [hạn mức](../architecture/BUDGET_CONTROL.md) mà không gọi OpenAI. Xác nhận dự toán mới gửi yêu cầu có phí. Kiểm thử ngoại tuyến bằng `node tests/portfolio-credit.mjs` với NODE_ENV=test, KH_TEXT_LIVE=0, TEMP riêng và KH_TEST_DATABASE_URL trỏ đến PostgreSQL loopback mới tên kh_trial_test. Bộ thử dùng khóa giả, chặn gọi nhà cung cấp và dùng hết sổ thử.
+
+Từ 14.1.1, mở /health ngoài phiên khách để xem trialStatus. NOT_CONFIGURED là thiếu cả hai biến. KEY_MISSING và KEY_FORMAT liên quan đến KH_PORTFOLIO_OPENAI_KEY. LEDGER_MISSING và LEDGER_FORMAT liên quan đến KH_PORTFOLIO_DATABASE_URL. Chỉ đặt giá trị trong Environment của đúng Web Service, không gửi giá trị qua chat. Khi phải thay biến, chọn Save and deploy để áp dụng cho bản đang chạy. Nếu cần đồng bộ mã mới, dùng Manual Deploy sau khi kiểm tra đúng commit.
+
+CONFIGURED chỉ xác nhận định dạng. Mở Cài đặt trong một phiên mới để đọc sổ PostgreSQL. Nếu sổ không truy cập được, kiểm tra trạng thái PostgreSQL hiện có. Không nối sang sổ trống hay nâng trần. Khi chưa có số dư, nút Cập nhật hạn mức chỉ kiểm tra lại và không cấp thêm tiền. Chỉ yêu cầu đã duyệt mới gửi OpenAI.
 
 Mỗi lựa chọn có cookie HttpOnly riêng theo đường dẫn, SQLite và kho media theo phiên. Phiên ngừng hoạt động 15 phút sẽ hết hạn. Dữ liệu tạm mất khi dịch vụ khởi động lại. Tải JSON để giữ bản nháp. Hai lựa chọn dùng chung giới hạn ba phiên đồng thời, một worker media mỗi phiên và 12 MiB mỗi tệp tải lên. Yêu cầu ghi bị từ chối khi kho tạm vượt 96 MiB. Export Timeline giới hạn 60 giây, 1.440 frame và 720p. Bản Linux hỗ trợ nhập hoặc thu âm trong trình duyệt, tùy quyền mic. Windows Speech chạy trên Local Windows.
 

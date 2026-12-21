@@ -8,7 +8,7 @@ import {config} from './config.mjs'
 import {drop,sessionFor,testConnection} from './text/session.mjs'
 import {AsyncLocalStorage} from 'node:async_hooks'
 import {klingPricing,moneyText} from './ai/pricing.mjs'
-import {hostedModels,credit} from './ai/portfolio-credit.mjs'
+import {hostedModels,credit,trialNotice} from './ai/portfolio-credit.mjs'
 
 const official=config.features.portfolioMode==='official'
 const trial=official&&process.env.KH_TRIAL_CREDIT==='1'&&process.connected
@@ -69,7 +69,7 @@ export function inspect(client,group,capability){
   if(Object.hasOwn(hostedModels,group)&&(!capability||capabilities[group]===capability)){
    const state=trial?'READY':'MISSING_API_KEY'
    return {...decision(group,'cloud','openai',hostedModels[group],state,trial?'Kiểm tra hạn mức khi lập dự toán.':
-    'OpenAI đang tạm ngưng. Bạn vẫn có thể tự viết kịch bản và tải ảnh lên.'),hosted:true}
+    'OpenAI đang tạm ngưng. '+trialNotice(process.env.KH_TRIAL_STATUS)+' Bạn vẫn có thể tự viết kịch bản và tải ảnh lên.'),hosted:true}
   }
   return result('MISSING_API_KEY',apiKeyRequired)
  }
@@ -102,6 +102,7 @@ async function overview(client){
  if(official){
   const allowance=trial?await credit().catch(()=>null):null
   return {portfolio:true,portfolioMode:'official',enabled:!!allowance,localControl:false,
+   notice:allowance?undefined:trialNotice(trial?'LEDGER_UNAVAILABLE':process.env.KH_TRIAL_STATUS),
    entries:Object.keys(groups).map(group=>inspect(client,group)),session:allowance?.session,trial:allowance?.trial}
  }
  const entries=Object.keys(groups).map(group=>{

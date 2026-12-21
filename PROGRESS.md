@@ -1,3 +1,11 @@
+# 14.1.1 · Dự án và OpenAI trên Portfolio
+
+Từ bản ghi màn hình, OpenAI bị tạm ngưng trước bước lập dự toán. Trước phát hành, GitHub và Render cùng ở fa8e397. /health trả trialConfigured=false, chưa thể kết luận hết số dư hoặc OpenAI từ chối khóa. Kiểm tra lại hai biến riêng trên máy chủ, bỏ khoảng trắng và dấu nháy bao ngoài. /health thêm mã trạng thái cấu hình. Cài đặt phân biệt cấu hình thiếu, không đọc được sổ và hết hạn mức. Không dùng khóa Local thay thế hay đặt lại sổ. Trần 0,50 USD mỗi phiên và 2 USD toàn đợt giữ nguyên.
+
+Thêm Xóa có xác nhận và Thùng rác dùng lại trạng thái DELETED cùng thao tác restore, giữ nguyên kiểm tra revision, việc đang chạy và media. Mẫu ngoài phiên có mục Xóa dự án trong menu. Kiểm thử trên bản sao tách biệt với Live tắt, không sử dụng khóa thật hoặc thay đổi dữ liệu cá nhân.
+
+Đạt npm test 16/16, phase134-cloud, phase134-browser, phase1341, local-launch, demo, portfolio, portfolio-credit với PostgreSQL 17 và OpenAI giả. Chrome xác nhận hủy xóa, tải lại, khôi phục đúng dự án và MP4. Docker full-portfolio 512 MiB chạy không có mạng, kiểm trạng thái, gói CapCut, MP4 và Range. Bằng chứng ngoài Git tại `output/phase14/check-135417/evidence/`. Bản này được phép push và triển khai. Đối chiếu /health sau khi Render áp dụng, chưa xác minh bằng yêu cầu AI có phí.
+
 # Phase 14 · Hạn mức OpenAI cho khách
 
 Theo yêu cầu tiếp theo, xưởng chính cho khách dùng khóa OpenAI của chủ ứng dụng để tạo kịch bản và ảnh. Cần có KH_PORTFOLIO_OPENAI_KEY và KH_PORTFOLIO_DATABASE_URL phía máy chủ. Chỉ giữ tiền sau xác nhận, trần 0,50 USD mỗi phiên và 2 USD cho toàn đợt. Không cấp quyền lưu khóa, tạo video Kling hay dùng AI thật ở Demo. Giữ kiểm tra hết hạn trước mỗi yêu cầu, chức năng hủy dựng và nhập thủ công. Không thay schema hay sổ hiện có.

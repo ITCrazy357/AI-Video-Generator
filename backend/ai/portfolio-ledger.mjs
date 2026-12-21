@@ -18,8 +18,25 @@ async function migrate(c){
  }else if(rows.length!==1||rows[0].version!==1||rows[0].checksum!==checksum)throw Error('Trial schema mismatch')
 }
 
-export function trialLedger(connectionString,key){
- const enabled=!!(connectionString&&/^postgres(ql)?:\/\//.test(connectionString)&&/^sk-(?!or-)[a-zA-Z0-9_-]{16,500}$/.test(key||''))
+// Render may paste a quoted value or a trailing newline. Never log the original input.
+function cleanSetting(raw){
+ const value=typeof raw==='string'?raw.trim():''
+ return /^(['"])(.*)\1$/.exec(value)?.[2].trim()??value
+}
+function configurationStatus(db,key){
+ if(!key&&!db)return 'NOT_CONFIGURED'
+ if(!key)return 'KEY_MISSING'
+ if(!/^sk-(?!or-)[a-zA-Z0-9_-]{16,500}$/.test(key))return 'KEY_FORMAT'
+ if(!db)return 'LEDGER_MISSING'
+ try{
+  const url=new URL(db)
+  if(!['postgres:','postgresql:'].includes(url.protocol)||!url.hostname)return 'LEDGER_FORMAT'
+ }catch{return 'LEDGER_FORMAT'}
+ return 'CONFIGURED'
+}
+export function trialLedger(dbValue,keyValue){
+ const connectionString=cleanSetting(dbValue),key=cleanSetting(keyValue)
+ const status=configurationStatus(connectionString,key),enabled=status==='CONFIGURED'
  let pool,ready=false
  async function request(visitor,claim={}){
   if(!enabled)return {ok:false}
@@ -53,5 +70,5 @@ export function trialLedger(connectionString,key){
    return {ok:false}
   }finally{c?.release()}
  }
- return {enabled,request,close:()=>pool?.end()}
+ return {enabled,status,request,close:()=>pool?.end()}
 }

@@ -6,6 +6,8 @@ Trang chủ hiển thị sáu mẫu công khai trước khi tạo phiên. `/port
 
 `POST /portfolio/session` mở xưởng chính bằng cookie HttpOnly. `POST /pipeline` chỉ cho `op=story` với projects, open, status, save, still, capcut, render và cancelRender. Xưởng chính cho phép thêm quote và submit riêng với text và imageAI khi có tài trợ. Chặn mọi poll và tác vụ Kling. Dự toán chưa trừ trần, gửi sau xác nhận phải giữ được tiền trong cả hai sổ. `POST /access` chỉ cho list/check. Không nhận khóa khách.
 
+Dự án dùng POST /delete với id và rev để chuyển vào thùng rác. POST /list cung cấp trạng thái DELETED, POST /restore với id và rev hiện tại khôi phục lại ACTIVE. Không xóa media khỏi kho. Không nhận revision cũ hoặc cho phép khách truy cập kho khác.
+
 ## Giao diện Local 13.4
 
 Mở trang HTML để nhận phiên. Dùng POST cùng Origin tới `/pipeline`, `op=story`. Các thao tác thay đổi dùng `id` và `rev` dự án. Khi nhận 409, đối chiếu phiên bản trước khi lưu tiếp.

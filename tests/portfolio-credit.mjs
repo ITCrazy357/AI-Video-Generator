@@ -12,6 +12,15 @@ assert.equal(process.env.NODE_ENV,'test')
 assert.equal(process.env.KH_TEXT_LIVE,'0')
 assert.match(db??'',/^postgresql:\/\/[^/]+@127\.0\.0\.1:\d+\/kh_trial_test$/)
 const key='sk-'+'fixture'.repeat(4)
+for(const [connection,secret,status] of [
+ ['','','NOT_CONFIGURED'],[db,'','KEY_MISSING'],[db,'sk-or-'+'fixture'.repeat(4),'KEY_FORMAT'],
+ ['',key,'LEDGER_MISSING'],['postgresql://',key,'LEDGER_FORMAT'],[db,'  "'+key+'"  ','CONFIGURED']
+]){
+ const ledger=trialLedger(connection,secret)
+ assert.equal(ledger.status,status)
+ assert.equal(ledger.enabled,status==='CONFIGURED')
+}
+console.log('PASS separate configuration states and whitespace, no credentials in diagnostics')
 const probe=createServer().listen(0,'127.0.0.1')
 await once(probe,'listening')
 const port=probe.address().port
@@ -20,7 +29,7 @@ const url='http://127.0.0.1:'+port
 execFileSync(mediaTools().ffmpeg,['-v','error','-n','-f','lavfi','-i','color=blue:s=720x1280','-frames:v','1',process.env.TEMP+'/trial-fixture.png'],{windowsHide:true})
 const server=spawn(process.execPath,['--import','./tests/portfolio-fixture.mjs','app.mjs'],{windowsHide:true,stdio:['ignore','pipe','inherit','ipc'],env:{
  ...process.env,APP_MODE:'portfolio',NODE_ENV:'test',HOST:'127.0.0.1',PORT:String(port),PUBLIC_ORIGIN:url,
- KH_PORTFOLIO_OPENAI_KEY:key,KH_PORTFOLIO_DATABASE_URL:db,DATABASE_URL:'',DATABASE_DRIVER:'none',STORAGE_PROVIDER:'public',MEDIA_WORKERS_ENABLED:'0'
+ KH_PORTFOLIO_OPENAI_KEY:'  "'+key+'"  ',KH_PORTFOLIO_DATABASE_URL:' '+db+' ',DATABASE_URL:'',DATABASE_DRIVER:'none',STORAGE_PROVIDER:'public',MEDIA_WORKERS_ENABLED:'0'
 }})
 try{
  await Promise.race([once(server.stdout,'data'),once(server,'exit').then(()=>{throw Error('startup')})])
@@ -40,6 +49,7 @@ try{
  assert.equal(initial.trial,2000000000)
  assert.equal(initial.session,500000000)
  assert.equal(initial.enabled,true)
+ assert.equal((await (await fetch(url+'/health')).json()).trialStatus,'CONFIGURED')
  if(process.env.PW){
   const browser=await createRequire(import.meta.url)(process.env.PW).chromium.launch({channel:'chrome',args:['--disable-background-networking']})
   try{

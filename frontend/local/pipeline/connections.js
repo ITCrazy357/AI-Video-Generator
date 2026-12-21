@@ -59,7 +59,8 @@ function keyPanel(group){
  const video=group==='video',name=video?'Kling AI':'OpenAI'
  if(portfolio)return '<h2>'+name+'</h2>'+(video?'<p>Chưa mở trên bản dùng thử.</p>'+status('video'):
   '<p id="key-state">'+(info.enabled?'Chủ ứng dụng chi trả.':'OpenAI đang tạm ngưng.')+'</p>'+
-  '<small>Chỉ gửi nội dung khi bạn xác nhận dự toán. Tránh gửi dữ liệu riêng tư.</small>'+status('text')+status('image'))
+  (info.enabled?'<small>Chỉ gửi nội dung khi bạn xác nhận dự toán. Tránh gửi dữ liệu riêng tư.</small>':
+   '<small>'+esc(info.notice)+' Bạn có thể dán kịch bản và tải ảnh lên.</small>')+status('text')+status('image'))
  const current=entry(group),disk=onDisk(group)
  const state=current.persisted?'Đã lưu khóa trên Windows · Đang dùng trong phiên':
   current.hasKey?'Đã lưu khóa trong phiên'+(disk?' · Có bản lưu trên Windows':''):
@@ -83,7 +84,7 @@ let projects,canReview
 function trialLimits(){
  return (info.enabled?'<div class="row between"><span>Phiên này còn</span><b>'+money(info.session)+' / 0,50 USD</b></div>'+
   '<div class="row between"><span>Toàn đợt còn</span><b>'+money(info.trial)+' / 2,00 USD</b></div>':
-  '<p>Tối đa 0,50 USD mỗi phiên và 2,00 USD cho toàn đợt.</p>')+
+  '<p>Chưa đọc được số dư. Giới hạn tối đa là 0,50 USD mỗi phiên và 2,00 USD cho toàn đợt.</p>')+
   '<small>Một kịch bản và hai ảnh không dùng ảnh tham chiếu vừa đủ 0,50 USD. Khoản đã giữ không tự hoàn lại.</small>'+
   '<details><summary>Giới hạn phiên dùng thử</summary><p>Video tối đa 60 giây, 30 clip và 4 lần dựng. Mỗi tệp tối đa 12 MiB, kho tạm 96 MiB. Tải kết quả trước khi rời xưởng. Dữ liệu tạm có thể mất khi máy chủ khởi động lại hoặc sau 15 phút không hoạt động.</p></details>'
 }
@@ -217,7 +218,7 @@ export async function start(){
   page.onclick=e=>{
    if(e.target.dataset.do!=='refresh'||page.inert)return
    page.inert=true
-   safe(async()=>{try{await load();report('Đã cập nhật hạn mức.')}finally{page.inert=false}})
+   safe(async()=>{try{await load();report(info.enabled?'Đã cập nhật hạn mức.':info.notice,!info.enabled)}finally{page.inert=false}})
   }
   return
  }

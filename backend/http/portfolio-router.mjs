@@ -93,7 +93,10 @@ function startGuest(token,mode){
    KH_PORTFOLIO_GUEST:'1',KH_PORTFOLIO_MODE:mode,KH_GUEST_GATEWAY:guest.key,KH_HOME:dir,DATABASE_DRIVER:'sqlite',DATABASE_URL:'',STORAGE_PROVIDER:'local',
    KH_LOCAL_CATALOG_PORT:'0',KH_TEXT_LIVE:'0',KHUNG_HINH_NO_BROWSER:'1',MEDIA_WORKERS_ENABLED:'1',
    MAX_MEDIA_WORKERS:'1',MAX_JSON_BYTES:String(writeBodyLimit)}
-  if(mode==='official'&&trial.enabled)env.KH_TRIAL_CREDIT='1'
+  if(mode==='official'){
+   env.KH_TRIAL_STATUS=trial.status
+   if(trial.enabled)env.KH_TRIAL_CREDIT='1'
+  }
   guest.child=fork(app,[],{env,serialization:'advanced',execArgv:['--max-old-space-size=64'],windowsHide:true,
    detached:process.platform!=='win32',stdio:['ignore','ignore','inherit','ipc']})
   guest.port=new Promise((resolve,reject)=>{
@@ -256,7 +259,8 @@ export async function handleRequest(req,res){
    check(req.headers.origin===config.origin&&!req.headers['x-key']&&!req.headers.authorization,'Yêu cầu Portfolio không hợp lệ.',403)
   }
   if(!guest){
-   if(read&&name==='health')return send({ok:true,appMode:'portfolio',portfolioMode:mode,needsSession:true,workspaceVersion,commit,liveText:'disabled',trialConfigured:mode==='official'&&trial.enabled})
+   if(read&&name==='health')return send({ok:true,appMode:'portfolio',portfolioMode:mode,needsSession:true,workspaceVersion,commit,liveText:'disabled',trialConfigured:mode==='official'&&trial.enabled,
+    trialStatus:mode==='official'?trial.status:undefined})
    // Opening the shared UI, including link previews, must not take a worker slot.
    if(read&&mode==='official'&&pages.has(name)){
     res.writeHead(200,{'Content-Type':'text/html;charset=utf-8','Content-Length':shell.length})

@@ -64,6 +64,9 @@ article,.panel,aside,.empty{border:1px solid var(--line);border-radius:16px;back
 .film,.cover span{font-size:3.4rem;color:var(--amber)}
 .cover{display:grid;place-items:center;aspect-ratio:16/9;background:linear-gradient(145deg,#393947,#20232a);border-radius:15px 15px 0 0;overflow:hidden}
 .cover img,.cover video{width:100%;height:100%;object-fit:cover}
+.grid button[data-do=delete]{color:#ffb4aa}
+.grid .row>button[data-do=delete]{margin-left:auto;background:transparent}
+.grid button[data-do=delete]:hover{border-color:#ffb4aa;background:#412220}
 .menu{position:relative}
 .menu summary{list-style:none;padding:6px}
 .menu .stack{position:absolute;z-index:2;right:0;background:#242933;padding:8px;gap:3px;min-width:180px;border-radius:12px;box-shadow:0 12px 32px #0008}

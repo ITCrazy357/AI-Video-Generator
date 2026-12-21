@@ -20,6 +20,18 @@ export function trialQuantities(group,input,images){
  return {inputToken:10000,outputToken:5000,imageInputToken:images.length*6250}
 }
 
+const reasons={
+ NOT_CONFIGURED:'Máy chủ chưa nhận khóa OpenAI và cấu hình sổ hạn mức.',
+ KEY_MISSING:'Máy chủ chưa nhận khóa OpenAI của chủ ứng dụng.',
+ KEY_FORMAT:'Khóa OpenAI trên máy chủ chưa đúng định dạng.',
+ LEDGER_MISSING:'Máy chủ chưa có địa chỉ sổ hạn mức.',
+ LEDGER_FORMAT:'Địa chỉ sổ hạn mức trên máy chủ chưa đúng định dạng.',
+ LEDGER_UNAVAILABLE:'Chưa đọc được sổ hạn mức. Hãy thử lại sau.'
+}
+export function trialNotice(status){
+ return Object.hasOwn(reasons,status)?reasons[status]:reasons.NOT_CONFIGURED
+}
+
 const pending=new Map()
 function receive(reply){
  if(reply?.type==='trial-credit')pending.get(reply.id)?.(reply)
@@ -35,7 +47,7 @@ export function credit(request={}){
    clearTimeout(timeout)
    if(!pending.size)process.off('message',receive)
    if(reply?.ok)return resolve(reply)
-   reject(new PublicError(reply?.denied?'Hạn mức OpenAI không đủ. Bạn vẫn có thể làm thủ công.':'OpenAI tạm ngưng. Bạn vẫn có thể làm thủ công.',reply?.denied?409:503))
+   reject(new PublicError(reply?.denied?'Hạn mức OpenAI không đủ. Bạn vẫn có thể làm thủ công.':trialNotice('LEDGER_UNAVAILABLE'),reply?.denied?409:503))
   }
   const timeout=setTimeout(done,12000)
   pending.set(id,done)
