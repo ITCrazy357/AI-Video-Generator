@@ -1,6 +1,6 @@
 # Cơ sở dữ liệu
 
-Phase 14 không khởi tạo sổ phí của khách và không đổi schema dự án. Bộ thử vẫn kiểm tra khả năng đọc, ràng buộc và chống ghi trùng trên PostgreSQL tạm.
+Phase 14 sử dụng lại sổ dự toán của bản 13.4.4 khi có cấu hình tài trợ. Không đổi schema hay đặt lại số tiền đã giữ.
 
 Portfolio 13.4.4 dùng PostgreSQL riêng cho hạn mức, tách khỏi kho dự án. Migration 1 trong `backend/ai/portfolio-ledger.mjs` kiểm tra checksum ở `kh_trial_schema`. Bảng `kh_trial_reservations` chỉ lưu token UUID duy nhất, mã khách UUID do máy chủ cấp, số tiền theo phần tỷ USD và thời điểm. Sau khi mở lại, máy chủ cộng toàn bộ khoản đã giữ. Không thay sổ bằng database trống trong cùng đợt. Khi mất sổ, giữ OpenAI tắt cho đến khi phục hồi và đối chiếu toàn bộ khoản đã gửi. SQLite và media của từng khách vẫn là dữ liệu tạm.
 

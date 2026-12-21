@@ -1,6 +1,6 @@
 # Render Free · Portfolio Demo
 
-Tài liệu triển khai bên dưới mô tả nhánh công khai 13.4.5.1. Phase 14 chỉ được nghiệm thu trên máy. Không đồng bộ Blueprint cho nhánh này. Xưởng khách Phase 14 chặn AI thật và không đọc khóa hay kết nối sổ phí của Render.
+Tài liệu triển khai bên dưới mô tả nhánh công khai 13.4.5.1. Phase 14 chỉ được nghiệm thu trên máy. Không đồng bộ Blueprint cho nhánh này. Phase 14 hỗ trợ cùng hai biến máy chủ cho OpenAI. Chạy thử bằng sổ riêng và khóa giả, tuyệt đối không kết nối sổ Render khi kiểm thử.
 
 [Website](https://khung-hinh-portfolio.onrender.com/) · [Readiness](https://khung-hinh-portfolio.onrender.com/ready) · [Health](https://khung-hinh-portfolio.onrender.com/health)
 

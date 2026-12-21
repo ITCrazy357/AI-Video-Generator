@@ -118,7 +118,7 @@ try{
   assert.equal(blocked.state,'MISSING_API_KEY')
   assert.equal(blocked.allowed,false)
   if((group==='text'&&capability==='screenplay')||(group==='image'&&capability==='textToImage')){
-   assert.equal(blocked.portfolio,true)
+   assert.equal(blocked.hosted,true)
    assert.match(blocked.message,/tạm ngưng/)
   }
   else assert.equal(blocked.message,apiKeyRequired)
@@ -163,6 +163,7 @@ try{
  await story('quote',{kind:'veo'},403)
  await story('poll',{kind:'poll'},403)
  await story('quote',{kind:'text'},403)
+ await story('quote',{kind:'imageAI'},403)
  await post(demo+'/pipeline',other,{op:'story',action:'projects'},403)
  d.scenes[0].shots[0].video=clip.id
  d.scenes[0].shots[0].approved=true

@@ -12,7 +12,7 @@ Tại [Dự án gần đây](https://khung-hinh-portfolio.onrender.com/), chọn
 
 Để tự làm từ đầu, chọn **Tạo video**. Dán kịch bản, mỗi dòng một cảnh. Chọn **Dùng nguyên văn**, duyệt nội dung rồi tải ảnh hoặc nhập clip. Duyệt clip, thêm giọng đọc hoặc chọn xuất không lời. Tải kết quả trước khi phiên kết thúc.
 
-Trong [Portfolio của Phase 14](docs/user-guide/PORTFOLIO_GUIDE.md), khách dùng tư liệu mẫu hoặc tự nhập, không có quyền gọi AI thật hay lưu khóa.
+Trong [Portfolio của Phase 14](docs/user-guide/PORTFOLIO_GUIDE.md), mở **Cài đặt → Cập nhật hạn mức**. Khi có tài trợ, khách có thể tạo kịch bản và ảnh OpenAI sau khi duyệt dự toán. Trần giữ là 0,50 USD mỗi phiên và 2 USD chung. Kling chỉ có trên máy cá nhân.
 
 ## Chạy trên máy
 

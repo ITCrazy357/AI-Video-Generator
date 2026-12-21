@@ -1,3 +1,11 @@
+# Phase 14 · Hạn mức OpenAI cho khách
+
+Theo yêu cầu tiếp theo, xưởng chính cho khách dùng khóa OpenAI của chủ ứng dụng để tạo kịch bản và ảnh. Cần có KH_PORTFOLIO_OPENAI_KEY và KH_PORTFOLIO_DATABASE_URL phía máy chủ. Chỉ giữ tiền sau xác nhận, trần 0,50 USD mỗi phiên và 2 USD cho toàn đợt. Không cấp quyền lưu khóa, tạo video Kling hay dùng AI thật ở Demo. Giữ kiểm tra hết hạn trước mỗi yêu cầu, chức năng hủy dựng và nhập thủ công. Không thay schema hay sổ hiện có.
+
+Kiểm thử tách biệt với Live tắt, OpenAI giả và PostgreSQL 17 trên loopback. Một kịch bản và hai ảnh dùng vừa 0,50 USD. Chặn lệnh tiếp theo, lệnh trùng và ghi vượt trần từ nhiều kết nối đồng thời. Thử khởi động lại, mất sổ và hết phiên. Chrome 1366×768 và 390×844 hiển thị hai số dư. Hồi quy 16/16, portfolio, demo, phase134-browser, phase134-cloud đều đạt. Bằng chứng ngoài Git tại `output/phase14/evidence-01a29485/openai/`.
+
+Render vẫn chạy fa8e397, kiểm tra /health trả trialConfigured=false. Đã thử bản sao đúng commit đó bằng PostgreSQL riêng và khóa giả. Chưa xác minh tài khoản thật, chưa gọi API tính phí, chưa thay biến môi trường, chưa push hoặc triển khai bản này.
+
 # Phase 14 · Nghiệm thu cục bộ từ 87c8aa6
 
 Tách nhánh `codex/phase-14-local` để giữ nguyên máy chủ hiện tại và Render. Phạm vi cuối cùng theo yêu cầu mới nhất là OpenAI, Kling AI và khách dùng mẫu không gọi Cloud. Không thay AGENTS, không đụng kho dự án cá nhân hay dịch vụ đang chạy. Mốc đo tại 87c8aa6 ngay trước chỉnh sửa. Git quản lý 414 tệp với 11.958.744 byte tại mốc này. Kho chính có data 224.418.070, storage 32.453.835, output 14.808.839.550, tools 168.633.671, examples 20.013.840 và node_modules 475.189 byte. Các phạm vi có thể giao nhau. Giữ nguyên để bảo toàn tệp nguồn và tham chiếu.

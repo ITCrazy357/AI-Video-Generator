@@ -39,7 +39,7 @@ Dòng nguyên nhân cho biết tình trạng cụ thể. Không suy ra tài kho�
 - Cloud mặc định chưa cấu hình. KH_TEXT_LIVE tắt mặc định. Máy chủ đang chạy tắt Live. Không có tác vụ trả phí trong kiểm thử. Chỉ READY sau kiểm tra adapter thành công. Session cũ của dự án không tự cấp quyền.
 - Local không đọc khóa. Nếu quản trị viên cấu hình KH_LOCAL_CATALOG_PORT từ 1024 đến 65535, Kiểm tra kết nối đọc GET http://127.0.0.1:PORT/models với timeout 3 giây và không theo redirect. Hợp đồng JSON nội bộ có mảng models chứa id và group là tên tab. Không quét cổng. Tìm thấy model vẫn cần adapter sinh nội dung tương ứng. LOCAL_READY dành cho adapter hoạt động trong tương lai.
 - MOCK phải được chọn và lưu riêng trong từng tab nhóm ở khu vực kiểm thử. Không gọi dịch vụ ngoài. Harness hồi quy cũ chủ động đặt KH_AI_MODE=mock trên máy chủ thử. Chế độ này không làm các provider chưa tích hợp báo thành công.
-- Trên Portfolio, máy chủ gắn chế độ theo phiên. Demo dùng Mock đã triển khai cho quy trình mẫu. Trong xưởng chỉnh sửa, mọi capability AI đã khai báo trả `MISSING_API_KEY` và câu “Cần cung cấp API key để sử dụng chức năng AI này.” API công khai từ chối lưu khóa và Live vẫn tắt. Tự soạn kịch bản, trích xuất dữ liệu có cấu trúc, lập storyboard cục bộ và FFmpeg chạy với quyền hiện có.
+- Xưởng chính Portfolio chỉ tài trợ hai quyền OpenAI là screenplay và textToImage cho quy trình bốn bước. Lệnh gửi phải qua xác nhận và [giữ hạn mức](BUDGET_CONTROL.md). Khách không lưu khóa, bật Live hay tạo video AI. Thiếu cấu hình thì dùng kịch bản và tư liệu tự nhập. Demo chỉ dùng Mock.
 
 ## Kiểm thử
 

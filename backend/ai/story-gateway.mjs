@@ -15,7 +15,8 @@ import {tokenFor,digest} from '../pipeline/store.mjs'
 import {shotsOf} from '../../shared/story.mjs'
 import {resolveModel} from './routing.mjs'
 import {moneyText,quote} from './pricing.mjs'
-import {budgets,settle,markContent,usageEntry} from './ledger.mjs'
+import {budgets,saveBudget,settle,markContent,usageEntry} from './ledger.mjs'
+import {credit,allowance,trialQuantities,sessionLimit} from './portfolio-credit.mjs'
 import {executeMetered} from './gateway.mjs'
 import {scriptPrompt,writeStory,openAIImage} from './story-openai.mjs'
 import {createKling,fetchKling,downloadKling} from './kling.mjs'
@@ -84,7 +85,11 @@ export async function storyAI(b,client,validate){
   unit='1 clip '+seconds+' giây × '+moneyText(session.pricing.rates[0].amount)+' USD/giây (giá bạn xác nhận) · 720p · '+d.ratio+' · không tiếng · dùng '+(q.frames/24).toFixed(2)+' giây'
  }
  const shown=group==='text'?prompt.messages.map(x=>x.content).join('\n'):prompt
- const credential=await resolveCredential(session.key)
+ let credential=session.hosted?null:await resolveCredential(session.key)
+ if(session.hosted){
+  quantities=trialQuantities(group,quantities,images)
+  if(group==='image')unit='1 ảnh PNG · '+d.ratio+' · '+images.length+' ảnh tham chiếu'
+ }
  check(!credential||!shown.includes(credential),'Nội dung chứa khóa.')
  const source=images.map(m=>[m.id,m.sha])
  // A new rate must not make an uncertain or pending video eligible for resubmission.
@@ -93,6 +98,15 @@ export async function storyAI(b,client,validate){
  const operation=tokenFor(id,task,inputHash,group==='text'?d.scenes.map(s=>s.id):group==='image'?s.image:q.video)
  const amount=quote(selection.pricing,quantities)
  check(amount.state==='ESTIMATED'&&amount.amount>0,'Chưa có đơn giá.',403)
+ let remaining
+ if(session.hosted){
+  check(amount.amount===allowance(group,images.length),'Giá đã đổi. Tạm dừng OpenAI.',403)
+  const balance=await credit()
+  remaining=Math.min(balance.session,balance.trial)
+  check(remaining>=amount.amount,'Hạn mức OpenAI không đủ. Bạn vẫn có thể làm thủ công.',409)
+  if(!(await budgets(id)).some(x=>x.scope==='PROJECT'))
+   await saveBudget(id,{scope:'PROJECT',revision:0,usd:moneyText(sessionLimit),parallel:5})
+ }
  const policies=(await budgets(id)).filter(x=>x.scope==='PROJECT'||x.scope==='PROVIDER'&&x.target===selection.provider||x.scope==='SHOT'&&group!=='text'&&x.target===q?.id)
  const policy=policies.find(x=>x.scope==='PROJECT')
  check(policy&&policies.every(x=>x.remaining>=amount.amount),'Thiếu ngân sách. Kiểm tra giới hạn chi phí và các khoản đang giữ.',409)
@@ -103,6 +117,9 @@ export async function storyAI(b,client,validate){
  if(b.action==='quote'){
   const confirmation=uid()
   offers.set(session,{confirmation,binding,until:Date.now()+300000})
+  if(session.hosted)return {confirmation,images:images.map(m=>m.id),amount:amount.amount,summary:[selection.model,unit,
+   'Dùng '+moneyText(amount.amount)+' USD từ hạn mức dùng thử · còn '+moneyText(remaining)+' USD trước khi gửi.',
+   'Chủ ứng dụng chi trả. Nội dung dưới đây sẽ gửi tới OpenAI. Hạn mức đã giữ không hoàn lại kể cả khi yêu cầu lỗi.',...images.map(x=>'Gửi ảnh '+x.id),shown].join('\n\n')}
   return {confirmation,images:images.map(m=>m.id),amount:amount.amount,summary:[selection.model,unit,'Dự toán giữ '+moneyText(amount.amount)+' USD · đang giữ '+moneyText(policy.held)+' USD · còn '+moneyText(policy.remaining)+' USD',
    'Đây là ngân sách nội bộ. Phí thực cần đối soát.',...images.map(x=>'Gửi ảnh '+x.id),shown].join('\n\n')}
  }
@@ -114,6 +131,13 @@ export async function storyAI(b,client,validate){
   story:{revision:p.rev,ratio:d.ratio,seconds,source:group==='video'?pictureHash(s,q,d):null}},{
   authorize:async()=>{await current(p);check(session===liveSession(client,group,capability),'Phiên đã đổi.',403)},
   submit:async()=>{
+   if(session.hosted){
+    try{
+     const granted=await credit({token,group,refs:images.length,amount:amount.amount})
+     check(granted.key&&!shown.includes(granted.key),'Không gửi được nội dung này.',403)
+     credential=granted.key
+    }catch(error){throw Object.assign(error,{notAccepted:true,state:'TRIAL_BLOCKED'})}
+   }
    const signal=AbortSignal.timeout(180000)
    if(group==='video'){
     const job=await createKling({first:images[0],seconds,key:credential,prompt,signal,token})

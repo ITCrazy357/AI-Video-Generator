@@ -30,7 +30,7 @@ export function notify(info,action){
   modal.querySelector('button').onclick=()=>modal.close()
  }
  modal.querySelector('#aiMessage').textContent=info.message
- modal.querySelector('.aiPrimary').textContent=info.portfolio?'Xem Cài đặt':'Cấu hình API'
+ modal.querySelector('.aiPrimary').textContent=info.hosted?'Xem hạn mức':'Cấu hình API'
  const list=modal.querySelector('dl');list.replaceChildren()
  for(const [name,value] of [['Nhóm',groups[info.group][1]],['Thao tác',action],['Nhà cung cấp',providers[info.provider]||'Chưa chọn'],['Model',info.model],['Nguyên nhân',info.reason!==info.message?info.reason:null]]){
   if(!value)continue

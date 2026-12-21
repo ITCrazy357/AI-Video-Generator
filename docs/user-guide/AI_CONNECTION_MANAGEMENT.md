@@ -29,4 +29,4 @@ Máy chủ nhận khóa qua X-Key trên loopback khi lưu. Bản mã DPAPI nằm
 - Với Kling đang chờ, chọn **Kiểm tra tác vụ Kling** ở clip tương ứng để lấy kết quả, kể cả khi lần tải trước bị lỗi. Dùng đúng tài khoản đã gửi. Thao tác này không tạo clip mới.
 - Với tác vụ Veo cũ, tra cứu mã trong lịch sử phí, lấy clip bên Google Cloud rồi dùng **Nhập clip**. Chỉ đối soát khi đã có chứng từ. Khung Hình không gọi Google hoặc chuyển tác vụ cũ sang Kling.
 - Khi chưa rõ việc gửi hoặc phí thực, kiểm tra lịch sử theo dự án. Chọn đối soát, nhập mã dòng chứng từ và số tiền đã xác minh. Chỉ chọn 0 khi có chứng từ xác nhận không bị tính phí. Không dùng mã API làm bằng chứng. Lịch sử cũ giữ tên nhà cung cấp tại thời điểm phát sinh.
-- Khóa đã ghi nhớ của dịch vụ cũ được giữ nguyên trên ổ đĩa. Luồng mới không mở lại hoặc sử dụng chúng. Demo và Portfolio không được kết nối Cloud.
+- Khóa đã ghi nhớ của dịch vụ cũ được giữ nguyên trên ổ đĩa. Luồng mới không mở lại hoặc sử dụng chúng. Demo dùng Mock. [Portfolio](PORTFOLIO_GUIDE.md) chỉ dùng OpenAI do chủ ứng dụng tài trợ cho kịch bản và ảnh. Khách không được lưu khóa.

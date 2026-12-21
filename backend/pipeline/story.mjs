@@ -93,7 +93,8 @@ export async function storyAction(b,client,add,command){
  check(config.features.localWorkspace&&config.features.portfolioMode!=='demo','Không mở trong Demo.',403)
  if(config.features.portfolioGuest){
   const manual=['projects','open','status','save','still','capcut','render','cancelRender']
-  check(manual.includes(b.action),
+  const sponsored=config.features.portfolioMode==='official'&&['quote','submit'].includes(b.action)&&['text','imageAI'].includes(b.kind)
+  check(manual.includes(b.action)||sponsored,
    'Thao tác chưa mở trên bản dùng thử.',403)
  }
  if(b.action==='projects'){

@@ -8,9 +8,7 @@ Gateway chỉ giữ ngân sách nếu đủ quyền, capability, model, giá đ�
 
 ## Portfolio trên nhánh Phase 14
 
-Mọi phiên khách đều bị chặn trước bước dự toán và gửi, kể cả khi còn biến môi trường của bản trước. Không truy cập sổ PostgreSQL của Render.
-
-## Lịch sử hạn mức Portfolio 13.4.4–13.4.5.1
+Chỉ mở hai tác vụ OpenAI trong xưởng chính khi cấu hình máy chủ hợp lệ. Dùng chung cơ chế và sổ dự toán từ 13.4.4. Một kịch bản và hai ảnh không kèm ảnh tham chiếu dùng trọn 0,50 USD của phiên.
 
 Khách không sửa ngân sách hoặc khóa. Xưởng chính có trần dự toán 0,50 USD mỗi phiên, 2 USD cho toàn bộ đợt, không đặt lại theo ngày. Tất cả dự án trong phiên cùng dùng trần này. Demo chỉ mô phỏng. Máy chủ cấp ngân sách dự án khi lập dự toán đầu tiên. Sau khi xác nhận, SQLite giữ yêu cầu theo dự án. Tiến trình cha khóa giao dịch PostgreSQL, tính lại cả hai số dư và ghi khoản giữ duy nhất trước khi cho phép gửi. Thiếu cấu hình, lỗi sổ, phản hồi trễ, trùng token hay thiếu hạn mức đều chặn gửi. Không tự hoàn khoản PostgreSQL kể cả khi mất phản hồi hoặc nhà cung cấp từ chối.
 
