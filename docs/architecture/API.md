@@ -1,10 +1,10 @@
 # API cục bộ
 
-## Portfolio 13.4.5
+## Portfolio Phase 14
 
 Trang chủ hiển thị sáu mẫu công khai trước khi tạo phiên. `/portfolio` trỏ tới `/`. `/showcase` giữ trang giới thiệu và hai lựa chọn. Khi `/health` trả `needsSession: true`, ứng dụng mở phiên qua POST có Origin hợp lệ trước khi sửa. Với `Accept: application/json`, máy chủ trả 200 kèm cookie cho phiên mới. Biểu mẫu cũ nhận 303. Mỗi tiến trình khách tạo sáu dự án riêng từ đầu vào cho phép. Thao tác open nhận mã mẫu và trả UUID thật của phiên. Ghi và tải media dùng UUID của dự án đó.
 
-`POST /portfolio/session` mở xưởng chính bằng cookie HttpOnly. `POST /pipeline` chỉ cho phép `op=story` với projects, open, status, save, still, capcut, render và quote/submit cho text hoặc imageAI. Cấm poll, Kling, tạo pipeline tùy ý và nhận khóa khách. `POST /access` chỉ cho list/check. List trả enabled, session và trial theo phần tỷ USD khi đọc được hạn mức. `GET /health` ngoài phiên báo phiên bản, commit Render nếu có và trialConfigured. Cờ này chỉ xác nhận có cấu hình. Demo có cookie riêng và chỉ dùng Mock.
+`POST /portfolio/session` mở xưởng chính bằng cookie HttpOnly. `POST /pipeline` chỉ cho `op=story` với projects, open, status, save, still, capcut, render và cancelRender. Chặn quote, submit và poll cho khách. `POST /access` chỉ cho list/check. Không nhận khóa khách.
 
 ## Giao diện Local 13.4
 
@@ -16,6 +16,7 @@ Mở trang HTML để nhận phiên. Dùng POST cùng Origin tới `/pipeline`, 
 | still, legacy | Dựng ảnh đã duyệt bằng FFmpeg hoặc liên kết lại clip cũ thành nguồn mới. |
 | capcut | Clip đã duyệt nếu có shot, nếu không thì bộ tư liệu và danh sách thiếu. Có thể tải khi chưa render. |
 | render | Tạo sequence mới, ghim revision và chạy từ FINAL_RENDER tới FINAL_VERIFICATION và DELIVERY. Chỉ trả liên kết MP4 sau kiểm tra. |
+| cancelRender | Dừng lần xuất đang chạy của đúng dự án, revision và run. Giữ nguồn, chỉ chuyển trạng thái qua lệnh cancel của worker. |
 | quote, submit, poll | Tác vụ text, imageAI hoặc kling. Mỗi submit cần confirmation gắn với phiên, dữ liệu, model, ngân sách và revision. Poll gửi kind=poll. Máy chủ chọn mã Kling đã lưu theo dự án và clip. Trường legacyPending khi mở dự án chỉ ra các clip Veo cũ cần đối soát thủ công. |
 
 Đưa media vào `/timeline-upload/{id}` hoặc `/audio-upload/{id}`. Khóa OpenAI và Kling chỉ gửi qua X-Key khi lưu ở `/access`. `/ai-settings` quản lý budgets, save-budget, history và review-missing. Xem [quyền và trạng thái](../user-guide/AI_CONNECTION_MANAGEMENT.md).
@@ -30,7 +31,7 @@ Mở trang HTML để nhận phiên. Dùng POST cùng Origin tới `/pipeline`, 
 
 ## API và tài liệu các phase trước
 
-Địa chỉ mặc định http://127.0.0.1:4286. GET /health trả hasFF, provider và schema. GET /, /index.html, /ui.js và MP4 hợp lệ hỗ trợ giao diện. Media chỉ từ demo/1..3.mp4, output/UUID.mp4 hoặc storage/UUID/videos|exports/UUID.mp4.
+Launcher Phase 14 dùng http://127.0.0.1:4287. Chạy trực tiếp bằng Node mặc định ở 4286. GET /health trả hasFF, hasProbe, provider và schema. GET /, /index.html, /ui.js và MP4 hợp lệ hỗ trợ giao diện. Media chỉ từ demo/1..3.mp4, output/UUID.mp4 hoặc storage/UUID/videos|exports/UUID.mp4.
 
 Các thao tác dưới đây dùng POST /tên, Content-Type application/json và Origin trùng địa chỉ ứng dụng. Giới hạn body dưới 16 triệu ký tự. Không dùng khóa trong JSON.
 

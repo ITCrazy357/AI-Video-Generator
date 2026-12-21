@@ -144,9 +144,9 @@
 
 - Tách hai đường khởi động bằng `APP_MODE` phía server. Local giữ launcher, editor và đường dữ liệu SQLite/PostgreSQL trên cổng 4286. Demo chạy cổng 4287, chỉ phục vụ tài nguyên công khai và Mock văn bản qua allowlist. Profile `APP_MODE=local NODE_ENV=production` giữ khóa readiness Phase 09.1. [Kiến trúc](../architecture/ARCHITECTURE.md) · [Feature flags](../development/FEATURE_FLAGS.md)
 - Có ba mẫu Chuyến tàu cuối, Bình giữ nhiệt và Vòng nước. Demo hỗ trợ bản nháp theo trình duyệt, sửa kịch bản, hồ sơ, storyboard, chỉnh Timeline, phát media mẫu, xuất JSON/SRT và khôi phục. Mock ý tưởng/kịch bản có cấu trúc, hàng đợi video mô phỏng. QC kiểm liên kết bản dựng, còn ví dụ nhận xét hình ảnh có nhãn MOCK. [Hướng dẫn Demo](../architecture/DEMO_MODE.md) · [Nguồn media](../development/DEMO_DATA.md)
-- Kiểm thử Chrome desktop và viewport 390 px, hai profile hoàn toàn riêng, storage bị từ chối, tải JSON/SRT có chỉnh sửa, reset, restart, cache, Range, body limit, rate limit, Origin và route riêng tư. Kiểm tra các cấu hình Demo không an toàn bị từ chối. [Dashboard](../../output/phase092/demo-dashboard.png) · [Timeline](../../output/phase092/demo-timeline.png) · [Giao diện di động](../../output/phase092/demo-mobile.png)
-- Hồi quy SQLite Phase 01–09 đạt 16/16 qua lượt chạy chính và lượt chạy lại Phase 02. Sửa fixture Phase 02 để chờ khóa SQLite khi worker đang ghi rồi chạy lại đủ 26 kiểm tra. Phase 09 đạt video 12 giây, 13 giây, 300 giây và 300,3 giây. Tích hợp 09.1 đạt SQLite và PostgreSQL 17 Docker, gồm backup/restore, 25 bảng khớp checksum, rollback, xung đột hai tab và phục hồi job WAV sau restart. Sau thay đổi preview, chạy lại Phase 08 và phần SQLite của Phase 09.1 trong terminal đặt `APP_MODE=demo` để xác minh các fixture vẫn chọn Local. FFmpeg giải mã đủ 288 frame và 12 giây cho cả ba MP4 mẫu. [Tích hợp 09.1](../../output/phase092/postgres-integration.json)
-- Sao lưu trước sửa và xác minh SQLite bằng integrity check và foreign-key check. Giao diện Local mở được dự án đã lưu, ghi nhận bốn dự án. [Source](../../output/phase092/source-before-092.tar.gz) · [SQLite](../../output/phase092/sqlite-before-092.sqlite) · [Ảnh Local](../../output/phase092/local.png)
+- Kiểm thử Chrome desktop và viewport 390 px, hai profile hoàn toàn riêng, storage bị từ chối, tải JSON/SRT có chỉnh sửa, reset, restart, cache, Range, body limit, rate limit, Origin và route riêng tư. Kiểm tra các cấu hình Demo không an toàn bị từ chối. Dashboard (`output/phase092/demo-dashboard.png`) · Timeline (`output/phase092/demo-timeline.png`) · Giao diện di động (`output/phase092/demo-mobile.png`)
+- Hồi quy SQLite Phase 01–09 đạt 16/16 qua lượt chạy chính và lượt chạy lại Phase 02. Sửa fixture Phase 02 để chờ khóa SQLite khi worker đang ghi rồi chạy lại đủ 26 kiểm tra. Phase 09 đạt video 12 giây, 13 giây, 300 giây và 300,3 giây. Tích hợp 09.1 đạt SQLite và PostgreSQL 17 Docker, gồm backup/restore, 25 bảng khớp checksum, rollback, xung đột hai tab và phục hồi job WAV sau restart. Sau thay đổi preview, chạy lại Phase 08 và phần SQLite của Phase 09.1 trong terminal đặt `APP_MODE=demo` để xác minh các fixture vẫn chọn Local. FFmpeg giải mã đủ 288 frame và 12 giây cho cả ba MP4 mẫu. Tích hợp 09.1 (`output/phase092/postgres-integration.json`)
+- Sao lưu trước sửa và xác minh SQLite bằng integrity check và foreign-key check. Giao diện Local mở được dự án đã lưu, ghi nhận bốn dự án. Source (`output/phase092/source-before-092.tar.gz`) · SQLite (`output/phase092/sqlite-before-092.sqlite`) · Ảnh Local (`output/phase092/local.png`)
 - Chuẩn bị Docker Demo và mẫu cấu hình Render. Chưa push GitHub, triển khai Render, kết nối Neon/B2 hay gọi AI thật. Phase 09.3 kiểm quyền repository và biến runtime Render, sau đó xác minh health, Range và URL truy cập. [Chuẩn bị Render](../development/RENDER_DEPLOYMENT.md)
 
 ## Phạm vi thay đổi Phase 09.2
@@ -157,7 +157,7 @@
 
 ## Benchmark Demo Phase 09.2
 
-Docker Desktop Linux, image Demo chạy bằng user `node` với 512 MiB và 0,1 CPU. Đo từ lúc gọi Docker đến khi ready mất 3,145 giây. Restart và nhận lại cùng ETag mẫu mất 5,608 giây. Bộ nhớ đỉnh 20,76 MiB. CPU trung bình trong lượt benchmark là 3,07% của một lõi. Docker báo image 61.859.064 byte và dữ liệu mẫu tổng cộng 355.431 byte. Đối chiếu 23 tệp dưới `/app`, gồm frontend, module tối thiểu và mẫu công khai. [Chỉ số container](../../output/phase092/docker-bench.json) · [Danh sách image](../../output/phase092/image-inventory.txt)
+Docker Desktop Linux, image Demo chạy bằng user `node` với 512 MiB và 0,1 CPU. Đo từ lúc gọi Docker đến khi ready mất 3,145 giây. Restart và nhận lại cùng ETag mẫu mất 5,608 giây. Bộ nhớ đỉnh 20,76 MiB. CPU trung bình trong lượt benchmark là 3,07% của một lõi. Docker báo image 61.859.064 byte và dữ liệu mẫu tổng cộng 355.431 byte. Đối chiếu 23 tệp dưới `/app`, gồm frontend, module tối thiểu và mẫu công khai. Chỉ số container (`output/phase092/docker-bench.json`) · Danh sách image (`output/phase092/image-inventory.txt`)
 
 | Thao tác | 1 phiên | 3 phiên | 5 phiên | 10 phiên |
 | --- | ---: | ---: | ---: | ---: |
@@ -171,29 +171,29 @@ Docker Desktop Linux, image Demo chạy bằng user `node` với 512 MiB và 0,1
 | Range 8 KiB | 13,5 / 13,5 | 17,7 / 17,8 | 32,6 / 232,8 | 25,4 / 145,5 |
 | API Mock văn bản | 36,7 / 36,7 | 14,8 / 24,3 | 65,5 / 102,7 | 34,6 / 130,4 |
 
-Các ô là p50 / p95 theo mili giây. Mỗi nhóm đo một lượt trên mỗi phiên Chrome mở đồng thời trên cùng host. Nhóm nhỏ nên p95 là giá trị lớn nhất. Trước sửa buffering có 5/10 phiên Timeline chờ quá 15 giây trong lượt so sánh. Bản cuối đạt 10/10 và bài kiểm thử xác nhận player phát qua điểm cắt shot. Số đo bao gồm Chrome và Docker Desktop cục bộ. Cần đo lại cold start và tải Internet ở Phase 09.4. Demo không chạy job render video phía server. [Lượt trước sửa preview](../../output/phase092/browser-bench-before-preview.json) · [Lượt bàn giao](../../output/phase092/browser-bench.json)
+Các ô là p50 / p95 theo mili giây. Mỗi nhóm đo một lượt trên mỗi phiên Chrome mở đồng thời trên cùng host. Nhóm nhỏ nên p95 là giá trị lớn nhất. Trước sửa buffering có 5/10 phiên Timeline chờ quá 15 giây trong lượt so sánh. Bản cuối đạt 10/10 và bài kiểm thử xác nhận player phát qua điểm cắt shot. Số đo bao gồm Chrome và Docker Desktop cục bộ. Cần đo lại cold start và tải Internet ở Phase 09.4. Demo không chạy job render video phía server. Lượt trước sửa preview (`output/phase092/browser-bench-before-preview.json`) · Lượt bàn giao (`output/phase092/browser-bench.json`)
 
 # Phase 09.1 · Production Readiness và Database Migration · 15/12/2026
 
 - Rà kiến trúc Windows, SQL, browser storage, workers, khóa AI, media và quyền truy cập. Giữ giao diện và SQLite schema 7. Production chỉ mở health/readiness trước khi có xác thực và luồng B2 bền vững. [Audit](PRODUCTION_READINESS.md)
 - Dùng Node HTTP với lớp database bất đồng bộ. Có profile development/test/production, Docker Linux, FFmpeg, cấu hình PostgreSQL TLS và ownership nullable. Không tạo tài khoản hoặc gán bản ghi cũ. [Cấu hình](../development/ENVIRONMENT_SETUP.md) · [PostgreSQL](../development/POSTGRESQL_SETUP.md)
-- PostgreSQL 17 chạy trong Docker riêng. Dry run và migration từ bản sao SQLite hiện tại đối chiếu 25 bảng và 254 dòng theo checksum. Chạy lại trả verified-existing. pg_dump và pg_restore sang database thử mới cho cùng checksum. Kiểm thử cưỡng bức lỗi giữa lô đã rollback. [Migration](../development/DATABASE_MIGRATION.md) · [Đối chiếu nhập](../../output/phase091/source-migration.json) · [Đối chiếu khôi phục](../../output/phase091/postgres-restore.json)
-- Tích hợp SQLite/PostgreSQL kiểm xung đột revision, backup/restore media, hủy ngoại lệ trong transaction và phục hồi lease của job WAV 5 phút sau restart. [Kết quả tích hợp](../../output/phase091/integration.json)
-- Docker 512 MiB và 0,1 CPU. 100 lượt readiness với 5 luồng kiểm thử đo p95 99,7 ms. PostgreSQL thương lượng TLS 1.3, và kiểm thử từ chối hostname sai. FFmpeg Linux mã hóa 288 frame ở 320×180 thành 12 giây trong 32,8 giây, đỉnh bộ nhớ container khoảng 88,8 MiB. Số liệu đo local, không đại diện cho tải nhiều người dùng. [Probe](../../output/phase091/docker-probe.json) · [FFmpeg](../../output/phase091/docker-ffmpeg.json)
-- Hồi quy SQLite đạt 16/16 bộ Phase 01–09. Hai bộ Phase 09 cũng đạt khi chạy riêng trên mã sửa lỗi. Đã sửa phản hồi danh sách giọng đến muộn làm gián đoạn micro và bỏ lượt phân tích loudness khi timeline hoàn toàn im lặng. PostgreSQL 17 đạt Phase 06, 07, 08, 09 và bài tích hợp 09.1. FFmpeg Linux ghi phụ đề tiếng Việt làm thay đổi khung hình ở mốc thử. [Tổng hợp kiểm thử](../../output/phase091/verification.json) · [Audit theo tệp](../../output/phase091/source-audit.json)
+- PostgreSQL 17 chạy trong Docker riêng. Dry run và migration từ bản sao SQLite hiện tại đối chiếu 25 bảng và 254 dòng theo checksum. Chạy lại trả verified-existing. pg_dump và pg_restore sang database thử mới cho cùng checksum. Kiểm thử cưỡng bức lỗi giữa lô đã rollback. [Migration](../development/DATABASE_MIGRATION.md) · Đối chiếu nhập (`output/phase091/source-migration.json`) · Đối chiếu khôi phục (`output/phase091/postgres-restore.json`)
+- Tích hợp SQLite/PostgreSQL kiểm xung đột revision, backup/restore media, hủy ngoại lệ trong transaction và phục hồi lease của job WAV 5 phút sau restart. Kết quả tích hợp (`output/phase091/integration.json`)
+- Docker 512 MiB và 0,1 CPU. 100 lượt readiness với 5 luồng kiểm thử đo p95 99,7 ms. PostgreSQL thương lượng TLS 1.3, và kiểm thử từ chối hostname sai. FFmpeg Linux mã hóa 288 frame ở 320×180 thành 12 giây trong 32,8 giây, đỉnh bộ nhớ container khoảng 88,8 MiB. Số liệu đo local, không đại diện cho tải nhiều người dùng. Probe (`output/phase091/docker-probe.json`) · FFmpeg (`output/phase091/docker-ffmpeg.json`)
+- Hồi quy SQLite đạt 16/16 bộ Phase 01–09. Hai bộ Phase 09 cũng đạt khi chạy riêng trên mã sửa lỗi. Đã sửa phản hồi danh sách giọng đến muộn làm gián đoạn micro và bỏ lượt phân tích loudness khi timeline hoàn toàn im lặng. PostgreSQL 17 đạt Phase 06, 07, 08, 09 và bài tích hợp 09.1. FFmpeg Linux ghi phụ đề tiếng Việt làm thay đổi khung hình ở mốc thử. Tổng hợp kiểm thử (`output/phase091/verification.json`) · Audit theo tệp (`output/phase091/source-audit.json`)
 - Chưa gọi Neon, B2 hoặc AI thật. Live tắt. Không push, không deploy Render. [Kế hoạch triển khai](DEPLOYMENT_PLAN.md)
 
 # Phase 09 · Âm thanh, lồng tiếng và phụ đề · 14/12/2026
 
-- Checkpoint [source, SQLite và media](../../data/backups/pre-phase09-2157a705/manifest.json) tạo trước sửa. Đã giải nén bản sao thử, đối chiếu dữ liệu 25 bảng, integrity, khóa ngoại và SHA-256 của bản xuất Timeline cũ. Schema SQLite tiếp tục là 7.
-- [Bản sao Chuyến tàu cuối](http://127.0.0.1:4286/timeline.html?id=86bea9a4-8897-49c1-a9e4-7d6a55a743c3&sequence=b03be73e-22c1-48f5-a48a-aac5d120eba1&audio=1) revision 4. Hai giọng English từ Windows Speech đọc bản demo cục bộ, kèm phụ đề tiếng Việt. Phát lại [MP4](../../output/phase09/Chuyen-tau-cuoi-Phase09.mp4), [WAV tổng](../../output/phase09/Chuyen-tau-cuoi-master.wav), tải [SRT](../../output/phase09/Chuyen-tau-cuoi.vi.srt), [VTT](../../output/phase09/Chuyen-tau-cuoi.en.vtt) và [manifest](../../output/phase09/Audio-Mix-Manifest.json). Có bảy WAV nhóm và MP4 không ghi phụ đề. Bản sao xuất ở chế độ nháp, giữ bốn cảnh báo QC. Đối chiếu lại timeline gốc theo document, revision và QC.
+- Checkpoint source, SQLite và media (`data/backups/pre-phase09-2157a705/manifest.json`) tạo trước sửa. Đã giải nén bản sao thử, đối chiếu dữ liệu 25 bảng, integrity, khóa ngoại và SHA-256 của bản xuất Timeline cũ. Schema SQLite tiếp tục là 7.
+- [Bản sao Chuyến tàu cuối](http://127.0.0.1:4286/timeline.html?id=86bea9a4-8897-49c1-a9e4-7d6a55a743c3&sequence=b03be73e-22c1-48f5-a48a-aac5d120eba1&audio=1) revision 4. Hai giọng English từ Windows Speech đọc bản demo cục bộ, kèm phụ đề tiếng Việt. Phát lại MP4 (`output/phase09/Chuyen-tau-cuoi-Phase09.mp4`), WAV tổng (`output/phase09/Chuyen-tau-cuoi-master.wav`), tải SRT (`output/phase09/Chuyen-tau-cuoi.vi.srt`), VTT (`output/phase09/Chuyen-tau-cuoi.en.vtt`) và manifest (`output/phase09/Audio-Mix-Manifest.json`). Có bảy WAV nhóm và MP4 không ghi phụ đề. Bản sao xuất ở chế độ nháp, giữ bốn cảnh báo QC. Đối chiếu lại timeline gốc theo document, revision và QC.
 - Bản nháp xuất 640×360, H.264/AAC 48 kHz, 24 FPS, 288 frame. WAV master đạt -16,00 LUFS và -2,83 dBTP. AAC giải mã đo -16,05 LUFS và -2,81 dBTP.
 - Kiểm mốc đầu, giữa, cuối cho các bản 12 giây, 13 giây, 5 phút / 50 clip và 9.000 frame ở 30000/1001. WAV đạt 576.000, 624.000, 14.400.000 và 14.414.400 mẫu mỗi kênh, không có đệm cuối. PTS audio/video đầu bằng 0. Chênh phát hiện tín hiệu chuẩn +2 mẫu ở mỗi mốc. Phần đệm AAC lần lượt 512, 640, 512 và 448 mẫu. Fixture âm và hình tổng hợp được dùng để đo đồng bộ.
 - Hồi quy ngoại tuyến 12/12 bộ Phase 01–07.1, cộng 5 nhóm Phase 08 và kiểm thử restart/hủy render. Đã sửa mất một frame khi đặt scale trước lọc FPS, và thiếu import trong xử lý sự kiện tiến trình waveform. Bản thử 13 giây xác nhận trim 336 xuống 312 frame. Benchmark đo metadata riêng cho 10, 50, 100, 500 clip.
 - Luồng dùng thật cục bộ gồm thu/nhập take, waveform, mix, SRT/VTT, WAV nhóm, ghi phụ đề bằng FFmpeg, backup/restore và Windows Speech với giọng phù hợp. Nhập bản thu với thiết bị giả lập trong Chrome phục vụ kiểm thử. Mock tạo tín hiệu sóng thử có nhãn. AI Cloud TTS/STT/nhạc/lip-sync kiểm quyền qua Phase 04.1, chưa có adapter. Máy thử hiện có giọng Windows tiếng Anh, chưa có tiếng Việt.
 - Preview trình duyệt có đồng hồ chung, seek theo mốc, tối đa hai clip nạp trước và dừng âm khi hình chờ dữ liệu. Phép đo thiết bị dùng Chrome desktop và viewport mobile, chưa dùng điện thoại hoặc mic thật. WAV hoặc MP4 FFmpeg là đầu ra kiểm chuẩn hóa và giới hạn đỉnh. [Hướng dẫn](../user-guide/AUDIO_WORKSPACE.md).
-- Cả 9 lần seek quanh điểm cắt đều có hình đúng mốc. Đo từ thao tác đến hình sẵn sàng trên cùng bản dựng, trung vị 55 ms ở Phase 08 và 44 ms ở Phase 09. Đo mới trong player 4–76 ms. Test độc lập 12 giây và 5 phút ghi nhận thời gian waveform 345 ms và 731 ms, heap JS lần lượt khoảng 4,9 MB và 4,5 MB. [Đo điểm cắt](../../output/phase09/seek-at-cuts.json), [đồng bộ và trình duyệt](../../output/phase09/verification/evidence.json).
-- Đã kiểm nhập nguồn 44,1/48 kHz mono/stereo, chọn luồng thứ hai, từ chối tệp hỏng/không audio, tách âm không nhân đôi, hạ nền khi hai câu chồng, tắt thoại, WAV im lặng, MP4 dọc 144×256, mất media, restart WAV, hủy và thử lại. [Đo mix](../../output/phase09/verification/mix.json).
+- Cả 9 lần seek quanh điểm cắt đều có hình đúng mốc. Đo từ thao tác đến hình sẵn sàng trên cùng bản dựng, trung vị 55 ms ở Phase 08 và 44 ms ở Phase 09. Đo mới trong player 4–76 ms. Test độc lập 12 giây và 5 phút ghi nhận thời gian waveform 345 ms và 731 ms, heap JS lần lượt khoảng 4,9 MB và 4,5 MB. Đo điểm cắt (`output/phase09/seek-at-cuts.json`), đồng bộ và trình duyệt (`output/phase09/verification/evidence.json`).
+- Đã kiểm nhập nguồn 44,1/48 kHz mono/stereo, chọn luồng thứ hai, từ chối tệp hỏng/không audio, tách âm không nhân đôi, hạ nền khi hai câu chồng, tắt thoại, WAV im lặng, MP4 dọc 144×256, mất media, restart WAV, hủy và thử lại. Đo mix (`output/phase09/verification/mix.json`).
 - Ứng dụng chạy loopback 4286, FFmpeg có sẵn, Live tắt. Không dùng model hoặc API thật. Chi phí API phát sinh 0. Phase 10 để dành.
 
 # Phase 07.1 và 08 • Tái cấu trúc và Timeline Editor • 14/12/2026
@@ -201,7 +201,7 @@ Các ô là p50 / p95 theo mili giây. Mỗi nhóm đo một lượt trên mỗi
 ## Phase 07.1
 
 - Đánh giá cấu trúc dự án theo luồng từ kịch bản tới nguồn TimeLine, định tuyến, ranh giới media, kho SQLite, backup, hàng đợi và giao diện. Dùng ROADMAP và hợp đồng bàn giao Phase 06–07 làm phạm vi triển khai. [Bản đồ kiến trúc](REFACTOR_071.md).
-- Sao lưu [source, media và SQLite](../../data/backups/pre-phase07.1-2026-12-14-9f4f8be5/manifest.json) trước sửa. Kiểm SHA-256 từng tệp, đối chiếu 21 bảng và kiểm tra toàn vẹn SQLite. Source có 183 mục, media và lịch sử có 245 mục.
+- Sao lưu source, media và SQLite (`data/backups/pre-phase07.1-2026-12-14-9f4f8be5/manifest.json`) trước sửa. Kiểm SHA-256 từng tệp, đối chiếu 21 bảng và kiểm tra toàn vẹn SQLite. Source có 183 mục, media và lịch sử có 245 mục.
 - Tách startup, HTTP request, định tuyến, phục vụ tệp, SSE và thông số worker dùng chung. Giữ tên route, launcher, lược đồ schema 6 và chức năng cũ. Thêm bài byte Range/HEAD, tệp riêng tư, Origin, cookie và SSE.
 - Chạy 12/12 bộ hồi quy trong bản sao mã nguồn và kho thử riêng. Chỉ bắt đầu Phase 08 sau khi toàn bộ bộ kiểm thử thành công. Không có lỗi hồi quy ở mốc này.
 
@@ -209,9 +209,9 @@ Các ô là p50 / p95 theo mili giây. Mỗi nhóm đo một lượt trên mỗi
 
 - [Bản dựng mẫu Chuyến tàu cuối](http://127.0.0.1:4286/timeline.html?id=89150bdd-6866-463e-bcf3-b7881299cc87&sequence=753e3b7a-568b-4445-a456-cff978eb1ccf) lấy take từ storyboard qua Video Assembly Manifest, đối chiếu Quality Approval Manifest. Take nguồn không được sửa và trạng thái QC không bị đổi. Xuất mẫu dùng xác nhận bản nháp.
 - Timeline có track video/ảnh, audio, phụ đề, kéo/di chuyển clip, trim, split, xóa dồn, lớp phủ, hòa tan, fade, âm lượng, khóa, marker, zoom, preview, undo/redo, tự lưu và lịch sử. Import audio/ảnh/video, SRT, JSON bản dựng và MP4. Media nguồn vẫn bất biến. [Cách dùng](../user-guide/TIMELINE_EDITOR.md).
-- FFmpeg render theo revision có token chống trùng, lease, SSE, retry và hủy. Giải mã lại [video mẫu](../../examples/phase08/Chuyen-tau-cuoi-Timeline.mp4) xác nhận 640×360, 24 FPS, 288 frame, 12,00 giây và AAC 48 kHz. Bản mẫu có lớp hình kết, hòa tan 12 frame, âm nền tổng hợp cục bộ và phụ đề tiếng Việt. [SRT](../../examples/phase08/Chuyen-tau-cuoi-Timeline.srt), [JSON](../../examples/phase08/Chuyen-tau-cuoi-Timeline.json), [desktop](../../examples/phase08/desktop.png), [mobile](../../examples/phase08/mobile.png), [xuất MP4](../../examples/phase08/export.png).
-- SQLite schema 7 có 25 bảng. Bản sao [pre-v6](../../data/backups/pre-v6-393739ae-a7c2-4e79-b171-eb9c30e9020a.sqlite) có SHA-256 khớp. So sánh theo cột cũ khớp cả 21 bảng trước tạo demo. Vẫn giữ 3 dự án, kiểm tra integrity và FK đạt. Full Backup và nhân bản giữ media, revision và bản xuất Timeline.
-- Kiểm thử 5 nhóm tính năng và 1 nhóm phục hồi/hủy job. Đã xác minh âm thanh có tín hiệu, ảnh chồng và phần phụ đề burn-in qua mẫu pixel. Đã thử kéo, trim, undo/redo trong Chrome, kiểm tra viewport 320/390/768 px. Chạy lại 12/12 bộ cũ trên schema 7. [Nhật ký](../../examples/phase08/regression.txt).
+- FFmpeg render theo revision có token chống trùng, lease, SSE, retry và hủy. Giải mã lại video mẫu (`examples/phase08/Chuyen-tau-cuoi-Timeline.mp4`) xác nhận 640×360, 24 FPS, 288 frame, 12,00 giây và AAC 48 kHz. Bản mẫu có lớp hình kết, hòa tan 12 frame, âm nền tổng hợp cục bộ và phụ đề tiếng Việt. SRT (`examples/phase08/Chuyen-tau-cuoi-Timeline.srt`), JSON (`examples/phase08/Chuyen-tau-cuoi-Timeline.json`), desktop (`examples/phase08/desktop.png`), mobile (`examples/phase08/mobile.png`), xuất MP4 (`examples/phase08/export.png`).
+- SQLite schema 7 có 25 bảng. Bản sao pre-v6 (`data/backups/pre-v6-393739ae-a7c2-4e79-b171-eb9c30e9020a.sqlite`) có SHA-256 khớp. So sánh theo cột cũ khớp cả 21 bảng trước tạo demo. Vẫn giữ 3 dự án, kiểm tra integrity và FK đạt. Full Backup và nhân bản giữ media, revision và bản xuất Timeline.
+- Kiểm thử 5 nhóm tính năng và 1 nhóm phục hồi/hủy job. Đã xác minh âm thanh có tín hiệu, ảnh chồng và phần phụ đề burn-in qua mẫu pixel. Đã thử kéo, trim, undo/redo trong Chrome, kiểm tra viewport 320/390/768 px. Chạy lại 12/12 bộ cũ trên schema 7. Nhật ký (`examples/phase08/regression.txt`).
 
 ## Lỗi đã xử lý và giới hạn
 
@@ -223,18 +223,18 @@ Preview tương tác dùng decoder trình duyệt nên có thể trễ nhẹ ở
 
 ## Kết quả
 
-- [Ứng dụng](http://127.0.0.1:4286/health) đang chạy schema 6 với 21 bảng. Bản sao [schema 5](../../data/backups/pre-v5-ea2fe3dd-1118-4306-bb34-4a29adc7659d.sqlite) có SHA-256 khớp. Đối chiếu 17 bảng cũ theo toàn bộ cột cũ trước khi chạy demo. Integrity và FK đạt.
+- [Ứng dụng](http://127.0.0.1:4286/health) đang chạy schema 6 với 21 bảng. Bản sao schema 5 (`data/backups/pre-v5-ea2fe3dd-1118-4306-bb34-4a29adc7659d.sqlite`) có SHA-256 khớp. Đối chiếu 17 bảng cũ theo toàn bộ cột cũ trước khi chạy demo. Integrity và FK đạt.
 - Đã mở [Kiểm tra chất lượng • Rough Cut Chuyến tàu cuối](http://127.0.0.1:4286/quality.html?id=89150bdd-6866-463e-bcf3-b7881299cc87&board=34077882-e193-49a4-b050-5dab7907b1c9&version=11&run=f2c5a5e0-5e12-43f6-b2aa-d5816db4df58). Giải mã 640×360, 24 FPS, 288 frame, 12,00 giây. 4 WARNING, 2 INFO, không có lỗi kỹ thuật mức ERROR/CRITICAL, giữ 4 ảnh bằng chứng. 4 take có lượt phân tích riêng và trạng thái NEEDS_REVIEW. Demo giữ nguyên video và không thay người dùng xác nhận ngoại lệ.
-- [PDF A4](../../examples/phase07/Quality-Report.pdf), [JSON](../../examples/phase07/Quality-Report.json), [CSV](../../examples/phase07/Issues.csv), [HTML](../../examples/phase07/Quality-Summary.html), [Evidence ZIP](../../examples/phase07/Frame-Evidence.zip) và [Quality Approval Manifest](../../examples/phase07/Quality-Approval-Manifest.json). [Desktop](../../examples/phase07/desktop.png), [mobile](../../examples/phase07/mobile.png), [hàng đợi](../../examples/phase07/queue.png), [so sánh](../../examples/phase07/rough-comparison.png), [bằng chứng](../../examples/phase07/evidence.png), [Vision guard](../../examples/phase07/vision-guard.png).
+- PDF A4 (`examples/phase07/Quality-Report.pdf`), JSON (`examples/phase07/Quality-Report.json`), CSV (`examples/phase07/Issues.csv`), HTML (`examples/phase07/Quality-Summary.html`), Evidence ZIP (`examples/phase07/Frame-Evidence.zip`) và Quality Approval Manifest (`examples/phase07/Quality-Approval-Manifest.json`). Desktop (`examples/phase07/desktop.png`), mobile (`examples/phase07/mobile.png`), hàng đợi (`examples/phase07/queue.png`), so sánh (`examples/phase07/rough-comparison.png`), bằng chứng (`examples/phase07/evidence.png`), Vision guard (`examples/phase07/vision-guard.png`).
 - Local gồm giải mã, lấy mẫu, metrics, phụ thuộc metadata, ZIP, snapshot, lịch sử, sửa cục bộ qua take mới và báo cáo. Manual quyết định duyệt, ngoại lệ và chọn take. Nguồn MOCK chỉ trả kịch bản định trước và không tính điểm. Vision Cloud/Local inference chưa có adapter; Live tắt và 0 lượt API thật.
 
 ## Kiểm thử
 
-Chạy tests/phase07.mjs, tests/phase07-controls.mjs và tests/benchmark07.mjs bằng Node 22.23.2 và Chrome trên kho tạm. Các ca A–G đạt, gồm kiểm tra 288 và 7.200 frame, bộ dữ liệu 30 video, take mới làm lượt cũ OUTDATED, recovery, snapshot, backup/restore/duplication, thiếu khóa Vision và điều hướng. Ca bổ sung tắt giữa lúc FFmpeg chạy thật, phục hồi đúng item, khóa token và giới hạn ưu tiên, pause, resume, cancel. SSE đã reconnect trong Chrome khi backend đổi. Cả 9 bộ cũ từ Phase 01 đến Phase 06 và bộ media đều trả mã 0. [Nhật ký](../../examples/phase07/tests.txt).
+Chạy tests/phase07.mjs, tests/phase07-controls.mjs và tests/benchmark07.mjs bằng Node 22.23.2 và Chrome trên kho tạm. Các ca A–G đạt, gồm kiểm tra 288 và 7.200 frame, bộ dữ liệu 30 video, take mới làm lượt cũ OUTDATED, recovery, snapshot, backup/restore/duplication, thiếu khóa Vision và điều hướng. Ca bổ sung tắt giữa lúc FFmpeg chạy thật, phục hồi đúng item, khóa token và giới hạn ưu tiên, pause, resume, cancel. SSE đã reconnect trong Chrome khi backend đổi. Cả 9 bộ cũ từ Phase 01 đến Phase 06 và bộ media đều trả mã 0. Nhật ký (`examples/phase07/tests.txt`).
 
 ## Detector
 
-30 video tổng hợp với nhãn, thông số và dung sai trong [labels.json](../../examples/phase07/dataset/labels.json). Xem [toàn bộ chỉ số theo nhóm](../../examples/phase07/detectors.json).
+30 video tổng hợp với nhãn, thông số và dung sai trong labels.json (`examples/phase07/dataset/labels.json`). Xem toàn bộ chỉ số theo nhóm (`examples/phase07/detectors.json`).
 
 | Tín hiệu | TP | FP | TN | FN | Precision | Recall | F1 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -272,7 +272,7 @@ Ba lượt cho mỗi mức. Các phép đo là median; heap lấy sau GC. Hàng 
 | 720p, 6 giây | 562 | 640 | 644 |
 | 1080p, 6 giây | 782 | 752 | 1.202 |
 
-Đo một lượt mỗi tổ hợp. Cache hit 18/18 khi chạy lại cùng clip/cấu hình trong cùng dự án. Node peak RSS khoảng 164 MiB theo high-water mark của tiến trình thử. Không gồm CPU/RAM FFmpeg. Có thời gian chờ, số frame mẫu mỗi giây, đọc cache, byte media, byte ảnh và thời gian xuất báo cáo trong [benchmark.json](../../examples/phase07/benchmark.json).
+Đo một lượt mỗi tổ hợp. Cache hit 18/18 khi chạy lại cùng clip/cấu hình trong cùng dự án. Node peak RSS khoảng 164 MiB theo high-water mark của tiến trình thử. Không gồm CPU/RAM FFmpeg. Có thời gian chờ, số frame mẫu mỗi giây, đọc cache, byte media, byte ảnh và thời gian xuất báo cáo trong benchmark.json (`examples/phase07/benchmark.json`).
 
 ## Giới hạn và bước tiếp
 
@@ -285,18 +285,18 @@ FFprobe chưa có trên máy, đường metadata có hỗ trợ khi binary sẵn
 ## Kết quả và phạm vi
 
 - Ứng dụng đang phục vụ tại cổng 4286 với schema 5 và FFmpeg 7.1. Live Text tắt, Cloud Video chưa có adapter. Không sử dụng khóa, tải model hoặc gọi dịch vụ AI.
-- Đã mở [Sản xuất video • Chuyến tàu cuối v11](http://127.0.0.1:4286/video-production.html?id=89150bdd-6866-463e-bcf3-b7881299cc87&board=34077882-e193-49a4-b050-5dab7907b1c9&version=11). Batch mẫu 64e3ebff-58c3-41c0-a16d-875679761713 có bốn take Mock hoàn thành và được duyệt kỹ thuật. Không sửa storyboard nguồn. [Desktop](../../examples/phase06/desktop.png), [mobile](../../examples/phase06/mobile-preview.png), [hàng đợi](../../examples/phase06/queue.png), [nhập video](../../examples/phase06/import.png), [so sánh](../../examples/phase06/compare.png) và [hộp thoại quyền AI](../../examples/phase06/cloud-guard.png).
-- Đã giải mã xác minh [Rough Cut 12 giây](../../examples/phase06/Rough-Cut-12s.mp4) ở 640×360, 24 FPS, 288 frame và [bản 5 phút](../../examples/phase06/Rough-Cut-5m.mp4) ở 256×144, 24 FPS, 7.200 frame. [Cảnh 13 giây](../../examples/phase06/Trim-13s.mp4) dùng đúng 312 frame. Xuất [Shot Package ZIP](../../examples/phase06/Shot-Package.zip) có ảnh tham chiếu và [Video Assembly Manifest](../../examples/phase06/Video-Assembly-Manifest.json).
+- Đã mở [Sản xuất video • Chuyến tàu cuối v11](http://127.0.0.1:4286/video-production.html?id=89150bdd-6866-463e-bcf3-b7881299cc87&board=34077882-e193-49a4-b050-5dab7907b1c9&version=11). Batch mẫu 64e3ebff-58c3-41c0-a16d-875679761713 có bốn take Mock hoàn thành và được duyệt kỹ thuật. Không sửa storyboard nguồn. Desktop (`examples/phase06/desktop.png`), mobile (`examples/phase06/mobile-preview.png`), hàng đợi (`examples/phase06/queue.png`), nhập video (`examples/phase06/import.png`), so sánh (`examples/phase06/compare.png`) và hộp thoại quyền AI (`examples/phase06/cloud-guard.png`).
+- Đã giải mã xác minh [Rough Cut 12 giây](../../examples/phase06/Rough-Cut-12s.mp4) ở 640×360, 24 FPS, 288 frame và [bản 5 phút](../../examples/phase06/Rough-Cut-5m.mp4) ở 256×144, 24 FPS, 7.200 frame. [Cảnh 13 giây](../../examples/phase06/Trim-13s.mp4) dùng đúng 312 frame. Xuất Shot Package ZIP (`examples/phase06/Shot-Package.zip`) có ảnh tham chiếu và Video Assembly Manifest (`examples/phase06/Video-Assembly-Manifest.json`).
 - Chạy thực bằng code cục bộ gồm nhập nguồn, FFmpeg, giải mã, resize, CFR, trim, khung ảnh, proxy, take, ghép MP4, ZIP, manifest, quản lý hàng đợi và backup. Mock có nhãn và lỗi giả lập có chủ đích. Cloud và inference Local ở NOT_IMPLEMENTED. Dự toán 0 USD phí API ở ba adapter ngoại tuyến.
-- SQLite có 17 bảng. Bản sao [schema 4](../../data/backups/pre-v4-cbe99c80-c033-4f90-abe2-5e06c19d03fe.sqlite) khớp SHA-256. Trước thêm batch demo, đối chiếu từng hàng theo cột cũ ở cả 13 bảng và giữ nguyên 3 dự án. Integrity và FK đều đạt.
+- SQLite có 17 bảng. Bản sao schema 4 (`data/backups/pre-v4-cbe99c80-c033-4f90-abe2-5e06c19d03fe.sqlite`) khớp SHA-256. Trước thêm batch demo, đối chiếu từng hàng theo cột cũ ở cả 13 bảng và giữ nguyên 3 dự án. Integrity và FK đều đạt.
 
 ## Kiểm thử
 
-Chạy tests/phase06.mjs và tests/phase06-media.mjs bằng Node 22.23.2, Chrome và KH_HOME tạm. Các ca A–F đạt. Ngữ cảnh bao gồm phụ thuộc, đồng thời, ưu tiên, chống trùng, tạo lại, phục hồi lease, retry polling và download, UNKNOWN, import nhiều tệp, chặn media lỗi, cache, so sánh take, khôi phục, trang thiếu khóa và responsive. Một lần thử riêng xác nhận SSE tự kết nối lại khi máy chủ tạm khởi động lại, không tải lại trang. Ca bổ sung kiểm tra ảnh thật, crossfade, fade, proxy, short WebM/Opus và xuất placeholder theo chọn. Toàn bộ bảy bộ Phase 01, 02, 03, 03.1, 04, 04.1 và 05 trả mã 0. [Kết quả kiểm thử](../../examples/phase06/tests.txt).
+Chạy tests/phase06.mjs và tests/phase06-media.mjs bằng Node 22.23.2, Chrome và KH_HOME tạm. Các ca A–F đạt. Ngữ cảnh bao gồm phụ thuộc, đồng thời, ưu tiên, chống trùng, tạo lại, phục hồi lease, retry polling và download, UNKNOWN, import nhiều tệp, chặn media lỗi, cache, so sánh take, khôi phục, trang thiếu khóa và responsive. Một lần thử riêng xác nhận SSE tự kết nối lại khi máy chủ tạm khởi động lại, không tải lại trang. Ca bổ sung kiểm tra ảnh thật, crossfade, fade, proxy, short WebM/Opus và xuất placeholder theo chọn. Toàn bộ bảy bộ Phase 01, 02, 03, 03.1, 04, 04.1 và 05 trả mã 0. Kết quả kiểm thử (`examples/phase06/tests.txt`).
 
 ## Benchmark metadata
 
-Ba lần cho mỗi mức. Median tính trên Windows, Chrome và Node 22.23.2. Thời gian nhận job bao gồm resume, đọc trạng thái đầu và pause. Heap là JavaScript sau GC. Các khoảng min và max có trong [metadata-benchmark.json](../../examples/phase06/metadata-benchmark.json).
+Ba lần cho mỗi mức. Median tính trên Windows, Chrome và Node 22.23.2. Thời gian nhận job bao gồm resume, đọc trạng thái đầu và pause. Heap là JavaScript sau GC. Các khoảng min và max có trong metadata-benchmark.json (`examples/phase06/metadata-benchmark.json`).
 
 | Shot | Plan và phụ thuộc ms | Tạo queue ms | Nhận job ms | SQLite đọc ms | UI ms | Heap MiB |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -307,7 +307,7 @@ Ba lần cho mỗi mức. Median tính trên Windows, Chrome và Node 22.23.2. T
 
 ## Benchmark xử lý thật
 
-Một lượt stress ngoại tuyến với 50 shot 256×144 mất 73,89 giây để render, xác minh và tạo take. Rough Cut 7.200 frame mất 1,96 giây. Một lượt restart tới khi job hoàn thành mất 12,91 giây, gồm chờ lease, khởi động và xử lý. Các công việc kiểm thử có lúc chạy cùng máy. [Video benchmark](../../examples/phase06/video-benchmark.json) và [recovery benchmark](../../examples/phase06/recovery-benchmark.json).
+Một lượt stress ngoại tuyến với 50 shot 256×144 mất 73,89 giây để render, xác minh và tạo take. Rough Cut 7.200 frame mất 1,96 giây. Một lượt restart tới khi job hoàn thành mất 12,91 giây, gồm chờ lease, khởi động và xử lý. Các công việc kiểm thử có lúc chạy cùng máy. Video benchmark (`examples/phase06/video-benchmark.json`) và recovery benchmark (`examples/phase06/recovery-benchmark.json`).
 
 ## Lỗi đã xử lý và giới hạn
 
@@ -320,20 +320,20 @@ Sửa thời lượng dư do AAC, FPS mux khi trim, frame rate của đầu vào
 ## Kết quả
 
 - Đã khởi động lại [ứng dụng](http://127.0.0.1:4286/health) với schema 4 và FFmpeg. Live Text tắt. Không gọi AI thật, không yêu cầu khóa, không tải model.
-- Bản sao [pre-v3](../../data/backups/pre-v3-013f5b74-5a09-40f0-8e81-d1ee4d1b7352.sqlite) khớp SHA-256. Ngay sau nâng cấp, so sánh từng hàng theo cột cũ của 12 bảng trùng khớp gồm 2 dự án, 15 phiên bản kịch bản, 7 bản ghi sử dụng. integrity_check OK, foreign_key_check không có lỗi.
+- Bản sao pre-v3 (`data/backups/pre-v3-013f5b74-5a09-40f0-8e81-d1ee4d1b7352.sqlite`) khớp SHA-256. Ngay sau nâng cấp, so sánh từng hàng theo cột cũ của 12 bảng trùng khớp gồm 2 dự án, 15 phiên bản kịch bản, 7 bản ghi sử dụng. integrity_check OK, foreign_key_check không có lỗi.
 - Sau đối chiếu, tạo riêng [Mẫu • Chuyến tàu cuối](http://127.0.0.1:4286/storyboard.html?id=89150bdd-6866-463e-bcf3-b7881299cc87) từ kịch bản #2. Bảng v11 APPROVED có 2 cảnh, 4 shot, 12 giây. Manifest contentReady true, providerReady null. Có 26 INFO, 4 WARNING, không có ERROR hay BLOCKING. Đây là phác thảo, một PNG dùng làm tham chiếu đã đối chiếu SHA-256.
 - [Tệp mẫu](../../examples/phase05) gồm desktop, mobile, thiết kế, xem trước, phác thảo, JSON, manifest, CSV, PNG, PDF 1 trang A4 ngang và animatic 960×540, 24 FPS, 288 frame, 12 giây đã giải mã lại. Bộ thử tạo lại mẫu với ID tạm khi chạy lại. [Tài liệu](../user-guide/STORYBOARD.md).
 - Chạy cục bộ gồm lập shot thủ công và tự động, chỉnh sửa, tự lưu, lịch sử, khóa, duyệt, so sánh kịch bản, kế thừa tài sản, bố cục Canvas, camera, prompt mẫu, kiểm tra metadata, dự toán, phát thử và xuất. Mock gồm gợi ý nhịp, tối ưu văn bản và minh họa ảnh. Chưa tích hợp Vision, dịch máy hay tạo ảnh và video thật.
 
 ## Kiểm thử
 
-Windows, Node 22.23.2, Chrome 158.0.8127.108 và playwright-core qua biến PW. Chạy node tests/phase01.mjs rồi lần lượt phase02, phase03, phase031, phase04, phase04_1 và phase05 cùng đuôi .mjs. Harness dùng KH_HOME và cổng tạm. Cả 7 bộ trả mã 0. Phase 01 xác minh dự án, import, MP4, JSON, SRT. Các bộ tiếp theo lần lượt đạt 26, 15, 8, 22, 18 và 24 nhóm. Xem [nhật ký](../../examples/phase05/tests.txt).
+Windows, Node 22.23.2, Chrome 158.0.8127.108 và playwright-core qua biến PW. Chạy node tests/phase01.mjs rồi lần lượt phase02, phase03, phase031, phase04, phase04_1 và phase05 cùng đuôi .mjs. Harness dùng KH_HOME và cổng tạm. Cả 7 bộ trả mã 0. Phase 01 xác minh dự án, import, MP4, JSON, SRT. Các bộ tiếp theo lần lượt đạt 26, 15, 8, 22, 18 và 24 nhóm. Xem nhật ký (`examples/phase05/tests.txt`).
 
 Phase 05 thử đủ 5 dự án mẫu. Kịch bản 300 giây có 50 shot và 7.200 frame ở 24 FPS. Chỉnh một trong hai cảnh làm 25 shot OUTDATED. Thử hai tab, phục hồi ảnh, sao chép độc lập, thông báo thiếu khóa và chuyển nhóm text, image, vision. Sau tinh chỉnh CSS cuối, kiểm tra lại trang mẫu ở chiều rộng 320, 360, 390 px, không tràn ngang. Chưa thử thiết bị di động thật.
 
 ## Đo hiệu năng
 
-node tests/benchmark05.mjs, một lần mỗi mức, 2 cảnh dài tổng 300 giây, 30 FPS, khung thay thế, Chrome headless. Tải đến khi thấy thẻ đầu. Sửa tên đến khi xác nhận lưu gồm 550 ms debounce. Heap JS sau thu gom rác, không gồm bộ nhớ tiến trình, ảnh hay GPU. Xuất tính từ nhấn tải manifest tới ghi xong tệp. [Số liệu](../../examples/phase05/benchmark.json).
+node tests/benchmark05.mjs, một lần mỗi mức, 2 cảnh dài tổng 300 giây, 30 FPS, khung thay thế, Chrome headless. Tải đến khi thấy thẻ đầu. Sửa tên đến khi xác nhận lưu gồm 550 ms debounce. Heap JS sau thu gom rác, không gồm bộ nhớ tiến trình, ảnh hay GPU. Xuất tính từ nhấn tải manifest tới ghi xong tệp. Số liệu (`examples/phase05/benchmark.json`).
 
 | Shot | Tải ms | Sửa và lưu ms | Heap MiB | Xuất ms |
 | ---: | ---: | ---: | ---: | ---: |
@@ -354,7 +354,7 @@ node tests/benchmark05.mjs, một lần mỗi mức, 2 cảnh dài tổng 300 gi
 
 - [Quản lý API](http://127.0.0.1:4286/api-settings.html#overview) có 9 tab, mở độc lập dự án. [Tài liệu](../architecture/AI_ACCESS_CONTROL.md). Bảy nhóm dùng kiểm tra tập trung trên frontend và backend, phân loại trạng thái, thông báo đúng từng ký tự, không tự quay về MOCK hoặc tự gửi lại.
 - Cấu hình RAM theo phiên trình duyệt và nhóm, chia sẻ tùy chọn cùng provider, khóa riêng ghi đè. Cloud chưa cấu hình là mặc định. Đã khởi động lại và mở trang Quản lý API. Máy chủ cổng 4286 báo schema 3, textProvider cloud, videoMode cloud, liveText disabled. Không gọi AI thật, không nạp tiền, không thay schema.
-- Trên Chrome cổng 4286 đã bấm Gợi ý 3 ý tưởng khi chưa có khóa, kiểm tra đúng chuỗi lỗi và focus vào #text, quay lại trang dựng. Chỉ POST /list, /get và /access. Trước và sau đều 2 dự án, 15 bản kịch bản, 7 lượt sử dụng, không có asset, job hay revision thư viện mới. [Modal](../../examples/phase041/home-guard.png) · [Trang khóa](../../examples/phase041/settings.png) · [Mobile](../../examples/phase041/modal-mobile.png) · [Tab ảnh](../../examples/phase041/image-mobile.png).
+- Trên Chrome cổng 4286 đã bấm Gợi ý 3 ý tưởng khi chưa có khóa, kiểm tra đúng chuỗi lỗi và focus vào #text, quay lại trang dựng. Chỉ POST /list, /get và /access. Trước và sau đều 2 dự án, 15 bản kịch bản, 7 lượt sử dụng, không có asset, job hay revision thư viện mới. Modal (`examples/phase041/home-guard.png`) · Trang khóa (`examples/phase041/settings.png`) · Mobile (`examples/phase041/modal-mobile.png`) · Tab ảnh (`examples/phase041/image-mobile.png`).
 - Hồi quy đã chạy từng tệp trên dữ liệu tạm với Node 22.23.2. Phase 01 đạt JSON, SRT, MP4. Phase 02 đạt 26/26, 03 đạt 15/15, 03.1 đạt 8/8, 04 đạt 22/22, tests/phase04_1.mjs đạt 18/18. Harness cũ chọn MOCK rõ ràng. Phase 03.1 chuyển kiểm tra ô mật khẩu sang trang mới. Hai bộ kiểm tra kết nối dùng mock HTTP loopback và khóa giả.
 - Đã sửa timeout của test ngắn hơn timeout backend và cập nhật fixture chưa có cảnh dựng để tự soạn cảnh trước khi thử video. Bổ sung kiểm tra danh mục Local không gửi khóa. Không chạy script Live.
 
@@ -372,7 +372,7 @@ Hoàn thiện hệ thống trước khi chọn model thật. Từ Phase 04 đế
 
 ## Đồng bộ giao diện Phase 04
 
-Đã áp dụng nền #101113, thẻ #1a1b1f, nhấn vàng #ffca82 và logo trang dựng cho thư viện. Sửa hai nút trắng mất chữ, kiểm tra màu tự động, chụp lại 11 mục, chạy lại phase04.mjs đạt 22/22. Đã xem [desktop](../../examples/phase04/overview-1366.png) và [mobile](../../examples/phase04/overview-390.png) trên Chrome. Không thay đổi dữ liệu dự án trong lần sửa giao diện.
+Đã áp dụng nền #101113, thẻ #1a1b1f, nhấn vàng #ffca82 và logo trang dựng cho thư viện. Sửa hai nút trắng mất chữ, kiểm tra màu tự động, chụp lại 11 mục, chạy lại phase04.mjs đạt 22/22. Đã xem desktop (`examples/phase04/overview-1366.png`) và mobile (`examples/phase04/overview-390.png`) trên Chrome. Không thay đổi dữ liệu dự án trong lần sửa giao diện.
 
 ## Đã hoàn thành
 
@@ -380,7 +380,7 @@ Hoàn thiện hệ thống trước khi chọn model thật. Từ Phase 04 đế
 - Migration 003 thêm library_versions, reference_images và project_snapshots.library_seq. Có 12 bảng ứng dụng. SHA-256 của data/backups/pre-v2-7fb2eae0-f940-4d29-9a88-ed8a0f64a058.sqlite khớp tệp kiểm tra. PRAGMA integrity_check trả ok và foreign_key_check rỗng. So sánh từng dòng và cột cũ của 10 bảng với bản sao cho kết quả giống nhau, gồm 2 dự án, 15 bản kịch bản và 7 lượt đã ghi.
 - Quản lý 5 loại hồ sơ và tái sử dụng giữa dự án. Phân tích bản duyệt, duyệt đề xuất, ảnh thật trên filesystem, lịch sử, khóa, thiết lập riêng từng cảnh, kiểm tra metadata, Canvas xuất PNG và dựng prompt có nguồn. Năm dự án mẫu tạo theo yêu cầu, chỉ thử tạo trong kho tạm.
 - MOCK chỉ minh họa bằng từ khóa và khung chữ Canvas. Không gửi ảnh ra ngoài, không sử dụng AI thật, không tải model. Bộ 03.1 thử trạng thái bằng máy chủ HTTP giả trong tiến trình bị giới hạn loopback.
-- [Hướng dẫn](../user-guide/ASSET_MANAGEMENT.md) · [Nhân vật](../user-guide/CHARACTER_MANAGEMENT.md) · [Bối cảnh](../development/ENVIRONMENT_MANAGEMENT.md) · [Đạo cụ](../user-guide/PROP_MANAGEMENT.md) · [Phong cách](../user-guide/VISUAL_STYLE.md) · [Provider ảnh](IMAGE_PROVIDERS.md) · [Quy tắc](../architecture/CONSISTENCY_RULES.md) · [Ảnh chụp 11 module](../../examples/phase04/README.md).
+- [Hướng dẫn](../user-guide/ASSET_MANAGEMENT.md) · [Nhân vật](../user-guide/CHARACTER_MANAGEMENT.md) · [Bối cảnh](../development/ENVIRONMENT_MANAGEMENT.md) · [Đạo cụ](../user-guide/PROP_MANAGEMENT.md) · [Phong cách](../user-guide/VISUAL_STYLE.md) · [Provider ảnh](IMAGE_PROVIDERS.md) · [Quy tắc](../architecture/CONSISTENCY_RULES.md) · Ảnh chụp 11 module (`examples/phase04/README.md`).
 
 ## Kiểm thử và lỗi đã sửa
 
@@ -402,7 +402,7 @@ Hoàn thiện hệ thống trước khi chọn model thật. Từ Phase 04 đế
 
 - Đã triển khai kết nối OpenRouter, kiểm tra quyền và model, khóa phiên RAM, thao tác đơn, xác nhận Live, hủy, kiểm tra schema, nhật ký token và chi phí. Đã cập nhật 8 prompt.
 - Hồi quy đạt Phase 01 gồm JSON, SRT và MP4 12 giây 288 khung, Phase 02 đạt 26/26, Phase 03 đạt 15/15. Phase 03.1 đạt 8/8 nhóm với HTTP giả trên loopback và dữ liệu tách biệt. Chạy riêng tests/phase031.mjs bằng Node với PW như bên dưới.
-- Đã kiểm tra [desktop 1366×940](../../examples/live/desktop.png) và [mobile 390×844](../../examples/live/mobile.png) trên Chrome, không tràn ngang. Đã đổi ID nút gây cuộn sai khi mở #settings.
+- Đã kiểm tra desktop 1366×940 (`examples/live/desktop.png`) và mobile 390×844 (`examples/live/mobile.png`) trên Chrome, không tràn ngang. Đã đổi ID nút gây cuộn sai khi mở #settings.
 - [Cách kết nối](../user-guide/AI_CONNECTION_MANAGEMENT.md), [bảo vệ khóa](../user-guide/AI_CONNECTION_MANAGEMENT.md), [bảy bài thử](LIVE_AI_TESTING.md) và [dữ liệu](../../examples/live/cases.json). Chưa chạy tests/live-openrouter.mjs. Không chạy script này cùng regression.
 - Tiếp theo người dùng có thể thử riêng bài 01, kiểm tra chất lượng, request và chi phí trước khi quyết định tiếp tục. Cả 7 bài đều chưa có kết quả hoặc giá thực tế. Quyền tài khoản, khả năng chấp nhận schema và hóa đơn thật chưa được xác minh. Hạn mức cục bộ không bảo đảm chặn phí phía nhà cung cấp. Phase 04 chưa bắt đầu.
 

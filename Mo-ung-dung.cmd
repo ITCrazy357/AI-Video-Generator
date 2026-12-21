@@ -4,6 +4,7 @@ set "NODE_ENV=development"
 set "APP_MODE=local"
 set "KH_TEXT_LIVE=0"
 set "HOST=127.0.0.1"
+if not defined PORT if not defined KH_PORT set "PORT=4287"
 cd /d "%~dp0"
 set "runtime=node"
 node -e "require('node:sqlite').backup || process.exit(1); process.exit(Number(process.versions.node.split('.')[0]) >= 22 ? 0 : 1)" >nul 2>nul && goto run

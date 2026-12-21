@@ -1,6 +1,6 @@
 # Cấu trúc kho mã và kiểm thử ngoại tuyến
 
-Từ 13.4.3, bộ `phase134-cloud` thử OpenAI và Kling qua HTTP giả. Xem [nghiệm thu Kling](PHASE13_4_TESTING.md). Các kết quả 13.4.1 dưới đây mô tả thời điểm dọn kho.
+Trên nhánh Phase 14, `phase134-cloud` thử OpenAI và Kling qua HTTP giả, kiểm tra lịch sử Veo. [Phạm vi nghiệm thu](PHASE13_4_TESTING.md).
 
 ## Thay đổi 13.4.1
 
@@ -26,6 +26,8 @@ npm test
 node tests/phase134-browser.mjs
 node tests/phase134.mjs
 node tests/phase134-large.mjs
+node tests/phase14-legacy.mjs
+node tests/phase14.mjs
 node tests/phase134-cloud.mjs
 npm run test:demo
 node tests/portfolio.mjs

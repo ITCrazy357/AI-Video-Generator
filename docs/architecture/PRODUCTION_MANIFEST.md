@@ -1,6 +1,6 @@
 # Production Manifest 1.0
 
-Tệp JSON là hợp đồng bàn giao, xây dựng bởi manifest trong production.mjs. [Mẫu](../../examples/phase05/manifest.json).
+Tệp JSON là hợp đồng bàn giao, xây dựng bởi manifest trong production.mjs. Mẫu (`examples/phase05/manifest.json`, tệp thử trên máy).
 
 | Trường | Ý nghĩa |
 | --- | --- |

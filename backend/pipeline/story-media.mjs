@@ -66,6 +66,8 @@ export function partition(entries,limit=240*1024*1024){
 }
 export async function capcut(p,only){
  const {id,story:d}=p,entries=[],missing=[],csv=['order,scene,shot,file,in_s,out_s,used_s']
+ // Scope reuse to this export. Each occurrence keeps its own name and CSV position.
+ const cleaned=new Map()
  const text=(name,text)=>entries.push({name,text})
  const media=async (base,key,kind)=>{
   const m=await checkedMedia(id,key,kind)
@@ -76,8 +78,12 @@ export async function capcut(p,only){
   if(only&&q.id!==only)continue
   const file='01-clips/'+stem+'.mp4'
   if(ready(q)){
-   const m=await checkedMedia(id,q.video,'video')
-   const result=await cleanClip(id,m,d.keep)
+   let result=cleaned.get(q.video)
+   if(!result){
+    const m=await checkedMedia(id,q.video,'video')
+    result=await cleanClip(id,m,d.keep)
+    cleaned.set(q.video,result)
+   }
    if(only)return {file:result,name:stem+'.mp4'}
    entries.push({name:file,file:result})
   }else missing.push(stem)

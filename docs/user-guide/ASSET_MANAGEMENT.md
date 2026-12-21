@@ -1,6 +1,8 @@
 # Thư viện tài sản
 
-Từ trang dựng chọn Tài sản, hoặc từ Xưởng biên kịch chọn Thư viện tài sản. [Mở trực tiếp](http://127.0.0.1:4286/library.html). Chuyển dự án bằng danh sách trên cùng. Chọn Dự án mẫu để tự tạo một trong năm ví dụ độc lập. Không có dữ liệu mẫu được thêm tự động vào kho chính.
+Ở Local Phase 14, mở [bước Hình ảnh](USER_FLOWS.md). Các hướng dẫn dưới đây dành cho giao diện nhiều công cụ trong Demo.
+
+Từ trang dựng chọn Tài sản, hoặc từ Xưởng biên kịch chọn Thư viện tài sản. Đường dẫn cũ là `library.html`. Chuyển dự án bằng danh sách trên cùng. Chọn Dự án mẫu để tự tạo một trong năm ví dụ độc lập. Không có dữ liệu mẫu được thêm tự động vào kho chính.
 
 ## Từ kịch bản đến hồ sơ
 

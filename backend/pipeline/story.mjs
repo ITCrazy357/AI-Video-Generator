@@ -1,5 +1,5 @@
 import {check} from '../errors.mjs'
-import {config} from '../config.mjs'
+import {config,hasFF,hasProbe} from '../config.mjs'
 import {all,one,run,tx} from '../database.mjs'
 import {read,current,commit,list} from '../repository.mjs'
 import {text,title} from '../validators.mjs'
@@ -86,14 +86,14 @@ async function resultOf(p){
  const stages=await stagesOf(id)
  const verified=stages.find(s=>s.stage==='FINAL_VERIFICATION'&&s.state==='COMPLETED')?.doc.output
  const error=stages.find(s=>['BLOCKED','FAILED','UNKNOWN','CANCELLED'].includes(s.state))
- const message=error?.doc.message||(!verified&&['BLOCKED','FAILED','UNKNOWN','CANCELLED','PAUSED'].includes(r.state)?'Bản dựng đã dừng. Kiểm tra tư liệu và mốc thời gian trước khi dựng lại.':null)
+ const message=r.state==='CANCELLED'?'Đã hủy dựng phim. Các clip đã duyệt vẫn được giữ.':error?.doc.message||(!verified&&['BLOCKED','FAILED','UNKNOWN','CANCELLED','PAUSED'].includes(r.state)?'Bản dựng đã dừng. Kiểm tra tư liệu và mốc thời gian trước khi dựng lại.':null)
  return {id,state:r.state,progress:Math.round(stages.reduce((a,s)=>a+s.progress,0)*100/stages.length),file:verified?.file,error:message}
 }
 export async function storyAction(b,client,add,command){
  check(config.features.localWorkspace&&config.features.portfolioMode!=='demo','Không mở trong Demo.',403)
  if(config.features.portfolioGuest){
-  const manual=['projects','open','status','save','still','capcut','render']
-  check(manual.includes(b.action)||['quote','submit'].includes(b.action)&&['text','imageAI'].includes(b.kind),
+  const manual=['projects','open','status','save','still','capcut','render','cancelRender']
+  check(manual.includes(b.action),
    'Thao tác chưa mở trên bản dùng thử.',403)
  }
  if(b.action==='projects'){
@@ -108,7 +108,7 @@ export async function storyAction(b,client,add,command){
   const id=config.features.portfolioMode==='official'?(await import('./portfolio-starters.mjs')).resolveStarter(b.id):b.id
   const p=await read(id)
   const pending=await pendingShots(p.id)
-  return {id:p.id,title:p.title,rev:p.rev,story:fromProject(p),sources:await listSources(p.id),result:await resultOf(p),
+  return {id:p.id,title:p.title,rev:p.rev,mediaReady:hasFF&&hasProbe,story:fromProject(p),sources:await listSources(p.id),result:await resultOf(p),
    pending:pending.map(r=>r.shot),legacyPending:pending.filter(r=>r.provider==='google').map(r=>r.shot),legacy:p.shots.map(x=>x.file||null)}
  }
  if(b.action==='status')return {result:await resultOf(await read(b.id))}
@@ -129,13 +129,23 @@ export async function storyAction(b,client,add,command){
  const p=await current(b),d=p.story
  check(d?.approved,'Hãy duyệt kịch bản trước.')
  const item=shotsOf(d).find(x=>x.shot.id===b.shot)
+ if(['still','render','capcut'].includes(b.action))check(hasFF&&hasProbe,'Cần FFmpeg và FFprobe trong tools/ hoặc PATH. Kiểm tra FFMPEG_PATH, FFPROBE_PATH rồi mở lại ứng dụng.',503)
  if(b.action==='still'&&item)return still(p,item.scene,item.shot)
  if(b.action==='legacy'&&item){
   const file=p.shots[int(b.index,0,p.shots.length-1)]?.file
-  check(file&&file.startsWith('storage/'+p.id+'/'),'Hãy nhập lại clip từ nguồn cũ.')
+  const legacy=typeof file==='string'&&/^output\/[a-f0-9-]{36}\.mp4$/.test(file)&&!config.features.portfolioGuest&&
+   await one('SELECT id FROM assets WHERE project=? AND path=?',p.id,file)
+  check(file&&(file.startsWith('storage/'+p.id+'/')||legacy),'Hãy nhập lại clip từ nguồn cũ.')
   return storeImport(p.id,'Clip đã lưu.mp4','mp4',dest=>copy(file,dest))
  }
  if(b.action==='capcut')return audioSlot(()=>capcut(p,b.shot))
+ if(b.action==='cancelRender'){
+  check(d.run&&d.run===b.run,'Bản dựng đã thay đổi. Kiểm tra lại dự án.',409)
+  const r=await getRun(d.run)
+  check(r?.project===p.id&&r.doc.storyExport&&r.state==='RUNNING','Bản dựng đã dừng hoặc đã hoàn tất.',409)
+  await command({op:'cancel',run:r.id,revision:r.revision})
+  return {result:await resultOf(p)}
+ }
  if(b.action==='render'){
   const currentRender=await resultOf(p)
   check(!currentRender||currentRender.file||currentRender.error,'Bản dựng đang được xử lý.',409)

@@ -17,7 +17,7 @@ async function checkLauncher(){
   const health=await (await get('/health')).json()
   assert.equal(health.appMode,'local')
   assert.equal(health.schema,10)
-  assert.equal(health.workspaceVersion,'13.4.5.2')
+  assert.equal(health.workspaceVersion,'14.0.0-local')
   assert.equal(health.localControl,true)
   assert.equal(health.liveText,'disabled')
   assert(health.hasFF&&!health.imageEnabled&&!health.videoAIEnabled)
@@ -38,6 +38,9 @@ async function smoke(dir){
  mkdirSync(fake)
  for(const name of Object.keys(names))writeFileSync(join(fake,name+'.exe'),'')
  assert.deepEqual(mediaTools({},fake,'win32'),{ffmpeg:join(fake,'ffmpeg.exe'),ffprobe:join(fake,'ffprobe.exe')})
+ for(const name of Object.keys(names))writeFileSync(join(dir,name+'.exe'),'')
+ assert.deepEqual(mediaTools({},fake,'win32'),{ffmpeg:join(fake,'ffmpeg.exe'),ffprobe:join(fake,'ffprobe.exe')})
+ assert.deepEqual(mediaTools({},join(dir,'absent'),'win32'),{ffmpeg:join(dir,'ffmpeg.exe'),ffprobe:join(dir,'ffprobe.exe')})
  assert.deepEqual(mediaTools({},fake,'linux'),names)
  assert.deepEqual(mediaTools({FFMPEG_PATH:'A',FFPROBE_PATH:'B',KH_FFPROBE:'C'},fake,'win32'),{ffmpeg:'A',ffprobe:'B'})
  assert.equal(mediaTools({KH_FFPROBE:'legacy'},fake,'win32').ffprobe,'legacy')
@@ -67,6 +70,6 @@ async function smoke(dir){
 if(process.env.KH_CMD_PROBE==='1'){
  if(process.argv.includes('--local-launcher'))setImmediate(checkLauncher)
 }else{
- const dir=mkdtempSync(join(tmpdir(),'kh-launch341-'))
+ const dir=mkdtempSync(join(tmpdir(),'Khung Hình thử 14 - '))
  try{await smoke(dir)}finally{rmSync(dir,{recursive:true,force:true})}
 }

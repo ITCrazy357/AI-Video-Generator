@@ -16,7 +16,7 @@ const errors=[]
 page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
 page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())})
 page.setDefaultTimeout(9000)
-const out='output/phase134'
+const out=process.env.KH_PHASE133_EVIDENCE||'output/phase134'
 fs.mkdirSync(out,{recursive:true})
 const capture=async name=>{
  const media=page.locator('.screen video,#result video')
@@ -60,6 +60,8 @@ try{
  execFileSync(ff,['-v','error','-f','lavfi','-i','color=c=0x487e91:s=360x640','-frames:v','1',home+'/cover.png'],{windowsHide:true})
  await file('image','cover.png')
  await capture('image')
+ const [early]=await Promise.all([page.waitForEvent('download'),click('Tải lời đọc')])
+ assert.equal(fs.readFileSync(await early.path(),'utf8'),'Mình đã nhận lá thư.')
  await click('Dùng ảnh này')
  await page.waitForSelector('[data-key=seconds]')
  await page.locator('[data-key=seconds]').fill('4')
@@ -68,6 +70,8 @@ try{
  await capture('clip')
  await click('Duyệt clip')
  await page.waitForSelector('#drop')
+ await click('Chờ tôi nhập giọng')
+ await page.getByText(/Bạn có thể đóng trang/).waitFor()
  await click('Sao chép lời đọc')
  const [reading]=await Promise.all([page.waitForEvent('download'),click('Tải lời đọc')])
  assert.equal(fs.readFileSync(await reading.path(),'utf8'),'Mình đã nhận lá thư.')
@@ -79,6 +83,14 @@ try{
  await page.waitForSelector('#downloads a')
  await click('Dựng tự động bằng FFmpeg')
  await page.locator('[data-key=silent]').check()
+ await click('Dựng và xem MP4')
+ await page.locator('[data-do=cancelRender]').waitFor()
+ page.once('dialog',dialog=>dialog.accept())
+ await page.locator('[data-do=cancelRender]').press('Enter')
+ await page.locator('#result').getByText(/Đã hủy dựng phim/).waitFor()
+ assert.equal(await page.locator('#result video').count(),0)
+ assert.match(await page.locator('#message').innerText(),/Đã hủy/)
+ await capture('cancelled')
  let outstanding=0,peak=0
  await page.route(url+'/pipeline',async route=>{
   if(route.request().postDataJSON().action!=='status')return route.fallback()
@@ -112,6 +124,25 @@ try{
  await page.locator('article').first().getByText('Tiếp tục').click()
  await page.waitForSelector('#result video')
  assert.equal(new URL(page.url()).searchParams.get('id'),id)
+ // A long list is vertical on laptops and horizontal on narrow screens.
+ const long=await api('create',{doc:{title:'Chọn cảnh',count:3,secs:4,ratio:'9:16',audio:false,shots:[]}})
+ const {splitScript}=await import('../shared/story.mjs')
+ const entry=await api('pipeline',{op:'story',action:'open',id:long.id})
+ Object.assign(entry.story,{duration:120,approved:true,step:2,scenes:splitScript(Array.from({length:30},(_,i)=>'Mốc '+(i+1)).join('\n'),120)})
+ await api('pipeline',{op:'story',action:'save',id:long.id,rev:entry.rev,title:long.title,story:entry.story})
+ await page.goto(url+'/pipeline.html?id='+long.id)
+ await page.locator('[data-do="select:29"]').click()
+ const inView=()=>page.waitForFunction(()=>{
+  const b=document.querySelector('aside .selected')
+  if(b?.dataset.do!=='select:29')return false
+  const outer=b.parentElement.getBoundingClientRect(),inner=b.getBoundingClientRect()
+  return inner.left>=outer.left&&inner.top>=outer.top&&inner.bottom<=outer.bottom&&inner.right<=outer.right
+ })
+ await inView()
+ await page.setViewportSize({width:390,height:844})
+ await inView()
+ await page.reload()
+ await inView()
  assert.deepEqual(errors,[])
  console.log('PASS legacy, create, autosave, image, FFmpeg still, reading, MP3, CapCut, MP4, Ctrl K, resume, 1366/1920/390')
 }catch(e){

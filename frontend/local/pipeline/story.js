@@ -1,5 +1,5 @@
 import {page,$,api,story,project,params,esc,download,button,field,link,upload,check,report,safe,go,portfolio} from './workspace.js'
-import {scene,shot,line,splitScript,shotsOf,ready,readings,retime,lengthFrames,captions} from '../../../shared/story.mjs'
+import {scene,shot,line,splitScript,shotsOf,ready,readings,retime,fitVoices,lengthFrames,captions} from '../../../shared/story.mjs'
 import {allow} from '../../common/ai-ui.js'
 
 const steps=['Kịch bản','Hình ảnh','Clip','Lồng tiếng và xuất']
@@ -10,8 +10,8 @@ const current=()=>d.scenes[index]
 const selected=()=>current()?.shots[part]
 const source=id=>p.sources.find(x=>x.id===id)
 const seconds=n=>(n/24).toFixed(2).replace(/\.00$/,'')
-const duration=()=>d.voices.reduce((n,k)=>n+(source(k)?.seconds||0),0)
-const img=m=>m?'<img src="./'+esc(m.path)+'" alt="Ảnh đã chọn">':''
+const duration=()=>d.voices.reduce((n,k)=>n+(source(k)?.samples48??Math.round((source(k)?.seconds||0)*48000)),0)/48000
+const img=m=>m?'<img loading="lazy" decoding="async" src="./'+esc(m.path)+'" alt="Ảnh đã chọn">':''
 const watch=file=>'<video controls playsinline preload="auto" src="./'+esc(file)+'"></video>'
 const row=(...items)=>'<div class="row">'+items.join('')+'</div>'
 const option=(id,label,value)=>'<option value="'+esc(id)+'" '+(value===id?'selected':'')+'>'+esc(label)+'</option>'
@@ -49,17 +49,28 @@ async function refresh(){
  p=await story('open',{id:p.id})
  d=p.story
 }
+function revealSelection(){
+ const selected=page.querySelector('aside button.selected')
+ if(!selected)return
+ const list=selected.parentElement,box=list.getBoundingClientRect(),item=selected.getBoundingClientRect()
+ // Scroll only the scene list, never the page or the editor.
+ if(item.top<box.top||item.bottom>box.bottom)list.scrollTop+=(item.top+item.bottom-box.top-box.bottom)/2
+ if(item.left<box.left||item.right>box.right)list.scrollLeft+=(item.left+item.right-box.left-box.right)/2
+}
 function render(){
  const s=current(),items=shotsOf(d)
  if(d.step!==4)clearTimeout(poll)
  if(selected())sessionStorage.setItem('kh-shot-'+p.id,selected().id)
  const aside=d.step>1&&d.step<4
+ for(const media of page.querySelectorAll('audio,video')){media.pause();media.removeAttribute('src');media.load()}
  page.innerHTML='<div class="row between title">'+field('Tên dự án','title',p.title,'text','maxlength="160"')+'<small>'+seconds(lengthFrames(d))+' giây · '+esc(d.ratio)+'</small></div>'+
+ (p.mediaReady===false?'<p role="status">Thiếu FFmpeg hoặc FFprobe. Đặt cả hai trong tools/ hoặc cấu hình FFMPEG_PATH và FFPROBE_PATH rồi mở lại. Bạn vẫn có thể viết kịch bản, lấy lời đọc và tải phim đã xuất.</p>':'')+
  '<div class="steps">'+steps.map((name,i)=>'<button data-do="step:'+i+'" '+(d.step===i+1?'aria-current="step"':'')+'><b>'+(i+1)+'</b> '+name+'</button>').join('')+'</div>'+
  (d.approved?'<div class="tools">'+readingPanel()+'</div>':'')+
- '<div class="'+(aside?'board':'stack')+'">'+(aside?'<aside><h3>Cảnh</h3>'+d.scenes.map((a,i)=>'<button data-do="select:'+i+'" class="'+(index===i?'selected':'')+'">'+img(source(a.image))+'<span>'+(i+1)+'. '+esc((a.lines[0]?.text||a.visual).slice(0,38))+'<small>'+seconds(a.shots.reduce((n,x)=>n+x.frames,0))+' giây · '+(d.step===2?(a.accepted?'Đã duyệt':'Chờ chọn'):a.shots.some(x=>p.pending.includes(x.id))?'Đang chờ clip':a.shots.filter(ready).length+'/'+a.shots.length+' đã duyệt')+'</small></span></button>').join('')+'</aside>':'')+
+ '<div class="'+(aside?'board':'stack')+'">'+(aside?'<aside><h3>Cảnh</h3>'+d.scenes.map((a,i)=>'<button data-do="select:'+i+'" class="'+(index===i?'selected':'')+'">'+img(source(a.image))+'<span>'+(i+1)+'. '+esc((a.lines[0]?.text||a.visual).replace(/^(.{35}).{4,}$/u,'$1…'))+'<small>'+seconds(a.shots.reduce((n,x)=>n+x.frames,0))+' giây · '+(d.step===2?(a.accepted?'Đã duyệt':'Chờ chọn'):a.shots.some(x=>p.pending.includes(x.id))?'Đang chờ clip':a.shots.filter(ready).length+'/'+a.shots.length+' đã duyệt')+'</small></span></button>').join('')+'</aside>':'')+
  (d.step===1?scriptPanel():d.step===2?images(s):d.step===3?clips(s,items):delivery(items))+'</div>'+
  (d.approved&&d.step!==4?'<details class="panel"><summary>Lồng tiếng trước khi tạo clip · '+duration().toFixed(2)+' giây</summary>'+voicePanel()+'</details>':'')
+ if(aside)revealSelection()
  if(d.step===4)monitor()
 }
 function readingPanel(){
@@ -141,7 +152,11 @@ function monitor(){
  const box=$('#result')
  if(!box)return
  const r=p.result
- box.innerHTML=r?.file?watch(r.file)+link('Tải MP4',r.file,p.title+'.mp4'):r?'<p>'+esc(r.error||'Đang dựng · '+r.progress+'%')+'</p>':'<h3>'+shotsOf(d).filter(x=>ready(x.shot)).length+' clip đã duyệt</h3><p>'+seconds(lengthFrames(d))+' giây · 24 FPS · '+d.ratio+'</p>'
+ if(r&&!r.file&&!r.error){
+  // Keep keyboard focus on Cancel through SSE updates.
+  if(!box.querySelector('[data-progress]'))box.innerHTML='<p data-progress role="status"></p>'+button('Hủy dựng phim','cancelRender')
+  box.querySelector('[data-progress]').textContent='Đang dựng · '+r.progress+'%'
+ }else box.innerHTML=r?.file?watch(r.file)+link('Tải MP4',r.file,p.title+'.mp4'):r?'<p>'+esc(r.error)+'</p>':'<h3>'+shotsOf(d).filter(x=>ready(x.shot)).length+' clip đã duyệt</h3><p>'+seconds(lengthFrames(d))+' giây · 24 FPS · '+d.ratio+'</p>'
  if(pack)$('#downloads').innerHTML=pack.folder?'Đã xuất thư mục Local · '+esc(pack.folder):row(...pack.files.map((f,i)=>link('Tải ZIP '+(i+1)+' / '+pack.files.length,f,'Tu-lieu-'+(i+1)+'.zip')))
  if(r&&!r.file&&!r.error)poll=setTimeout(()=>safe(status),1500)
 }
@@ -158,6 +173,7 @@ async function status(){
   p.result=result
   monitor()
   if(result?.file)report('Đã kiểm tra MP4. Bạn có thể xem và tải phim.')
+  else if(result?.error)report(result.error,true)
  }catch(error){
   if(p.result!==seen||d.step!==4)return
   if(error.status===429||error.status>=500||error instanceof TypeError){
@@ -210,7 +226,7 @@ async function addFiles(kind,files){
   const r=await fetch('./'+(audio?'audio':'timeline')+'-upload/'+p.id,{method:'POST',headers:{'Content-Type':'application/octet-stream','X-File-Name':encodeURIComponent(file.name)},body:file})
   const m=await r.json()
   if(!r.ok)throw Error(m.error)
-  if(voice&&d.voices.some(k=>source(k)?.sha===m.sha))throw Error('Tệp giọng trùng. Đã giữ các tệp đã nhập trước đó.')
+  if(voice&&m.sha&&d.voices.some(k=>source(k)?.sha===m.sha))throw Error('Tệp giọng trùng. Đã giữ các tệp đã nhập trước đó.')
   p.sources.unshift(m.path?m:{...m,...m.meta,path:m.file,label:m.name,kind:'video'})
   if(voice){d.voices.push(m.id);d.confirmed=false;d.silent=false}
   else if(kind==='music')d.music=m.id
@@ -226,8 +242,8 @@ function confirmSend(preview){
  return new Promise(resolve=>{
   const box=document.createElement('dialog')
   box.id='consent'
-  box.innerHTML='<h2>'+(portfolio?'Xem trước yêu cầu OpenAI':'Xem trước yêu cầu có phí')+'</h2>'+row(...preview.images.map(id=>img(source(id))))+
-   '<pre>'+esc(preview.summary)+'</pre><form method="dialog" class="row"><button value="cancel" autofocus>Hủy</button><button class="main" value="send">'+(portfolio?'Xác nhận dùng hạn mức':'Xác nhận gửi và tính phí')+'</button></form>'
+  box.innerHTML='<h2>'+'Xem trước yêu cầu có phí'+'</h2>'+row(...preview.images.map(id=>img(source(id))))+
+   '<pre>'+esc(preview.summary)+'</pre><form method="dialog" class="row"><button value="cancel" autofocus>Hủy</button><button class="main" value="send">'+'Xác nhận gửi và tính phí'+'</button></form>'
   document.body.append(box)
   box.onclose=()=>{box.remove();resolve(box.returnValue==='send')}
   box.showModal()
@@ -281,6 +297,18 @@ async function action(value){
   }else{pack=r;monitor()}
   return report('Đã chuẩn bị xong.')
  }
+ if(op==='cancelRender'){
+  const seen=p.result
+  if(!seen||seen.file||seen.error)return
+  if(!confirm('Hủy lần dựng này? Các clip đã duyệt vẫn được giữ.'))return
+  try{
+   const {result}=await story('cancelRender',{...req(),run:seen.id})
+   p.result=result
+   monitor()
+   report('Đã hủy lần dựng này.')
+  }catch(error){await refresh();throw error}
+  return
+ }
  if(op==='render'){
   if(p.result&&!p.result.file&&!p.result.error)throw Error('Đang dựng bản này. Chờ kết quả hiện tại.')
   if(shotsOf(d).some(x=>!ready(x.shot)))throw Error('Duyệt đủ clip trước khi dựng hoặc chọn tải phần có sẵn cho CapCut.')
@@ -324,9 +352,8 @@ async function action(value){
  }else if(op==='approve'){d.approved=true;index=0;setStep(2)}
  else if(op==='fit'||op==='fitVoice'){
   if(op==='fitVoice'&&!d.confirmed)throw Error('Xác nhận thứ tự các tệp trước.')
-  if(op==='fitVoice'&&d.voices.length===d.scenes.length){
-   d.scenes.forEach((a,i)=>retime({scenes:[a]},Math.ceil(source(d.voices[i]).seconds*24)))
-  }else retime(d,Math.ceil(24*(op==='fit'?d.duration:duration())))
+  if(op==='fitVoice')fitVoices(d,d.voices.map(source))
+  else retime(d,Math.ceil(24*d.duration))
  }else if(op==='removeMusic')d.music=null
  else if(op.startsWith('voice')){
   if(op==='voiceRemove')d.voices.splice(i,1)
@@ -369,6 +396,7 @@ export async function start(path){
  if(d.approved&&steps[step-1])d.step=step
  updateURL()
  render()
+ window.addEventListener('resize',revealSelection)
  events=new EventSource('./production-events/'+p.id)
  events.addEventListener('update',()=>safe(status))
  page.addEventListener('click',e=>{
@@ -416,6 +444,13 @@ export async function start(path){
  document.addEventListener('click',e=>{
   const a=e.target.closest('a')
   if(a&&dirty&&!a.hasAttribute('download')){e.preventDefault();safe(async()=>{await flush();location.assign(a.href)})}
+ })
+ window.addEventListener('pagehide',()=>{clearTimeout(poll);events.close()})
+ window.addEventListener('pageshow',e=>{
+  if(!e.persisted)return
+  events=new EventSource('./production-events/'+p.id)
+  events.addEventListener('update',()=>safe(status))
+  safe(status)
  })
  window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=true}})
 }

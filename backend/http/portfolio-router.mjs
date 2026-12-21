@@ -9,9 +9,7 @@ import {check,PublicError} from '../errors.mjs'
 import {handleError,sendJSON} from './request.mjs'
 import {handleRequest as preview,isPreviewAsset} from './demo-router.mjs'
 import {workspaceVersion} from '../local-launch.mjs'
-import {trialLedger} from '../ai/portfolio-ledger.mjs'
 
-const trial=trialLedger(process.env.KH_PORTFOLIO_DATABASE_URL,process.env.KH_PORTFOLIO_OPENAI_KEY)
 const commit=/^[0-9a-f]{40}$/.test(process.env.RENDER_GIT_COMMIT)?process.env.RENDER_GIT_COMMIT:undefined
 const guests=new Map()
 const guestHome=fs.mkdtempSync(path.join(os.tmpdir(),'kh-portfolio-'))
@@ -67,11 +65,12 @@ function discard(guest){
   timeout.unref()
  }
 }
+function expire(guest,now){
+ if(guest&&!guest.failed&&now-guest.touched>sessionTtl)discard(guest)
+}
 function sweep(){
  const now=Date.now()
- for(const guest of guests.values()){
-  if(!guest.failed&&now-guest.touched>sessionTtl)discard(guest)
- }
+ for(const guest of guests.values())expire(guest,now)
 }
 const janitor=setInterval(sweep,minute)
 janitor.unref()
@@ -91,7 +90,6 @@ function startGuest(token,mode){
    KH_PORTFOLIO_GUEST:'1',KH_PORTFOLIO_MODE:mode,KH_GUEST_GATEWAY:guest.key,KH_HOME:dir,DATABASE_DRIVER:'sqlite',DATABASE_URL:'',STORAGE_PROVIDER:'local',
    KH_LOCAL_CATALOG_PORT:'0',KH_TEXT_LIVE:'0',KHUNG_HINH_NO_BROWSER:'1',MEDIA_WORKERS_ENABLED:'1',
    MAX_MEDIA_WORKERS:'1',MAX_JSON_BYTES:String(writeBodyLimit)}
-  if(mode==='official'&&trial.enabled)env.KH_TRIAL_CREDIT='1'
   guest.child=fork(app,[],{env,serialization:'advanced',execArgv:['--max-old-space-size=64'],windowsHide:true,
    detached:process.platform!=='win32',stdio:['ignore','ignore','inherit','ipc']})
   guest.port=new Promise((resolve,reject)=>{
@@ -100,12 +98,6 @@ function startGuest(token,mode){
     reject(new PublicError('Phiên Portfolio khởi động quá lâu. Vui lòng thử lại.',503))
    },30000)
    guest.child.on('message',msg=>{
-    if(msg?.type==='trial-credit'&&mode==='official'&&!guest.failed&&!stopping){
-     trial.request(guest.client,msg).then(result=>{
-      if(!guest.failed&&guest.child.connected)guest.child.send({type:msg.type,id:msg.id,...result},()=>{})
-     }).catch(()=>{})
-     return
-    }
     if(!Number.isInteger(msg?.port))return
     clearTimeout(timeout);resolve(msg.port)
    })
@@ -237,7 +229,10 @@ export async function handleRequest(req,res){
   if(read&&pathname==='/demo-workspace'){res.writeHead(308,{Location:workspaces.demo.base});return res.end()}
   const mode=pathname.startsWith(workspaces.demo.base)?'demo':'official'
   const workspace=workspaces[mode],token=req.headers.cookie?.match(workspace.pattern)?.[1]
-  const candidate=guests.get(token),guest=candidate?.mode===mode&&!candidate.failed?candidate:null
+  const candidate=guests.get(token)
+  // Enforce inactivity at request time, even between scheduled sweeps.
+  expire(candidate,Date.now())
+  const guest=candidate?.mode===mode&&!candidate.failed?candidate:null
   if(req.method==='POST'&&pathname===workspace.session)return await openWorkspace(req,res,guest,mode)
   const name=pathname.slice(workspace.base.length)
   const upstreamPath='/'+req.url.slice(workspace.base.length)
@@ -249,7 +244,7 @@ export async function handleRequest(req,res){
    check(req.headers.origin===config.origin&&!req.headers['x-key']&&!req.headers.authorization,'Yêu cầu Portfolio không hợp lệ.',403)
   }
   if(!guest){
-   if(read&&name==='health')return send({ok:true,appMode:'portfolio',portfolioMode:mode,needsSession:true,workspaceVersion,commit,liveText:'disabled',trialConfigured:trial.enabled})
+   if(read&&name==='health')return send({ok:true,appMode:'portfolio',portfolioMode:mode,needsSession:true,workspaceVersion,commit,liveText:'disabled',trialConfigured:false})
    // Opening the shared UI, including link previews, must not take a worker slot.
    if(read&&mode==='official'&&pages.has(name)){
     res.writeHead(200,{'Content-Type':'text/html;charset=utf-8','Content-Length':shell.length})
@@ -292,6 +287,5 @@ export async function closeGuests(){
  const done=all.map(guest=>new Promise(resolve=>guest.child?.pid&&guest.child.exitCode===null&&guest.child.signalCode===null?guest.child.once('exit',resolve):resolve()))
  for(const guest of all)if(!guest.failed)discard(guest)
  await Promise.all(done)
- await trial.close()
  try{fs.rmdirSync(guestHome)}catch{}
 }

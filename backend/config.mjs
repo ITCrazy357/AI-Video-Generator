@@ -95,4 +95,5 @@ export function configuration(env){
 export const config=configuration(process.env)
 export const {home,port,host,address,origin,ffmpeg:ff}=config
 export const hasFF=!config.features.demoWorkspace&&!config.features.portfolioWorkspace&&spawnSync(ff,['-version'],{windowsHide:true,timeout:5000,stdio:'ignore'}).status===0
+export const hasProbe=hasFF&&spawnSync(config.ffprobe,['-version'],{windowsHide:true,timeout:5000,stdio:'ignore'}).status===0
 if(config.features.readinessOnly&&!hasFF)invalid('FFMPEG_PATH')

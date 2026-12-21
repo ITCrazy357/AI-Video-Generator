@@ -2,7 +2,7 @@
 
 # Kiểm soát quyền AI • Phase 04.1
 
-[Mở Quản lý API](http://127.0.0.1:4286/api-settings.html#overview) từ thanh bên. Trong Local, **Kết nối** mở thẳng AI văn bản. Chọn **Nâng cao** để đến nhóm khác, danh sách model, ngân sách và lịch sử. Các đường dẫn như `#text` và `#video` vẫn mở đúng nhóm. Việc mở trang không tự động thiết lập kết nối.
+[Mở Quản lý API](http://127.0.0.1:4287/api-settings.html#overview) từ thanh bên. Trong Local, **Kết nối** mở thẳng AI văn bản. Chọn **Nâng cao** để đến nhóm khác, danh sách model, ngân sách và lịch sử. Các đường dẫn như `#text` và `#video` vẫn mở đúng nhóm. Việc mở trang không tự động thiết lập kết nối.
 
 Với [launcher Local 13.3](../user-guide/AI_CONNECTION_MANAGEMENT.md), chỉ phiên có cookie và xác nhận hợp lệ mới được kiểm tra Cloud. Tắt Cloud gỡ phiên đã xác minh và hủy các dự toán đang chờ của phiên. Quyền thử kết nối không cho phép tự gửi nội dung.
 
@@ -43,7 +43,7 @@ Dòng nguyên nhân cho biết tình trạng cụ thể. Không suy ra tài kho�
 
 ## Kiểm thử
 
-Chạy riêng tests/phase04_1.mjs bằng Node với playwright-core theo PROGRESS.md. Dùng KH_HOME tạm, khóa giả và HTTP loopback. Xem [modal trang chủ](../../examples/phase041/home-guard.png), [trang nhập](../../examples/phase041/settings.png), [modal mobile](../../examples/phase041/modal-mobile.png) và [cấu hình ảnh mobile](../../examples/phase041/image-mobile.png).
+Chạy riêng tests/phase04_1.mjs bằng Node với playwright-core theo PROGRESS.md. Dùng KH_HOME tạm, khóa giả và HTTP loopback. Xem modal trang chủ (`examples/phase041/home-guard.png`, tệp thử trên máy), trang nhập (`examples/phase041/settings.png`, tệp thử trên máy), modal mobile (`examples/phase041/modal-mobile.png`, tệp thử trên máy) và cấu hình ảnh mobile (`examples/phase041/image-mobile.png`, tệp thử trên máy).
 
 ## Phase 05
 

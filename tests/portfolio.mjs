@@ -116,7 +116,11 @@ try{
  for(const [group,[,,capabilities]] of Object.entries(groups))for(const capability of capabilities){
   const blocked=await post('/access',cookie,{op:'check',group,capability})
   assert.equal(blocked.state,'MISSING_API_KEY')
-  if(blocked.hosted)assert.match(blocked.message,/tạm ngưng/)
+  assert.equal(blocked.allowed,false)
+  if((group==='text'&&capability==='screenplay')||(group==='image'&&capability==='textToImage')){
+   assert.equal(blocked.portfolio,true)
+   assert.match(blocked.message,/tạm ngưng/)
+  }
   else assert.equal(blocked.message,apiKeyRequired)
  }
  const saved=await post('/studio',cookie,{id:officialId,op:'get'})
@@ -156,6 +160,7 @@ try{
  const save={title:opened.title,rev:opened.rev,story:d}
  await story('save',{...save,story:{...d,duration:61}},400)
  await story('quote',{kind:'kling'},403)
+ await story('quote',{kind:'veo'},403)
  await story('poll',{kind:'poll'},403)
  await story('quote',{kind:'text'},403)
  await post(demo+'/pipeline',other,{op:'story',action:'projects'},403)

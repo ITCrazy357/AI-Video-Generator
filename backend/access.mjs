@@ -8,12 +8,7 @@ import {config} from './config.mjs'
 import {drop,sessionFor,testConnection} from './text/session.mjs'
 import {AsyncLocalStorage} from 'node:async_hooks'
 import {klingPricing,moneyText} from './ai/pricing.mjs'
-import {hostedModels,credit} from './ai/portfolio-credit.mjs'
 
-const official=config.features.portfolioMode==='official'
-const trial=official&&process.env.KH_TRIAL_CREDIT==='1'&&process.connected
-const capabilities={text:'screenplay',image:'textToImage'}
-const sponsored=Object.fromEntries(Object.entries(hostedModels).map(([g,model])=>[g,{model,provider:'openai',hosted:true}]))
 
 const clients=new Map()
 const pipelineMock=new AsyncLocalStorage()
@@ -65,12 +60,9 @@ export function inspect(client,group,capability){
   return access
  }
  if(capability!==undefined&&!groups[group][2].includes(capability))return result('MODEL_UNAVAILABLE','Chức năng chưa được hỗ trợ.')
- if(official){
-  if(Object.hasOwn(hostedModels,group)&&(!capability||capabilities[group]===capability)){
-   const state=trial?'READY':'MISSING_API_KEY'
-   return {...decision(group,'cloud','openai',hostedModels[group],state,trial?'Kiểm tra hạn mức khi lập dự toán.':
-    'OpenAI đang tạm ngưng. Bạn vẫn có thể tự viết kịch bản và tải ảnh lên.'),hosted:true}
-  }
+ if(config.features.portfolioMode==='official'){
+  if((group==='text'&&capability==='screenplay')||(group==='image'&&capability==='textToImage'))
+   return {...result('MISSING_API_KEY'),portfolio:true,message:'OpenAI đang tạm ngưng. Bạn vẫn có thể tự viết kịch bản và tải ảnh lên.'}
   return result('MISSING_API_KEY',apiKeyRequired)
  }
  if(mode==='local')return result(cfg.local?.state||'MODEL_UNAVAILABLE',cfg.local?.reason||'Chọn model và kiểm tra dịch vụ Local AI.')
@@ -98,12 +90,9 @@ export function guard(client,group,capability){
  return access
 }
 async function overview(client){
+ if(config.features.portfolioMode==='official')return {portfolio:true,portfolioMode:'official',enabled:false,
+  localControl:false,entries:Object.keys(groups).map(group=>inspect(client,group))}
  const user=scope(client)
- if(official){
-  const allowance=trial?await credit().catch(()=>null):null
-  return {portfolio:true,portfolioMode:'official',enabled:!!allowance,localControl:false,
-   entries:Object.keys(groups).map(group=>inspect(client,group)),session:allowance?.session,trial:allowance?.trial}
- }
  const entries=Object.keys(groups).map(group=>{
   const cfg=user.configs.get(group),info=sessionFor(group,client)?.info
   const access=inspect(client,group)
@@ -237,7 +226,6 @@ export async function manage(b,key,client){
 
 export function liveSession(client,group,capability){
  const access=guard(client,group,capability)
- if(trial&&access.hosted&&capability===capabilities[group])return sponsored[group]
  const session=sessionFor(group,client)
  check(config.localControl&&!config.features.portfolioGuest&&access.state==='READY'&&session?.active,'Cần kiểm tra kết nối và bật Live cho tác vụ này.',403)
  return session

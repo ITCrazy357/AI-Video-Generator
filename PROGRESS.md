@@ -1,3 +1,30 @@
+# Phase 14 · Nghiệm thu cục bộ từ 87c8aa6
+
+Tách nhánh `codex/phase-14-local` để giữ nguyên máy chủ hiện tại và Render. Phạm vi cuối cùng theo yêu cầu mới nhất là OpenAI, Kling AI và khách dùng mẫu không gọi Cloud. Không thay AGENTS, không đụng kho dự án cá nhân hay dịch vụ đang chạy. Mốc đo tại 87c8aa6 ngay trước chỉnh sửa. Git quản lý 414 tệp với 11.958.744 byte tại mốc này. Kho chính có data 224.418.070, storage 32.453.835, output 14.808.839.550, tools 168.633.671, examples 20.013.840 và node_modules 475.189 byte. Các phạm vi có thể giao nhau. Giữ nguyên để bảo toàn tệp nguồn và tham chiếu.
+
+Đối chiếu ban đầu trước khi sửa và quyết định theo yêu cầu mới nhất
+
+| Quyết định | Mã và lý do |
+| --- | --- |
+| Giữ | `workspace.js` → `pipeline/api.mjs` → `story.mjs` → `story-media.mjs` → Timeline, worker và kiểm tra MP4. Đã có lưu revision, đọc lời và ZIP độc lập, cần chạy lại trên bản mới. |
+| Gộp | `frontend/local/pipeline/story.js` đã hợp nhất đọc tiến độ. Cần gộp thao tác lặp khi một nguồn xuất hiện nhiều lần trong cùng gói. |
+| Xóa | Loại đường thử Veo trước khi chốt bản này và gỡ quyền gọi AI của khách. Giữ lịch sử giao dịch, không đổi job đang dở. Giữ module cũ được Demo và URL cũ dùng. |
+| Cần bổ sung | `backend/ai/story-gateway.mjs` và giao diện cần giữ Kling, kiểm soát quyền từng bước. Thiếu nghiệm thu một câu chuyện tiếng Việt 120 giây qua cả hai đầu ra và thay giọng, đo tốc độ trước và sau. |
+
+### Mốc 14
+
+Đã kiểm tra hai bản xuất của Chuyến đò của An. Thời gian đóng gói từ 2.778 xuống 475 ms cho ba nguồn lặp. Thay tiếng vẫn dùng đủ 30 clip. Xem [bảng đo và nghiệm thu](docs/development/PHASE13_4_TESTING.md). Hồi quy 16/16, các bộ Phase 10–13.4, Demo và Portfolio qua kiểm tra. Docker full-portfolio chạy tách mạng sau khi build bằng cache. PostgreSQL 17 tạm kiểm tra migration, phục hồi, sổ thử cũ và giao dịch AI giả. Không gọi dịch vụ AI thật, thử khóa cá nhân, mua dịch vụ hoặc phát hành Phase 14. Chưa đánh giá AI thật, chất lượng giọng người và tính nhất quán nhân vật.
+
+Đã mở lại kho thử trong Chrome, tải xuống MP4 thứ hai cùng lời đọc và so sánh từng byte. Sau khi đổi kích thước và tải lại trang, cảnh 30 vẫn được chọn và chỉ một video được nạp. Hai MP4 và lời đọc trùng SHA-256 với mốc trước sửa. Cả 36 mục ZIP khớp sau khi chuẩn hóa mã cảnh và shot riêng của từng kho trong CSV. Xem `phase14-reopen-qa.log` và `comparison.log` trong thư mục bằng chứng.
+
+### Mốc 13.4 và 13.4.1
+
+- Đã có và đã kiểm tra ba mục, bốn bước, Ctrl+K, phục hồi, ZIP độc lập, launcher, worker, PostgreSQL, DPAPI giả và chặn gửi trùng. Mốc cũ đã gộp các launcher, đưa Compose vào docker/ và loại nhà cung cấp thừa.
+- Đã sửa việc hủy dựng bị mất tiêu điểm khi nhận sự kiện, sai số cộng dồn khi ghép giọng, chữ trong ngoặc bị mất, công cụ ở gốc cũ và nhập lại clip từ output/ sau kiểm chủ dự án. Tái sử dụng bản sạch trong từng gói và hoãn nạp thẻ ngoài màn hình.
+- Đã bổ sung xác minh riêng khi mất công cụ, thử không mất lời, khôi phục tải Kling, đối soát Veo cũ và hai bản 120 giây. Giữ sổ thử của nhánh công khai để kiểm tương thích với PostgreSQL tạm. Đã loại quyền cấp khóa qua IPC ở Portfolio Phase 14.
+- Giữ nguyên AGENTS.md. Yêu cầu mới nhất chọn Kling AI thay cho Google Veo ở mục 6 của tệp All in One. Bản thử Veo đã được thay bằng Kling trước khi commit. Không đổi nhà cung cấp của tác vụ cũ.
+- UI giờ giữ cảnh đang chọn trong vùng nhìn khi đổi kích thước và tải lại. Đã sửa bộ thử PNG từng hết thời gian chờ bằng cách đợi vẽ xong và kiểm đúng PNG 1440×1620. Kiểm tra hết hạn phiên ngay trên từng yêu cầu, kể cả trước lần quét định kỳ.
+
 # Phase 13.4.5 · Trang Dự án trên Render
 
 - Bản sửa cục bộ 13.4.5.2 sau `fa8e397`. Khi làm chậm phản hồi 500 ms, sự kiện SSE và bộ hẹn giờ từng phát 25 yêu cầu trạng thái đồng thời. Đã gộp về một yêu cầu, chỉ thử đọc lại khi nghẽn mạng. Chrome, Portfolio và launcher trên bản sao tạm đạt. Giữ nguyên worker, chưa đưa sửa đổi này lên Render.

@@ -1,8 +1,41 @@
-# Phase 13.4 · Nghiệm thu Local
+# Phase 13.4 và 14 · Nghiệm thu Local
+
+## Phase 14 trên máy
+
+Nhánh `codex/phase-14-local` tách từ `87c8aa6`. Phiên bản `14.0.0-local`. Cổng riêng 4287 qua launcher. Không dùng KH_HOME trỏ vào dữ liệu cá nhân. Phần dưới ghi kết quả của các phiên trước theo thứ tự thời gian.
+
+Chạy trên bản sao tạm có đủ thư mục nguồn và công cụ. Đặt KH_TEXT_LIVE=0, biến PW trỏ vào playwright-core và KH_PHASE133_EVIDENCE trỏ tới thư mục bằng chứng trống. Dùng test harness và cổng loopback. Không dùng wildcard. Không sao chép khóa hoặc .env.
+
+| Đối chiếu | Đã kiểm tra |
+| --- | --- |
+| Dự án và bốn bước | `node tests/phase134-browser.mjs` kiểm luồng cũ, TXT, thay ảnh, lấy lời đọc, nhánh chờ, hủy qua Enter, tiến độ chậm, dựng lại và mở sau khi đóng. Xem từng kích thước 1366×768, 1920×1080, 390×844. |
+| Quyền và giao dịch | `node tests/phase134-cloud.mjs` dùng HTTP loopback và khóa giả. 14 lần tạo giả gồm ca lỗi, 11 lần tra cứu giả. Chặn gửi khi thiếu đơn giá. Kiểm 401/403/429, lệch revision, mất phản hồi, lỗi CDN, restart, đổi ảnh cảnh 3 và đối soát Veo cũ. Không dùng tài khoản thật. |
+| FFmpeg và CapCut | `node tests/phase134.mjs` kiểm 288 frame, màu và âm thanh, SRT/VTT, đổi giọng, phục hồi, 30 WAV và 2.880 frame. `node tests/phase134-large.mjs` kiểm ZIP chia hai phần và một tệp 253.440.078 byte xuất vào thư mục. |
+| Câu chuyện mới | `node tests/phase14.mjs` dùng truyện **Chuyến đò của An**, 30 cảnh tiếng Việt, 3 nguồn màu lặp có chủ ý. Kiểm văn bản trước ảnh, 30 clip giải nén trước tiếng, hai MP4 720×1280 H.264/AAC 24 FPS, từng cảnh và đủ 120 giây bằng dấu âm 440 và 660 Hz. Không có mục AI, giữ cả 30 liên kết nguồn. Đây là phép đo kỹ thuật, chưa đánh giá giọng thật, hình nhân vật hay khẩu hình. |
+| Tương thích | `node tests/phase14-legacy.mjs` kiểm khi thiếu FFmpeg và FFprobe, Range, lưu nháp, nhập clip output/ đã kiểm chủ dự án rồi phục hồi sang ID và media riêng. `node tests/phase1341.mjs` và `node tests/local-launch.mjs` kiểm đường dẫn có dấu, tools/, gốc cũ, biến môi trường và cổng bận. |
+| Phiên khách | `npm run test:demo`, `node tests/portfolio.mjs`, `node tests/portfolio-credit.mjs` với PostgreSQL thử riêng. Không cấp phép tạo AI cho khách dù đặt biến thử cũ. Docker full-portfolio, 512 MiB và 1 CPU, tắt mạng khi chạy. Đã dựng ảnh Tu tiên, nhận ZIP trước MP4 và kiểm Range. |
+
+Bộ hồi quy gồm `npm test`, phase10, phase11, phase11 --media133, phase1111, phase1111-recovery, phase1111-browser, phase1111-eta, phase12, guided-ui, phase131, phase132, phase1321 và phase133. Với PostgreSQL đặt KH_TEST_DATABASE_URL trên loopback, tên database kết thúc bằng _test và tách riêng mỗi bộ. Phase091 dùng KH_PHASE091_PG_URL. Không thay schema. Các lần thử có phí trong tương lai phải do chủ tài khoản [chủ động bật và xác nhận từng dự toán](../user-guide/AI_CONNECTION_MANAGEMENT.md).
+
+### Đo trước và sau
+
+Cùng máy, cùng kịch bản kiểm thử, mỗi bản có kho trống riêng. Hai hàng đầu là trung vị 7 lần gọi API loopback, không tính thời gian trình duyệt vẽ. Các hàng còn lại là một lần mỗi bản. Đơn vị mili giây.
+
+| Phép đo | 87c8aa6 | 14.0.0-local Kling |
+| --- | ---: | ---: |
+| Danh sách một dự án | 15,99 | 8,49 |
+| Mở 30 cảnh | 14,34 | 15,16 |
+| Gói CapCut | 2.778 | 475 |
+| MP4 lần đầu | 24.211 | 31.180 |
+| MP4 sau thay tiếng | 22.397 | 28.126 |
+
+Gói giữ nguyên 150.263 byte. Hai phim có kích thước 2.120.448 và 2.120.493 byte ở cả hai lần đo. Chuẩn bị clip sạch một lần cho mỗi nguồn trong phạm vi gói giúp giảm thời gian khi dùng lại nguồn. Không suy ra mức cải thiện khi mọi clip khác nhau. Lần đo Kling chạy đồng thời với kiểm thử khác, thời gian mở 30 cảnh, dựng và xuất lại đều tăng. Chưa thể tách ảnh hưởng của tải máy.
+
+Bằng chứng tại `output/phase14/evidence-01a29485/kling/` ngoài Git. Dữ liệu thử đã tách khỏi kho cá nhân. Xem [tiến độ](../../PROGRESS.md) cho các giới hạn còn lại.
 
 ## Bản vá 13.4.3 · Kling AI
 
-Đợt này dùng `backend/ai/kling.mjs` cho video. Các phần ghi nhận Veo bên dưới là lịch sử của bản 13.4.
+Phase 14 tiếp tục dùng Kling AI trực tiếp. Các chi tiết Veo ở phần bản gốc 13.4 chỉ còn giá trị lịch sử.
 
 - Trên bản sao tạm với KH_TEXT_LIVE=0, chạy `node tests/phase134-cloud.mjs` bằng khóa giả. Chặn fetch ngoài các đích giả lập và chuyển toàn bộ HTTP về loopback. Kiểm OpenAI và Kling riêng, tài khoản và hạn ngạch, giá trống chỉ tra cứu, 3–15 giây, từ chối xác nhận cũ, khởi động lại giữa tác vụ, mã sai, URL sai miền, chuyển hướng, giới hạn dung lượng, tải và giải mã MP4. Khi mất phản hồi, đổi giá không cho gửi lại. Phân biệt clip đã nhập và phí cần đối soát.
 - SQLite 10 và PostgreSQL 17 tạm trên loopback cùng đạt. Mỗi lần chạy có 14 lượt tạo giả và 11 lượt tra cứu giả, gồm các lỗi chủ đích. Thử riêng giao dịch Veo chờ có mã, từ chối đối soát khi thiếu bằng chứng, giữ phiên bản cũ và không gọi Google. Chrome 390 px kiểm giá dấu phẩy, khóa Kling độc lập, bật Live riêng và web storage.

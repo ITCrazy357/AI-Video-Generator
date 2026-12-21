@@ -12,19 +12,7 @@ const keyGroup=group=>group==='video'?'video':'text'
 const keyField=group=>$(group==='video'?'#kling-key':'#key')
 const canSave=group=>info.vault.sessionOnly||info.vault.supported&&typeof entry(keyGroup(group)).persisted==='boolean'
 const onDisk=group=>info.vault.saved.includes(targets[keyGroup(group)][1])
-function connection(group,state,tone,note,controls='',time=''){
- return '<section id="connection-'+group+'" class="connection stack"><div class="row between"><b>'+targets[group][0]+'</b>'+
-  '<span class="'+tone+'">'+esc(state)+'</span></div>'+
-  '<small>'+esc(targets[group][2]+time)+'</small>'+(note?'<small>'+esc(note)+'</small>':'')+controls+'</section>'
-}
 function status(group){
- if(portfolio){
-  if(group==='video')return connection(group,'Chưa tích hợp','','Nhập clip hoặc dựng ảnh tĩnh bằng FFmpeg.')
-  const text=group==='text'
-  const available=info.enabled&&Math.min(info.session,info.trial)>=(text?100000000:200000000)
-  return connection(group,available?'Còn hạn mức':info.enabled?'Không đủ hạn mức':'Tạm ngưng',available?'ok':'',
-   text?'Giữ 0,10 USD mỗi kịch bản.':'Giữ 0,20 USD mỗi ảnh và 0,05 USD cho mỗi ảnh tham chiếu.')
- }
  const e=entry(group)
  const ready=e.state==='READY'
  const state=ready?(e.active?'Đã kiểm tra · Live đang bật':'Đã kiểm tra · Live tắt'):e.checkedAt?e.reason:'Chưa kiểm tra'
@@ -35,9 +23,11 @@ function status(group){
   group==='video'&&e.active&&!e.priceConfirmed?'Chỉ tra cứu. Kiểm tra lại để nhập đơn giá và bật Live cho tạo clip.':
   e.generated?'Đã tạo thành công trong phiên này.':''
  const time=e.checkedAt?' · '+new Date(e.checkedAt).toLocaleTimeString('vi'):''
- return connection(group,state,ready?'ok':e.checkedAt?'failed':'',note,
+ return '<section id="connection-'+group+'" class="connection stack"><div class="row between"><b>'+targets[group][0]+'</b>'+
+  '<span class="'+(ready?'ok':e.checkedAt?'failed':'')+'">'+esc(state)+'</span></div>'+
+  '<small>'+esc(targets[group][2]+time)+'</small>'+(note?'<small>'+esc(note)+'</small>':'')+
   '<div class="row">'+button('Kiểm tra '+targets[group][0].toLowerCase(),'test:'+group)+
-  button(e.active&&ready?'Live đang bật':'Bật Live','activate:'+group,ready&&!e.active)+'</div>',time)
+  button(e.active&&ready?'Live đang bật':'Bật Live','activate:'+group,ready&&!e.active)+'</div></section>'
 }
 function syncControls(){
  const typed=!!$('#key').value.trim()
@@ -57,9 +47,6 @@ function syncControls(){
 }
 function keyPanel(group){
  const video=group==='video',name=video?'Kling AI':'OpenAI'
- if(portfolio)return '<h2>'+name+'</h2>'+(video?'<p>Chưa mở trên bản dùng thử.</p>'+status('video'):
-  '<p id="key-state">'+(info.enabled?'Chủ ứng dụng chi trả.':'OpenAI đang tạm ngưng.')+'</p>'+
-  '<small>Chỉ gửi nội dung khi bạn xác nhận dự toán. Tránh gửi dữ liệu riêng tư.</small>'+status('text')+status('image'))
  const current=entry(group),disk=onDisk(group)
  const state=current.persisted?'Đã lưu khóa trên Windows · Đang dùng trong phiên':
   current.hasKey?'Đã lưu khóa trong phiên'+(disk?' · Có bản lưu trên Windows':''):
@@ -80,17 +67,9 @@ function keyPanel(group){
    '<small>Kiểm tra chỉ xác minh quyền truy cập model. Mỗi nhóm cần bật Live riêng.</small>'+status('text')+status('image'))
 }
 let projects,canReview
-function trialLimits(){
- return (info.enabled?'<div class="row between"><span>Phiên này còn</span><b>'+money(info.session)+' / 0,50 USD</b></div>'+
-  '<div class="row between"><span>Toàn đợt còn</span><b>'+money(info.trial)+' / 2,00 USD</b></div>':
-  '<p>Tối đa 0,50 USD mỗi phiên và 2,00 USD cho toàn đợt.</p>')+
-  '<small>Khoản đã giữ không tự hoàn lại.</small>'+
-  '<details><summary>Giới hạn phiên dùng thử</summary><p>Video tối đa 60 giây, 30 clip và 4 lần dựng. Mỗi tệp tối đa 12 MiB, kho tạm 96 MiB. Tải kết quả trước khi rời xưởng. Dữ liệu tạm có thể mất khi máy chủ khởi động lại hoặc sau 15 phút không hoạt động.</p></details>'
-}
 async function load(){
  canReview=true
  info=await access({op:'list'})
- if(portfolio)return render()
  projects=(await story('projects')).filter(p=>p.status==='ACTIVE')
  selected=selected||project||projects[0]?.id
  if(selected){
@@ -112,10 +91,9 @@ async function load(){
 }
 function render(keepBudget,keepShare=false){
  const field=$('#key'),videoField=$('#kling-key'),price=$('#kling-price'),share=$('#share'),budget=$('#limits')
- const action=portfolio?button('Cập nhật hạn mức','refresh',true):button(info.enabled?'Tắt Cloud và Live':'Cho phép kiểm tra Cloud','cloud:text',!info.enabled)
- page.innerHTML='<div class="title row between"><h1>Cài đặt</h1>'+action+'</div>'+
+ page.innerHTML='<div class="title row between"><h1>Cài đặt</h1>'+button(info.enabled?'Tắt Cloud và Live':'Cho phép kiểm tra Cloud','cloud:text',!info.enabled)+'</div>'+
  '<div class="writing"><article class="panel stack">'+keyPanel('text')+'</article><div class="stack"><article class="panel stack">'+keyPanel('video')+'</article>'+
- '<article id="limits" class="panel stack"><h2>Giới hạn chi phí</h2>'+(portfolio?trialLimits():selected?'<label>Dự án<select id="project">'+projects.map(p=>'<option value="'+p.id+'" '+(p.id===selected?'selected':'')+'>'+esc(p.title)+'</option>').join('')+'</select></label>'+
+ '<article id="limits" class="panel stack"><h2>Giới hạn chi phí</h2>'+(selected?'<label>Dự án<select id="project">'+projects.map(p=>'<option value="'+p.id+'" '+(p.id===selected?'selected':'')+'>'+esc(p.title)+'</option>').join('')+'</select></label>'+
  '<label>Trần dự án (USD)<input id="budget" inputmode="decimal" value="'+(policy?policy.cap/1e9:'')+'"></label>'+
  '<label>Số yêu cầu tối đa đang chờ kết quả hoặc đối soát<input id="parallel" type="number" min="1" max="32" value="'+(policy?.parallel||8)+'"></label>'+
  '<small>Đang giữ '+money(policy?.held||0)+' · còn '+money(policy?.remaining||0)+'. Đây là trần nội bộ.</small>'+button('Lưu giới hạn','budget')+
@@ -123,7 +101,6 @@ function render(keepBudget,keepShare=false){
  (r.provider_job?'<small>Mã nhà cung cấp · '+esc(r.provider_job)+'</small>':'')+
  (canReview&&(r.state==='UNKNOWN'||r.state==='PENDING'&&r.provider==='google'&&r.task==='video'&&r.provider_job)?button('Đối soát bằng chứng từ','review:'+i):'')+'</div>').join('')+'</details>':'<p>Giới hạn được đặt riêng cho từng dự án. Mở dự án để đặt trần.</p>')+'</article></div></div>'+
  (project?'<p><a class="btn" href="'+go('pipeline.html')+'">Quay lại dự án</a></p>':'')
- if(portfolio)return
  if(field?.value)$('#key').replaceWith(field)
  if(videoField?.value)$('#kling-key').replaceWith(videoField)
  if(price&&!entry('video').active&&!price.disabled)$('#kling-price').value=price.value
@@ -210,17 +187,20 @@ async function handle(value){
  }
  await load()
 }
+function guestSettings(){
+ page.innerHTML='<div class="title row between"><h1>Cài đặt</h1>'+button('Cập nhật hạn mức','refresh',true)+'</div>'+
+  '<div class="writing"><article class="panel stack"><h2>OpenAI</h2><p>OpenAI đang tạm ngưng.</p>'+
+  '<small>Hãy dán kịch bản và tải ảnh lên. Phiên khách không nhận khóa hoặc gửi dữ liệu tới AI.</small></article>'+
+  '<div class="stack"><article id="video" class="panel stack"><h2>Kling AI</h2><p>Chỉ mở trên máy cá nhân.</p>'+
+  '<small>Nhập clip hoặc dựng ảnh tĩnh bằng FFmpeg.</small></article>'+
+  '<article class="panel stack"><h2>Giới hạn chi phí</h2><p>Khách không phát sinh phí AI.</p>'+
+  '<p>Video tối đa 60 giây, 30 clip và 4 lần dựng. Mỗi tệp tối đa 12 MiB, kho tạm 96 MiB. Tải kết quả trước khi rời xưởng.</p></article></div></div>'
+ if(location.hash==='#video')$('#video').scrollIntoView({block:'center'})
+ page.onclick=e=>{if(e.target.dataset.do==='refresh')safe(async()=>{await access({op:'list'});report('Đã cập nhật hạn mức.')})}
+}
 export async function start(){
+ if(portfolio)return guestSettings()
  await load()
- if(portfolio){
-  if(location.hash==='#video')$('#connection-video').scrollIntoView({block:'center'})
-  page.onclick=e=>{
-   if(e.target.dataset.do!=='refresh'||page.inert)return
-   page.inert=true
-   safe(async()=>{try{await load();report('Đã cập nhật hạn mức.')}finally{page.inert=false}})
-  }
-  return
- }
  if(location.hash==='#video')$('#kling-key').scrollIntoView({block:'center'})
  page.oninput=syncControls
  page.onchange=e=>{if(e.target.id==='project'){selected=e.target.value;safe(load)}}

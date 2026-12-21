@@ -1,6 +1,6 @@
 # Kết nối AI trên máy cá nhân
 
-Mở `Mo-ung-dung.cmd` và chọn [Cài đặt](http://127.0.0.1:4286/api-settings.html). Có thể bỏ qua toàn bộ bước này để nhập kịch bản, ảnh, clip và giọng đọc, dựng bằng FFmpeg hoặc tải tư liệu CapCut.
+Mở `Mo-ung-dung.cmd` và chọn [Cài đặt](http://127.0.0.1:4287/api-settings.html). Có thể bỏ qua toàn bộ bước này để nhập kịch bản, ảnh, clip và giọng đọc, dựng bằng FFmpeg hoặc tải tư liệu CapCut.
 
 1. Chọn dự án và đặt trần USD cùng số yêu cầu tối đa đang chờ xử lý hoặc đối soát. Sổ giữ ngân sách nội bộ, không phản ánh số dư tài khoản.
 2. Trong **OpenAI**, nhập khóa vào ô mật khẩu và bấm **Lưu khóa**. Windows mã hóa khóa ngay cho tài khoản hiện tại. Khi thấy **Đã lưu khóa trên Windows**, ô mật khẩu trống là bình thường. Lần mở sau, chọn **Mở khóa đã ghi nhớ**. Muốn dùng cả hình ảnh, đánh dấu **Cho phép dùng cùng khóa để tạo ảnh** trước khi lưu hoặc chọn **Lưu quyền dùng ảnh** sau đó.

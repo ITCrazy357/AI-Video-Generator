@@ -4,8 +4,11 @@ import {parseCues,exportSubtitles} from './subtitle-model.mjs'
 const uid=()=>crypto.randomUUID()
 export const shot=frames=>({id:uid(),frames,video:null,approved:false})
 export const line=(text='',role='',note='')=>({id:uid(),text,role,note})
+// Interpret only explicit transcript metadata. Parentheses in narration can carry spoken words.
+const prefix=/^\s*(?:(?:\[(?:[^\]\n]+)\]|(?:Cảnh\s+\d+|[SC]\d{3,}(?:[_-]\d+)?)(?:[.:\-]|\s)|(?:\d{1,2}:)?\d{2}:\d{2}(?:[.,]\d{1,3})?(?:\s*-->\s*(?:\d{1,2}:)?\d{2}:\d{2}(?:[.,]\d{1,3})?)?)\s*(?:[–-]\s*)?)*/iu
+const stripPrefix=text=>text.replace(prefix,'')
 export function scene(text='',frames=96){
- const dialogue=/^([\p{L} .'-]{1,40}):\s+(.+)$/u.exec(text)
+ const dialogue=/^([\p{L} .'-]{1,40}):\s+(.+)$/u.exec(stripPrefix(text))
  return {id:uid(),visual:'',motion:'',image:null,accepted:false,refs:[],
   lines:[dialogue?line(dialogue[2],dialogue[1]):line(text)],shots:[shot(frames)]}
 }
@@ -32,7 +35,10 @@ export function fromProject(p){
 export const shotsOf=story=>story.scenes.flatMap((scene,i)=>scene.shots.map((shot,j)=>({scene,shot,i,j,stem:String(i+1).padStart(3,'0')+'_'+String(j+1).padStart(2,'0')})))
 export const lengthFrames=story=>shotsOf(story).reduce((n,{shot})=>n+shot.frames,0)
 export const ready=shot=>shot.video&&shot.approved
-export const clean=t=>t.replace(/^\s*(?:\d\d:\d\d(?::\d\d)?(?:[.,]\d+)?\s*[-–]?\s*)?/,'').replace(/\[[^\]]*\]|\([^()]*\)/g,'').trim()
+export const clean=t=>stripPrefix(t)
+ .replace(/\s*\[[^\]]*\]/g,'')
+ .replace(/\s*\((?:cười|khóc|thở dài|nghỉ|ngắt|dừng|im lặng|thì thầm|nhấn giọng|đọc chậm|hạ giọng|nói nhỏ|nhạc|sfx)(?:[ ,.:…][^()]*)?\)/giu,'')
+ .trim()
 export function readings(story,role=''){
  const lines=story.scenes.flatMap((s,i)=>s.lines.map(l=>({...l,scene:s.id,index:i+1}))).filter(l=>clean(l.text)&&(!role||l.role===role))
  return {
@@ -52,6 +58,24 @@ export function captions(story){
  })
  doc.tracks[2].clips=cues.map(c=>clip('subtitle',c.start,c.length,{text:c.text}))
  return {srt:exportSubtitles(doc),clips:doc.tracks[2].clips}
+}
+// Rounding each file independently accumulates up to a frame of drift per scene.
+export function fitVoices(story,sources){
+ const samples=sources.map(m=>m?.samples48??Math.round(m?.seconds*48000))
+ if(!samples.length||!samples.every(n=>Number.isSafeInteger(n)&&n>0))throw Error('Thiếu thời lượng giọng đọc.')
+ const frames=Math.ceil(samples.reduce((n,x)=>n+x,0)/2000)
+ if(frames>7200*24)throw Error('Tổng lời đọc vượt hai giờ.')
+ if(samples.length!==story.scenes.length)return retime(story,frames)
+ let cursor=0,last=0
+ const lengths=samples.map((n,i)=>{
+  cursor+=n
+  const end=i===samples.length-1?frames:Math.round(cursor/2000)
+  const length=end-last
+  last=end
+  if(length<story.scenes[i].shots.length)throw Error('Giọng của cảnh '+(i+1)+' quá ngắn cho số clip đã chia.')
+  return length
+ })
+ story.scenes.forEach((s,i)=>retime({scenes:[s]},lengths[i]))
 }
 export function retime(story,frames){
  const list=shotsOf(story),total=lengthFrames(story)

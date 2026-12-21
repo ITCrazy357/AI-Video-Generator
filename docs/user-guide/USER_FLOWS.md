@@ -2,7 +2,7 @@
 
 ## Mở ứng dụng
 
-Cần Node.js từ 22.16 có SQLite backup. Đặt ffmpeg.exe và ffprobe.exe trong thư mục tools/ cạnh app.mjs hoặc thêm hai lệnh vào PATH. Có thể chỉ định đường dẫn khác trong [cấu hình môi trường](../development/ENVIRONMENT_SETUP.md). Nhấp đúp **Mo-ung-dung.cmd** và giữ cửa sổ lệnh mở. Nếu cần, mở [ứng dụng trên máy](http://127.0.0.1:4286/). Dừng bằng Ctrl+C sau khi lưu và chờ tác vụ hoàn tất.
+Cần Node.js từ 22.16 có SQLite backup. Đặt ffmpeg.exe và ffprobe.exe trong thư mục tools/ cạnh app.mjs hoặc thêm hai lệnh vào PATH. Có thể chỉ định đường dẫn khác trong [cấu hình môi trường](../development/ENVIRONMENT_SETUP.md). Nhấp đúp **Mo-ung-dung.cmd** và giữ cửa sổ lệnh mở. Nếu cần, mở [ứng dụng trên máy](http://127.0.0.1:4287/). Dừng bằng Ctrl+C sau khi lưu và chờ tác vụ hoàn tất.
 
 ## Dự án
 
@@ -12,7 +12,7 @@ Cần Node.js từ 22.16 có SQLite backup. Đặt ffmpeg.exe và ffprobe.exe tr
 
 Chọn **Tạo video**. Dán văn bản hoặc mở TXT, mỗi dòng là một cảnh. Dùng dạng `Lan: Xin chào` để tách vai. Chọn **Dùng nguyên văn**, sửa và sắp xếp từng cảnh. Khi nhập ý tưởng, nút xem dự toán mới bắt đầu luồng OpenAI. Thời lượng tính theo giây, ví dụ 120 hoặc 180. Tỷ lệ khởi đầu là 9:16, có thể chọn 16:9.
 
-Sau khi duyệt, sao chép hoặc tải lời đọc cho toàn phim hoặc riêng một vai. Kiểm tra bản sạch vì dấu ngoặc tròn và ngoặc vuông được hiểu là chỉ dẫn. File hướng dẫn và kịch bản giữ thông tin diễn xuất. Có thể nhập giọng trước khi mua clip.
+Sau khi duyệt, sao chép hoặc tải lời đọc cho toàn phim hoặc riêng một vai. Đặt chỉ dẫn trong ngoặc vuông hoặc ô Cách đọc. Những cụm như (thì thầm) và (nghỉ 2 giây) được bỏ khi xuất. Phần nội dung trong ngoặc tròn thông thường vẫn được giữ. Kiểm tra bản sạch trước khi lồng tiếng. File hướng dẫn và kịch bản giữ thông tin diễn xuất. Có thể nhập giọng trước khi mua clip.
 
 ## Hình ảnh và clip
 
@@ -28,6 +28,8 @@ Sau khi duyệt, sao chép hoặc tải lời đọc cho toàn phim hoặc riên
 Phụ đề mặc định ước lượng theo cảnh, có thể nhập và sửa SRT/VTT. Không có căn từng từ hoặc đồng bộ khẩu hình. Chọn **Dựng và xem MP4**, chờ kiểm tra xong rồi tải MP4 và SRT riêng.
 
 **CapCut** cho tải clip đã duyệt hoặc bộ tư liệu ngay từ bước Clip. Kiểm tra nhãn **Chưa đủ cảnh** và tệp HUONG-DAN.txt. Giải nén tất cả ZIP vào cùng thư mục. Nhập 01-clips theo tên và cắt theo thu-tu-canh.csv. Tư liệu bổ sung gồm ảnh, tiếng, phụ đề và nội dung nếu có. Trường hợp một tệp vượt giới hạn, mở thư mục được báo trong kho KH_HOME. Không cần cài CapCut để lấy tệp.
+
+Trong lúc FFmpeg chạy, chọn **Hủy dựng phim** để dừng riêng lần dựng đó. Các nguồn đã duyệt vẫn còn. Khi thiếu công cụ, vẫn mở được dự án, tải lời đọc và phim đã xuất. Nếu đã nhập giọng cho từng cảnh, thời điểm chuyển cảnh được tính từ tổng số mẫu âm thanh để tránh lệch dần.
 
 ## Portfolio
 

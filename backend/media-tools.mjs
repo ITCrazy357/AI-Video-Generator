@@ -7,8 +7,9 @@ const tools = fileURLToPath(new URL('../tools/', import.meta.url))
 // Resolve relative to the application, even when a worker uses a project as cwd.
 export function mediaTools(env = process.env, directory = tools, platform = process.platform) {
  function bundled(name) {
-  const exe = join(directory, name + '.exe')
-  return platform === 'win32' && existsSync(exe) ? exe : name
+  if (platform !== 'win32') return name
+  const file = name + '.exe'
+  return [join(directory, file), join(directory, '..', file)].find(p => existsSync(p)) || name
  }
  return {
   ffmpeg: env.FFMPEG_PATH || bundled('ffmpeg'),

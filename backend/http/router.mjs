@@ -2,7 +2,7 @@ import {workspaceVersion} from '../local-launch.mjs'
 import {randomUUID} from 'node:crypto'
 import {inspect,liveSession} from '../access.mjs'
 import {serveImage} from '../images.mjs'
-import {config,address,origin,hasFF} from '../config.mjs'
+import {config,address,origin,hasFF,hasProbe} from '../config.mjs'
 import {schemaVersion,databaseDriver,one} from '../database.mjs'
 import {check} from '../errors.mjs'
 import {dispatch} from '../controllers.mjs'
@@ -20,7 +20,7 @@ function health(client){
   if(!config.localControl||!client)return false
   try{return !!liveSession(client,group,action)}catch{return false}
  }
- return {hasFF,provider,schema:schemaVersion,videoMode:inspect(client,'video').mode,textProvider:inspect(client,'text').mode,
+ return {hasFF,hasProbe,provider,schema:schemaVersion,videoMode:inspect(client,'video').mode,textProvider:inspect(client,'text').mode,
   appMode:config.features.portfolioGuest?'portfolio':config.appMode,
   portfolioMode:config.features.portfolioMode,
   liveText:config.live?'manual':'disabled',localControl:!!config.localControl,workspaceVersion,

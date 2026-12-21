@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {execFileSync} from 'node:child_process'
 import {setTimeout as delay} from 'node:timers/promises'
-import {fromProject,splitScript,readings,retime} from '../shared/story.mjs'
+import {fromProject,splitScript,readings,retime,fitVoices,lengthFrames} from '../shared/story.mjs'
 import {home,api,url,stop,assertIntegrity,fixtureWrite} from './harness.mjs'
 process.env.KH_HOME=home
 const {ff,config}=await import('../backend/config.mjs')
@@ -20,6 +20,16 @@ async function upload(id,file,route='timeline'){
  return m.id
 }
 try{
+ const test={scenes:splitScript('[00:00:01] Lan: Hẹn ở Huế (quê tôi). [nhạc]\n00:00:03,000 --> 00:00:06,000 An: (thì thầm) Được rồi!',6)}
+ assert.equal(readings(test)['loi-doc.txt'],'Hẹn ở Huế (quê tôi).\nĐược rồi!')
+ assert.equal(readings(test,'An')['loi-doc.txt'],'Được rồi!')
+ const drift={scenes:splitScript('Một\nHai\nBa',12)}
+ const ids=drift.scenes.map(s=>s.lines[0].id)
+ fitVoices(drift,[{samples48:192001},{samples48:192001},{samples48:192001}])
+ assert.equal(lengthFrames(drift),289)
+ assert.deepEqual(drift.scenes.map(s=>s.lines[0].id),ids)
+ assert.throws(()=>fitVoices(drift,[{samples48:384000},{samples48:1},{samples48:1}]))
+ assert.equal(lengthFrames(drift),289)
  const doc={title:'Ba sắc màu',count:3,secs:4,ratio:'9:16',shots:[],audio:true}
  let p=await api('create',{doc})
  const d=fromProject(p)
@@ -37,6 +47,7 @@ try{
  async function render(){
   const r=await post('render',{...req(),hold:true})
   p.rev=r.rev
+  await post('cancelRender',{...req(),run:crypto.randomUUID()},409)
   for(let i=0;i<900;i++){
    const {result}=await post('status',req())
    if(result.file)return result.file

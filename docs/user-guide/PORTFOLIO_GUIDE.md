@@ -4,7 +4,7 @@ Trang chủ mở thẳng **Dự án gần đây**. Bấm **Tiếp tục** trên 
 
 [Mở xưởng chỉnh sửa](https://khung-hinh-portfolio.onrender.com/portfolio) rồi chọn **Tạo video**. Làm theo [bốn bước](USER_FLOWS.md) với kịch bản tự soạn, ảnh, clip và giọng đọc của bạn. Nếu chỉ có ảnh, duyệt ảnh rồi chọn **Dựng ảnh tĩnh bằng FFmpeg**. Bạn có thể tải riêng lời đọc, gói CapCut hoặc MP4. Bản dùng thử hỗ trợ tối đa 60 giây, 30 clip, 12 tệp giọng đọc, 4 lần dựng và 12 MiB mỗi tệp tải lên. Kho tạm 96 MiB. Hãy tải kết quả trước khi rời xưởng. Bản sao trong phiên cũng mất khi máy chủ khởi động lại hoặc phiên hết hạn sau 15 phút không hoạt động.
 
-**Cài đặt** hiển thị hạn mức OpenAI do chủ ứng dụng cấp. Bạn được xem trước nội dung, hình tham chiếu và dự toán trước khi gửi đến OpenAI. Tránh đưa thông tin riêng tư vào yêu cầu. Hết hạn mức hoặc AI tạm ngưng vẫn dùng được các bước thủ công. Kling chỉ có trên Local.
+**Cài đặt** giải thích các giới hạn. Phase 14 không nhận khóa, gọi OpenAI hay Kling cho khách. Dán kịch bản và nhập tư liệu hoặc mở thẻ Tu tiên. Tải kết quả trước khi rời xưởng vì các tệp chỉ tồn tại trong phiên. Liên kết Render ở trên vẫn là bản 13.4.5.1.
 
 **Mở bản Demo** để thử dự án mẫu, tạo ý tưởng Mock, chỉnh prompt, đưa shot vào hàng đợi Mock, rồi mở Timeline để sửa phụ đề.
 

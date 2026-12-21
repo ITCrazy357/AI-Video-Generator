@@ -1,6 +1,8 @@
 # Storyboard • Phase 05
 
-Mở [Storyboard](http://127.0.0.1:4286/storyboard.html) từ dự án, Xưởng biên kịch hoặc Thư viện. Chọn dự án có bản duyệt rồi chọn **Tạo bảng**. Nếu chưa có kịch bản, vào **Dự án mẫu** trong Thư viện.
+Ở Local Phase 14, [bước Hình ảnh](USER_FLOWS.md) tiếp nhận đường dẫn cũ `storyboard.html`. Các hướng dẫn dưới đây dành cho giao diện nhiều công cụ trong Demo.
+
+Mở Storyboard từ dự án, Xưởng biên kịch hoặc Thư viện. Chọn dự án có bản duyệt rồi chọn **Tạo bảng**. Nếu chưa có kịch bản, vào **Dự án mẫu** trong Thư viện.
 
 Luồng bàn giao là Script → Scene → Shot → Asset → Prompt → Storyboard Approval → Production Manifest. Cảnh nằm trong phiên bản kịch bản. Mỗi shot giữ ID cảnh, thuộc tính tài sản, ảnh và lịch sử prompt riêng. Sửa bảng không ghi ngược vào kịch bản.
 

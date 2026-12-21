@@ -1,5 +1,7 @@
 # Render Free · Portfolio Demo
 
+Tài liệu triển khai bên dưới mô tả nhánh công khai 13.4.5.1. Phase 14 chỉ được nghiệm thu trên máy. Không đồng bộ Blueprint cho nhánh này. Xưởng khách Phase 14 chặn AI thật và không đọc khóa hay kết nối sổ phí của Render.
+
 [Website](https://khung-hinh-portfolio.onrender.com/) · [Readiness](https://khung-hinh-portfolio.onrender.com/ready) · [Health](https://khung-hinh-portfolio.onrender.com/health)
 
 ## Kiểm tra sau mỗi lần phát hành
@@ -26,7 +28,7 @@ Thời gian từng request trong bảng kết quả gồm cả mạng. Để đo
 
 Blueprint và Dockerfile đặt `APP_MODE=portfolio`, `NODE_ENV=production` và `HOST=0.0.0.0`. Render cấp `PORT` và `RENDER_EXTERNAL_URL`. Có thể đặt `PUBLIC_ORIGIN` thành URL HTTPS của domain riêng. Giữ `DATABASE_URL` trống và `KH_TEXT_LIVE=0`. [Biến môi trường Render](https://render.com/docs/environment-variables) · [Cổng Web Service](https://render.com/docs/web-services)
 
-### OpenAI cho khách
+### OpenAI cho khách ở bản 13.4.5.1
 
 1. Kiểm tra vùng và suất PostgreSQL miễn phí trước khi đồng bộ [Blueprint](../../render.yaml). Blueprint yêu cầu `khung-hinh-trial-ledger` gói free, chặn IP bên ngoài và liên kết `KH_PORTFOLIO_DATABASE_URL` bằng mạng riêng. Với Web Service quản lý thủ công, đặt **Internal Database URL** của PostgreSQL riêng cùng vùng vào biến này trong **Environment**. Hết suất miễn phí thì giữ xưởng ở chế độ thủ công. Không tái sử dụng kho dự án. Render Free có thời hạn 30 ngày cho PostgreSQL. Khi hết hạn, giữ chức năng trả phí tắt nếu chưa khôi phục đầy đủ sổ.
 2. Chủ ứng dụng đặt khóa dự án OpenAI dành riêng cho bản dùng thử vào `KH_PORTFOLIO_OPENAI_KEY` tại đây rồi triển khai. Không đưa giá trị vào Git, Blueprint, ảnh hoặc chat. Không dùng khóa Kling. Bỏ biến khóa và triển khai lại để tắt. Thiếu một biến thì chỉ mở thao tác thủ công và Demo.

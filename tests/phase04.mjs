@@ -164,11 +164,15 @@ try{
  await page.waitForFunction(()=>document.querySelectorAll('dialog .card').length===4)
  await page.screenshot({path:folder+'/inspector.png'})
  await button(page,'Character Sheet').click()
- const download=page.waitForEvent('download')
- await button(page,'Xuất PNG').click()
- const result=await download
+ // Decoding the source images and drawing the sheet precedes the download.
+ const exportSheet=button(page,'Xuất PNG')
+ await exportSheet.waitFor({state:'visible',timeout:20000})
+ const [result]=await Promise.all([page.waitForEvent('download',{timeout:20000}),exportSheet.click()])
+ assert.equal(await result.failure(),null)
  await result.saveAs(folder+'/sheet.png')
- assert.equal(fs.readFileSync(folder+'/sheet.png').readUInt32BE(16),1440)
+ const png=fs.readFileSync(folder+'/sheet.png')
+ assert.equal(png.toString('ascii',1,4),'PNG')
+ assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1440,1620])
  await button(page,'Đóng').click()
  ok('Browser upload and PNG character sheet export')
  const modules=['home','character','costume','environment','prop','style','images','mapping','audit','prompts','samples']

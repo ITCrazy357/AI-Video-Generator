@@ -21,10 +21,10 @@ Khung Hình phục vụ hai mục đích. Local Mode là công cụ sản xuất
 | 13.4 | [Bốn bước trên Windows](docs/user-guide/USER_FLOWS.md), OpenAI trực tiếp và Veo, giọng ngoài, FFmpeg hoặc CapCut độc lập. [Kiểm thử](docs/development/PHASE13_4_TESTING.md) và [giới hạn tài khoản thật](docs/architecture/MEDIA_AI_INTEGRATION_PLAN.md). |
 | 13.4.1 | Thu gọn mã và tài liệu, một launcher, bộ công cụ media dùng chung. [Kết quả kiểm tra](PROGRESS.md). |
 | 13.4.2 | [Lưu khóa trên Windows và kiểm tra OpenAI](docs/user-guide/AI_CONNECTION_MANAGEMENT.md). Hiển thị tiến độ, phân biệt thiếu xác minh với hết hạn mức và giữ Live khi lưu lại cùng khóa. |
-| 13.4.3 | [Kling AI cho bước Clip](docs/architecture/MEDIA_AI_INTEGRATION_PLAN.md). Khóa riêng, xác nhận giá theo phiên, theo dõi tác vụ và giữ lịch sử Veo. |
+| 13.4.3 | Kling AI cho bước Clip ở nhánh 13.4. Khóa riêng, xác nhận giá theo phiên, theo dõi tác vụ và giữ lịch sử Veo. |
 | 13.4.4 | [Portfolio bốn bước](docs/user-guide/PORTFOLIO_GUIDE.md), FFmpeg, OpenAI có trần theo phiên và toàn đợt. Demo dùng Mock. |
 | 13.4.5 | Trang Dự án và bốn bước dùng chung giao diện Local, sáu thẻ mẫu theo phiên và Cài đặt theo quyền. |
-| 14 | Portfolio Finalization, Documentation và Release. |
+| 14 | [Nghiệm thu cục bộ](docs/development/PHASE13_4_TESTING.md). OpenAI và Kling AI, Portfolio thủ công và Demo. Giữ bản 13.4 độc lập. Chưa phát hành bản này lên Render. |
 
 Từ Phase 04 tới hết Phase 12, tiếp tục hoàn thiện chức năng offline, giữ Live tắt, dùng Mock rõ nhãn và không yêu cầu key hay model. Phase 13 mới đánh giá lựa chọn provider thật khi người dùng yêu cầu.
 

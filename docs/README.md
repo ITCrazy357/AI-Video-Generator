@@ -88,7 +88,7 @@ Bắt đầu với [bốn bước tạo video](user-guide/USER_FLOWS.md), [kết
 - [Thiết lập môi trường Phase 09.1](development/ENVIRONMENT_SETUP.md)
 - [Feature flags theo mode](development/FEATURE_FLAGS.md)
 - [Tối ưu hiệu năng Phase 11.11](development/PERFORMANCE_OPTIMIZATION.md)
-- [Phase 13.4 · Nghiệm thu Local](development/PHASE13_4_TESTING.md)
+- [Phase 13.4 và 14 · Nghiệm thu Local](development/PHASE13_4_TESTING.md)
 - [PostgreSQL Phase 09.1](development/POSTGRESQL_SETUP.md)
 - [Quản lý prompt](development/PROMPT_MANAGEMENT.md)
 - [Bộ video có nhãn](development/QUALITY_DATASET.md)
