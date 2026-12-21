@@ -103,7 +103,7 @@ async function overview(client){
   const allowance=trial?await credit().catch(()=>null):null
   return {portfolio:true,portfolioMode:'official',enabled:!!allowance,localControl:false,
    notice:allowance?undefined:trialNotice(trial?'LEDGER_UNAVAILABLE':process.env.KH_TRIAL_STATUS),
-   entries:Object.keys(groups).map(group=>inspect(client,group)),session:allowance?.session,trial:allowance?.trial}
+   entries:Object.keys(groups).map(group=>inspect(client,group)),trial:allowance?.trial}
  }
  const entries=Object.keys(groups).map(group=>{
   const cfg=user.configs.get(group),info=sessionFor(group,client)?.info

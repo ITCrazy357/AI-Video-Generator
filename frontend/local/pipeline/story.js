@@ -1,5 +1,5 @@
-import {page,$,api,story,project,params,esc,download,button,field,link,upload,check,report,safe,go,portfolio} from './workspace.js'
-import {scene,shot,line,splitScript,shotsOf,ready,readings,retime,fitVoices,lengthFrames,captions} from '../../../shared/story.mjs'
+import {page,$,api,story,withAIProgress,project,params,esc,download,button,field,link,upload,check,report,safe,go,portfolio} from './workspace.js'
+import {scene,shot,line,firstEmptyScene,emptySceneMessage,splitScript,shotsOf,ready,readings,retime,fitVoices,lengthFrames,captions} from '../../../shared/story.mjs'
 import {allow} from '../../common/ai-ui.js'
 
 const steps=['Kịch bản','Hình ảnh','Clip','Lồng tiếng và xuất']
@@ -114,7 +114,7 @@ function clips(s,items){
  row(...s.shots.map((x,i)=>button((part===i?'● ':'')+'Clip '+(i+1),'part:'+i)),button('＋ Thêm clip','addShot'))+'</div>'+
  '<section class="panel stack"><h2>Đã có '+count+'/'+items.length+' clip</h2><small>'+d.scenes.filter(a=>a.shots.some(x=>!ready(x))).length+' cảnh cần xử lý</small>'+
  (legacyPending?'<p>Tác vụ Veo cũ. Kiểm tra tại Google Cloud, nhập clip và đối soát bằng chứng từ trong Cài đặt.</p>':
-  pending?row('<span>Kling đang xử lý</span>',button('Kiểm tra tác vụ Kling','poll',true)):'')+
+  pending?row('<span class="ai-wait">Kling đang xử lý</span>',button('Kiểm tra tác vụ Kling','poll',true)):'')+
  (m?row(button(ready(q)?'Tiếp tục':'Duyệt clip','approveClip',true),ready(q)?button('Tải clip sạch','single'):''):'')+
  field('Chuyển động và góc máy','motion',s.motion,'area')+field('Giây dùng trong bản dựng','seconds',seconds(q.frames),'number','min="0.04" max="7200" step="0.01"')+
  (m?'<small>'+esc(m.label)+' · nguồn '+m.seconds+' giây</small>':'')+
@@ -201,6 +201,21 @@ async function saveView(){
  updateURL()
  render()
 }
+function showEmptyScene(i){
+ const section=page.querySelector('[data-scene="'+i+'"]')
+ const message=emptySceneMessage(i)
+ report(message,true)
+ if(!section)return
+ section.classList.add('empty-scene')
+ const input=section.querySelector('[data-key=text]')
+ input.setAttribute('aria-invalid','true')
+ input.setAttribute('aria-describedby','message')
+ requestAnimationFrame(()=>{
+  if(!section.isConnected)return
+  section.scrollIntoView({block:'center'})
+  input.focus({preventScroll:true})
+ })
+}
 function setStep(step){
  if(step>1&&!d.approved)throw Error('Duyệt kịch bản trước khi tiếp tục.')
  d.step=step
@@ -251,16 +266,27 @@ function confirmSend(preview){
 }
 async function generate(kind,q=selected()){
  const group=kind==='text'?'text':kind==='imageAI'?'image':'video'
- if(!await allow(group,group==='text'?'screenplay':group==='image'?'textToImage':kind==='poll'?'poll':'generate','Tạo nội dung'))return false
+ const capability=group==='text'?'screenplay':group==='image'?'textToImage':kind==='poll'?'poll':'generate'
  const args={...req(),kind,shot:q?.id}
- let r
- if(kind==='poll')r=await story('poll',args)
- else{
-  const preview=await story('quote',args)
-  if(!await confirmSend(preview))return false
-  r=await story('submit',{...args,confirmation:preview.confirmation})
+ const messages={
+  text:'OpenAI đang viết kịch bản…',
+  imageAI:'OpenAI đang tạo ảnh cho cảnh '+(index+1)+'…',
+  kling:'Đang gửi cảnh '+(index+1)+' tới Kling…',
+  poll:'Đang kiểm tra tác vụ Kling…'
  }
- await refresh()
+ const polling=kind==='poll'
+ const preview=await withAIProgress(kind,polling?messages.poll:'Đang lập dự toán…',async()=>{
+  if(!await allow(group,capability,'Tạo nội dung'))return null
+  return polling?story('poll',args):story('quote',args)
+ })
+ if(!preview)return false
+ // Never indicate that generation started while the user is still deciding.
+ if(!polling&&!await confirmSend(preview))return false
+ const r=await withAIProgress(kind,polling?'Đang cập nhật clip…':messages[kind],async()=>{
+  const result=polling?preview:await story('submit',{...args,confirmation:preview.confirmation})
+  await refresh()
+  return result
+ })
  if(kind==='text'){index=part=0;role=''}
  updateURL()
  render()
@@ -270,6 +296,11 @@ async function generate(kind,q=selected()){
 async function action(value){
  const [op,arg]=value.split(':'),i=Number(arg)
  await flush()
+ // Reject approval before mutating the draft. An invalid approved draft cannot be saved or edited.
+ if(op==='approve'||(op==='step'&&i>0&&d.step===1)){
+  const empty=firstEmptyScene(d.scenes)
+  if(empty>=0)return showEmptyScene(empty)
+ }
  const s=current(),q=selected()
  const docs=()=>readings(d,role)
  if(op==='copy'){await navigator.clipboard.writeText(docs()['loi-doc.txt']);return report('Đã sao chép lời đọc.')}
@@ -387,7 +418,12 @@ export async function start(path){
  const stored=sessionStorage.getItem(draft())
  if(stored){
   const backup=JSON.parse(stored)
-  if(backup.rev===p.rev){d=backup.story;p.title=backup.title;changed()}
+  if(backup.rev===p.rev){
+   d=backup.story;p.title=backup.title
+   // Older tabs may have persisted an unsuccessful approval in sessionStorage.
+   if(d.approved&&(!d.scenes.length||firstEmptyScene(d.scenes)>=0)){d.approved=false;d.step=1}
+   changed()
+  }
   else report('Có bản nháp khác phiên bản. Đã giữ trong tab này.',true)
  }
  const step=mapped[path]||Number(params.get('step'))
@@ -414,6 +450,12 @@ export async function start(path){
    const a=d.scenes[section.dataset.scene]
    if(l)a.lines[l.dataset.line][k]=value
    else a[k]=value
+   if(section.classList.contains('empty-scene')&&firstEmptyScene([a])===-1){
+    section.classList.remove('empty-scene')
+    const input=section.querySelector('[data-key=text]')
+    input.removeAttribute('aria-invalid')
+    input.removeAttribute('aria-describedby')
+   }
    d.approved=false
   }else if(k==='seconds')selected().frames=Math.max(1,Math.round(+value*24))
   else if(k==='video'){selected().video=value||null;selected().approved=false}

@@ -4,7 +4,11 @@ Trang chủ mở thẳng **Dự án gần đây**. Bấm **Tiếp tục** trên 
 
 [Mở xưởng chỉnh sửa](https://khung-hinh-portfolio.onrender.com/portfolio) rồi chọn **Tạo video**. Làm theo [bốn bước](USER_FLOWS.md) với kịch bản tự soạn, ảnh, clip và giọng đọc của bạn. Nếu chỉ có ảnh, duyệt ảnh rồi chọn **Dựng ảnh tĩnh bằng FFmpeg**. Bạn có thể tải riêng lời đọc, gói CapCut hoặc MP4. Bản dùng thử hỗ trợ tối đa 60 giây, 30 clip, 12 tệp giọng đọc, 4 lần dựng và 12 MiB mỗi tệp tải lên. Kho tạm 96 MiB. Hãy tải kết quả trước khi rời xưởng. Bản sao trong phiên cũng mất khi máy chủ khởi động lại hoặc phiên hết hạn sau 15 phút không hoạt động.
 
-Mở **Cài đặt → Cập nhật hạn mức**. Mỗi phiên được giữ tối đa 0,50 USD trong trần 2 USD chung. Khi còn hạn mức, nhập ý tưởng ở bước Kịch bản, xem và xác nhận dự toán 0,10 USD. Sau khi duyệt kịch bản, chọn cảnh ở bước Hình ảnh và xác nhận 0,20 USD mỗi ảnh, cộng 0,05 USD cho từng ảnh tham chiếu. Xem kỹ nội dung gửi sang OpenAI. Khoản đã giữ không tự hoàn lại.
+Mở **Cài đặt → Cập nhật hạn mức**. Tất cả khách dùng chung 2 USD trong cả đợt. Một phiên có thể dùng hết số dư. Khi còn hạn mức, nhập ý tưởng ở bước Kịch bản, xem và xác nhận dự toán 0,10 USD. Sau khi duyệt kịch bản, chọn cảnh ở bước Hình ảnh và xác nhận 0,20 USD mỗi ảnh, cộng 0,05 USD cho từng ảnh tham chiếu. Xem kỹ nội dung gửi sang OpenAI. Khoản đã giữ không tự hoàn lại.
+
+Khi lập dự toán và trong lúc chờ OpenAI, nút thao tác và dòng trạng thái hiển thị công việc đang chạy. Bạn có thể hủy ở hộp xác nhận trước khi gửi.
+
+Khi duyệt kịch bản có cảnh trống, xưởng đánh dấu cảnh đó và đưa con trỏ tới ô **Lời đọc**. Nhập lời đọc, mô tả hình ảnh hoặc chọn **Bỏ cảnh**, sau đó duyệt lại.
 
 Khách không nhập khóa và không dùng Kling. Khi hết hạn mức hoặc máy chủ tạm dừng OpenAI, tiếp tục bằng kịch bản và ảnh tự nhập.
 

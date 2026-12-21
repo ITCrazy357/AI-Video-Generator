@@ -4,7 +4,7 @@
 
 Trang chủ hiển thị sáu mẫu công khai trước khi tạo phiên. `/portfolio` trỏ tới `/`. `/showcase` giữ trang giới thiệu và hai lựa chọn. Khi `/health` trả `needsSession: true`, ứng dụng mở phiên qua POST có Origin hợp lệ trước khi sửa. Với `Accept: application/json`, máy chủ trả 200 kèm cookie cho phiên mới. Biểu mẫu cũ nhận 303. Mỗi tiến trình khách tạo sáu dự án riêng từ đầu vào cho phép. Thao tác open nhận mã mẫu và trả UUID thật của phiên. Ghi và tải media dùng UUID của dự án đó.
 
-`POST /portfolio/session` mở xưởng chính bằng cookie HttpOnly. `POST /pipeline` chỉ cho `op=story` với projects, open, status, save, still, capcut, render và cancelRender. Xưởng chính cho phép thêm quote và submit riêng với text và imageAI khi có tài trợ. Chặn mọi poll và tác vụ Kling. Dự toán chưa trừ trần, gửi sau xác nhận phải giữ được tiền trong cả hai sổ. `POST /access` chỉ cho list/check. Không nhận khóa khách.
+`POST /portfolio/session` mở xưởng chính bằng cookie HttpOnly. `POST /pipeline` chỉ cho `op=story` với projects, open, status, save, still, capcut, render và cancelRender. Xưởng chính cho phép thêm quote và submit riêng với text và imageAI khi có tài trợ. Chặn mọi poll và tác vụ Kling. Dự toán chưa trừ trần, gửi sau xác nhận phải giữ được tiền trong cả hai sổ. `POST /access` chỉ cho list/check. Từ 14.1.2, khi đọc được sổ, `list` trả `trial` là số dư chung tính theo một phần tỷ USD. Không còn trường `session` cho hạn mức cá nhân. Không nhận khóa khách.
 
 Dự án dùng POST /delete với id và rev để chuyển vào thùng rác. POST /list cung cấp trạng thái DELETED, POST /restore với id và rev hiện tại khôi phục lại ACTIVE. Không xóa media khỏi kho. Không nhận revision cũ hoặc cho phép khách truy cập kho khác.
 

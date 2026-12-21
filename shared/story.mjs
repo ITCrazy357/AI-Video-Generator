@@ -12,6 +12,8 @@ export function scene(text='',frames=96){
  return {id:uid(),visual:'',motion:'',image:null,accepted:false,refs:[],
   lines:[dialogue?line(dialogue[2],dialogue[1]):line(text)],shots:[shot(frames)]}
 }
+export const firstEmptyScene=scenes=>scenes.findIndex(s=>!s.visual.trim()&&!s.lines.some(l=>l.text.trim()))
+export const emptySceneMessage=i=>'Cảnh '+(i+1)+' đang trống. Nhập lời đọc, mô tả hình ảnh hoặc chọn “Bỏ cảnh”.'
 export function splitScript(source,duration){
  const rows=source.split(/\r?\n/).filter(x=>x.trim())
  const frames=Math.round(duration*24)

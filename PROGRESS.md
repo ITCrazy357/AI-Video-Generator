@@ -1,3 +1,13 @@
+# 14.1.2 · Phản hồi khi chờ AI và hạn mức chung
+
+Bản ghi cho thấy sau khi thêm cảnh thứ ba còn trống, thao tác duyệt đặt nháp sang trạng thái đã duyệt trước khi máy chủ kiểm tra. Lần lưu thất bại lặp lại ở mỗi lần bấm. Xưởng và máy chủ nay cùng xác định cảnh thiếu nội dung. Xưởng giữ nháp ở bước Kịch bản, đánh dấu ô cần sửa, cho bỏ cảnh hoặc bổ sung mô tả. Mở lại nháp lỗi cùng revision cũng cho phép chỉnh sửa.
+
+Khi lập dự toán, kiểm tra kết nối, đọc hạn mức, viết kịch bản, tạo ảnh hoặc chờ Kling, xưởng báo tác vụ đang chạy. Hộp xác nhận tách riêng với lúc thực sự gửi. Đã kiểm tra hủy, lỗi và chế độ giảm chuyển động. Portfolio chỉ tài trợ OpenAI cho văn bản và ảnh.
+
+Bỏ trần 0,50 USD theo phiên Portfolio. Tất cả phiên dùng chung trần dự toán 2 USD trong PostgreSQL, tính cả khoản đã giữ. Không thay đổi migration, sổ cũ hoặc chính sách Local. Kiểm thử trên bản sao riêng với Live tắt, HTTP giả và PostgreSQL 17 tạm. Một phiên giữ 0,90 USD qua bảy yêu cầu. Các phiên cạnh tranh, mở lại sổ, trùng token và mất kết nối không làm vượt trần.
+
+Đạt 16/16 hồi quy, ai-wait, phase133, phase134, phase1341, phase134-browser, phase134-cloud, portfolio, portfolio-credit, demo và Docker 512 MiB một CPU với MP4, ZIP, Range. Không gọi API tính phí. Các bài thử không xác nhận chất lượng đầu ra hoặc số dư tài khoản của nhà cung cấp.
+
 # 14.1.1 · Dự án và OpenAI trên Portfolio
 
 Từ bản ghi màn hình, OpenAI bị tạm ngưng trước bước lập dự toán. Trước phát hành, GitHub và Render cùng ở fa8e397. /health trả trialConfigured=false, chưa thể kết luận hết số dư hoặc OpenAI từ chối khóa. Kiểm tra lại hai biến riêng trên máy chủ, bỏ khoảng trắng và dấu nháy bao ngoài. /health thêm mã trạng thái cấu hình. Cài đặt phân biệt cấu hình thiếu, không đọc được sổ và hết hạn mức. Không dùng khóa Local thay thế hay đặt lại sổ. Trần 0,50 USD mỗi phiên và 2 USD toàn đợt giữ nguyên.

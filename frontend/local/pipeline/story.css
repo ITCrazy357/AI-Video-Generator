@@ -49,6 +49,13 @@ main{padding-bottom:80px}
 .title input{font-weight:650;font-size:1.1rem}
 #message{min-height:30px;padding-top:8px;font-size:.91rem;color:#96e0b3;position:sticky;top:0;background:#111318;z-index:4}
 #message.error{color:#ffada0}
+#aiProgress:empty,#aiProgress:not(:empty)+#message{display:none}
+#aiProgress{display:flex;align-items:center;gap:9px;position:sticky;top:0;z-index:4;min-height:30px;padding:5px 0;background:#111318;color:var(--amber);font-size:.91rem}
+button.ai-wait{border-color:var(--amber);background:#342b22;color:var(--amber)}
+span.ai-wait{display:inline-flex;align-items:center;gap:8px;color:var(--amber)}
+#aiProgress::before,.ai-wait::before{content:"";flex:none;box-sizing:border-box;width:1em;height:1em;border:2px solid #ffca8240;border-top-color:currentColor;border-right-color:currentColor;border-radius:50%;animation:ai-spin .8s linear infinite}
+@keyframes ai-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#aiProgress::before,.ai-wait::before{animation:none}}
 html{scroll-padding-top:42px}
 .stack,.grid,.writing,.board,.work,.lines{display:grid;gap:16px;align-content:start}
 .grid{grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:24px}
@@ -58,6 +65,8 @@ html{scroll-padding-top:42px}
 .lines{grid-template-columns:1fr 3fr 1.5fr}
 article,.panel,aside,.empty{border:1px solid var(--line);border-radius:16px;background:var(--panel)}
 .pad,.panel{padding:20px}
+.panel.empty-scene{border-color:#ffada0}
+.empty-scene h3{color:#ffada0}
 .panel details>*:not(summary),details.panel>*:not(summary){margin-top:12px}
 .empty{padding:9vh 20px;text-align:center}
 .empty p,.pad h3{margin:12px 0 24px}

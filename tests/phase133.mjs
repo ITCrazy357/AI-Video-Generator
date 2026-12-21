@@ -98,7 +98,7 @@ export async function connections({api,url,home,start,stop,key,directKey,router,
   await action('Cho phép kiểm tra Cloud');await idle()
   await page.locator('[data-do="test:text"]').focus()
   await page.keyboard.press('Enter')
-  await page.locator('#message').getByText('Đang kiểm tra Kịch bản…').waitFor()
+  await page.locator('#aiProgress').getByText('Đang kiểm tra kịch bản…').waitFor()
   await ready()
   assert.match(await page.textContent('#message'),/Kiểm tra Kịch bản thành công/)
   assert(await live.isEnabled())

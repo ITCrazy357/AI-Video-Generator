@@ -4,11 +4,13 @@ Khung Hình là xưởng video cá nhân trên Windows và portfolio kỹ thuậ
 
 ## Luồng chính
 
-Phiên bản 14.1.1 dùng lại trạng thái DELETED và thao tác restore. Dự án đã xóa vẫn giữ media trong kho ban đầu. Trên Portfolio, /health khi chưa mở phiên trả mã trialStatus để phân biệt cấu hình chưa đủ với số dư đã hết.
+Từ bản 14.1.2, xưởng báo tiến độ trong lúc chờ AI và chỉ rõ cảnh trống để người dùng sửa hoặc bỏ trước khi duyệt.
+
+Thùng rác dùng lại trạng thái DELETED và thao tác restore. Dự án đã xóa vẫn giữ media trong kho ban đầu. Trên Portfolio, /health khi chưa mở phiên trả mã trialStatus để phân biệt cấu hình chưa đủ với số dư đã hết.
 
 - Local có **Dự án**, **Tạo video** và **Cài đặt**. Bốn bước là kịch bản, hình ảnh, clip, lồng tiếng và xuất. Giữ ảnh duyệt, từng take, lời đọc theo vai, âm thanh ngoài, nhạc, SRT/VTT và tùy chọn tiếng gốc. CapCut độc lập với MP4.
 - OpenAI trực tiếp cho văn bản và ảnh. Nút **Lưu khóa** mã hóa bằng Windows DPAPI ngoài dự án. Phiên giữ tham chiếu, cần mở lại khóa sau khi khởi động. Kling AI trực tiếp cho video, dùng khóa riêng và đơn giá đã xác nhận theo phiên. [Cloud và Live](docs/user-guide/AI_CONNECTION_MANAGEMENT.md) tắt khi mở. Kiểm tra từng quyền và xác nhận dự toán trước mỗi lần gửi. Chưa kiểm tài khoản thật.
-- Portfolio Phase 14 chỉ mở OpenAI cho kịch bản và hình ảnh khi máy chủ có khóa tài trợ và kết nối được sổ PostgreSQL. Trần dự toán là 0,50 USD mỗi phiên, 2 USD toàn đợt. Khách không được lưu khóa hoặc dùng Kling. Demo chỉ dùng Mock.
+- Portfolio Phase 14 chỉ mở OpenAI cho kịch bản và hình ảnh khi máy chủ có khóa tài trợ và kết nối được sổ PostgreSQL. Tất cả phiên và dự án dùng chung trần dự toán 2 USD toàn đợt. Khách không được lưu khóa hoặc dùng Kling. Demo chỉ dùng Mock.
 
 Trang chủ Portfolio và liên kết cũ `/portfolio` mở Dự án gần đây. Sáu thẻ mẫu dùng [danh sách công khai](shared/portfolio-starters.mjs) và một ảnh bìa được phép xuất bản. Khi mở dự án hoặc Cài đặt, máy chủ tạo bản riêng trong kho tạm. Các mã mẫu chỉ dùng để mở, mỗi bản lưu nhận UUID riêng. Trang giới thiệu và Demo ở `/showcase`, có thể mở qua Ctrl+K.
 

@@ -16,7 +16,7 @@ import {shotsOf} from '../../shared/story.mjs'
 import {resolveModel} from './routing.mjs'
 import {moneyText,quote} from './pricing.mjs'
 import {budgets,saveBudget,settle,markContent,usageEntry} from './ledger.mjs'
-import {credit,allowance,trialQuantities,sessionLimit} from './portfolio-credit.mjs'
+import {credit,allowance,trialQuantities,trialLimit} from './portfolio-credit.mjs'
 import {executeMetered} from './gateway.mjs'
 import {scriptPrompt,writeStory,openAIImage} from './story-openai.mjs'
 import {createKling,fetchKling,downloadKling} from './kling.mjs'
@@ -102,10 +102,11 @@ export async function storyAI(b,client,validate){
  if(session.hosted){
   check(amount.amount===allowance(group,images.length),'Giá đã đổi. Tạm dừng OpenAI.',403)
   const balance=await credit()
-  remaining=Math.min(balance.session,balance.trial)
-  check(remaining>=amount.amount,'Hạn mức OpenAI không đủ. Bạn vẫn có thể làm thủ công.',409)
+  remaining=balance.trial
+  check(remaining>=amount.amount,'Hạn mức chung không đủ cho yêu cầu này. Bạn vẫn có thể làm thủ công.',409)
   if(!(await budgets(id)).some(x=>x.scope==='PROJECT'))
-   await saveBudget(id,{scope:'PROJECT',revision:0,usd:moneyText(sessionLimit),parallel:5})
+   // Each paid request can remain unsettled. Allow the full shared budget even in a single project.
+   await saveBudget(id,{scope:'PROJECT',revision:0,usd:moneyText(trialLimit),parallel:Math.floor(trialLimit/allowance('text'))})
  }
  const policies=(await budgets(id)).filter(x=>x.scope==='PROJECT'||x.scope==='PROVIDER'&&x.target===selection.provider||x.scope==='SHOT'&&group!=='text'&&x.target===q?.id)
  const policy=policies.find(x=>x.scope==='PROJECT')
@@ -118,7 +119,7 @@ export async function storyAI(b,client,validate){
   const confirmation=uid()
   offers.set(session,{confirmation,binding,until:Date.now()+300000})
   if(session.hosted)return {confirmation,images:images.map(m=>m.id),amount:amount.amount,summary:[selection.model,unit,
-   'Dùng '+moneyText(amount.amount)+' USD từ hạn mức dùng thử · còn '+moneyText(remaining)+' USD trước khi gửi.',
+   'Dùng '+moneyText(amount.amount)+' USD từ hạn mức chung · còn '+moneyText(remaining)+' USD trước khi gửi.',
    'Chủ ứng dụng chi trả. Nội dung dưới đây sẽ gửi tới OpenAI. Hạn mức đã giữ không hoàn lại kể cả khi yêu cầu lỗi.',...images.map(x=>'Gửi ảnh '+x.id),shown].join('\n\n')}
   return {confirmation,images:images.map(m=>m.id),amount:amount.amount,summary:[selection.model,unit,'Dự toán giữ '+moneyText(amount.amount)+' USD · đang giữ '+moneyText(policy.held)+' USD · còn '+moneyText(policy.remaining)+' USD',
    'Đây là ngân sách nội bộ. Phí thực cần đối soát.',...images.map(x=>'Gửi ảnh '+x.id),shown].join('\n\n')}

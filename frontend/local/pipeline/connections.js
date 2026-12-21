@@ -1,4 +1,4 @@
-import {page,$,api,story,project,esc,button,report,safe,go,portfolio} from './workspace.js'
+import {page,$,api,story,withAIProgress,project,esc,button,report,safe,go,portfolio} from './workspace.js'
 import {access} from '../../common/ai-ui.js'
 
 const targets={text:['Kịch bản','openai','gpt-6.1-terra'],image:['Hình ảnh','openai','gpt-image-2.6-flare'],video:['Video','kling','kling-3.0']}
@@ -21,7 +21,7 @@ function status(group){
  if(portfolio){
   if(group==='video')return connection(group,'Chưa tích hợp','','Nhập clip hoặc dựng ảnh tĩnh bằng FFmpeg.')
   const text=group==='text'
-  const available=info.enabled&&Math.min(info.session,info.trial)>=(text?100000000:200000000)
+  const available=info.enabled&&info.trial>=(text?100000000:200000000)
   return connection(group,available?'Còn hạn mức':info.enabled?'Không đủ hạn mức':'Tạm ngưng',available?'ok':'',
    text?'Giữ 0,10 USD mỗi kịch bản.':'Giữ 0,20 USD mỗi ảnh và 0,05 USD cho mỗi ảnh tham chiếu.')
  }
@@ -82,10 +82,9 @@ function keyPanel(group){
 }
 let projects,canReview
 function trialLimits(){
- return (info.enabled?'<div class="row between"><span>Phiên này còn</span><b>'+money(info.session)+' / 0,50 USD</b></div>'+
-  '<div class="row between"><span>Toàn đợt còn</span><b>'+money(info.trial)+' / 2,00 USD</b></div>':
-  '<p>Chưa đọc được số dư. Giới hạn tối đa là 0,50 USD mỗi phiên và 2,00 USD cho toàn đợt.</p>')+
-  '<small>Một kịch bản và hai ảnh không dùng ảnh tham chiếu vừa đủ 0,50 USD. Khoản đã giữ không tự hoàn lại.</small>'+
+ return (info.enabled?'<div class="row between"><span>Hạn mức chung còn</span><b>'+money(info.trial)+' / 2,00 USD</b></div>':
+  '<p>Chưa đọc được số dư. Hạn mức chung là 2,00 USD.</p>')+
+  '<small>Tất cả khách dùng chung 2 USD. Không giới hạn riêng từng phiên. Khoản đã giữ không tự hoàn lại.</small>'+
   '<details><summary>Giới hạn phiên dùng thử</summary><p>Video tối đa 60 giây, 30 clip và 4 lần dựng. Mỗi tệp tối đa 12 MiB, kho tạm 96 MiB. Tải kết quả trước khi rời xưởng. Dữ liệu tạm có thể mất khi máy chủ khởi động lại hoặc sau 15 phút không hoạt động.</p></details>'
 }
 async function load(){
@@ -179,14 +178,10 @@ async function handle(value){
   const confirmation={forget:'quên khóa '+service+' đã lưu trên Windows',restore:'dùng khóa '+service+' đã lưu trên Windows trong phiên này',activate,cloud:args.enabled?'cho phép kiểm tra Cloud':'tắt Cloud và Live'}[op]
   if(confirmation&&!confirm('Xác nhận '+confirmation+'?'))return
   const label=targets[group][0]
-  if(op==='test'){
-   const message='Đang kiểm tra '+label+'…'
-   report(message)
-   $('#connection-'+group+' span').textContent=message
-   $('[data-do="'+value+'"]').textContent='Đang kiểm tra…'
-  }else if(op==='save'&&typed)report('Đang lưu khóa…')
+  if(op==='save'&&typed)report('Đang lưu khóa…')
   try{
-   info=await access(args,op==='save'&&typed?field.value.trim():undefined)
+   info=op==='test'?await withAIProgress(value,'Đang kiểm tra '+label.toLowerCase()+'…',()=>access(args)):
+    await access(args,op==='save'&&typed?field.value.trim():undefined)
   }catch(error){
    // A rejected request may have consumed the one-use confirmation.
    try{info=await access({op:'list'})}catch{}
@@ -218,7 +213,7 @@ export async function start(){
   page.onclick=e=>{
    if(e.target.dataset.do!=='refresh'||page.inert)return
    page.inert=true
-   safe(async()=>{try{await load();report(info.enabled?'Đã cập nhật hạn mức.':info.notice,!info.enabled)}finally{page.inert=false}})
+   safe(async()=>{try{await withAIProgress('refresh','Đang đọc hạn mức…',load);report(info.enabled?'Đã cập nhật hạn mức.':info.notice,!info.enabled)}finally{page.inert=false}})
   }
   return
  }

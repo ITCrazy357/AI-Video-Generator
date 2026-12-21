@@ -26,6 +26,7 @@ Khung Hình phục vụ hai mục đích. Local Mode là công cụ sản xuất
 | 13.4.5 | Trang Dự án và bốn bước dùng chung giao diện Local, sáu thẻ mẫu theo phiên và Cài đặt theo quyền. |
 | 14 | [Nghiệm thu cục bộ](docs/development/PHASE13_4_TESTING.md). OpenAI và Kling AI, Portfolio hỗ trợ OpenAI có hạn mức và Demo dùng Mock. Giữ bản 13.4 độc lập. |
 | 14.1.1 | Chẩn đoán cấu hình OpenAI trên Render và bổ sung thùng rác để khôi phục dự án. |
+| 14.1.2 | Hiện tác vụ AI đang chờ, cho sửa hoặc bỏ cảnh trống trước khi duyệt và dùng chung hạn mức 2 USD cho mọi phiên Portfolio. |
 
 Từ Phase 04 tới hết Phase 12, tiếp tục hoàn thiện chức năng offline, giữ Live tắt, dùng Mock rõ nhãn và không yêu cầu key hay model. Phase 13 mới đánh giá lựa chọn provider thật khi người dùng yêu cầu.
 

@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto'
 import pg from 'pg'
-import {allowance,sessionLimit,trialLimit} from './portfolio-credit.mjs'
+import {allowance,trialLimit} from './portfolio-credit.mjs'
 
 // Dedicated database, independent from project migrations and ephemeral guest SQLite files.
 const migration=`CREATE TABLE kh_trial_reservations (
@@ -54,17 +54,16 @@ export function trialLedger(dbValue,keyValue){
    // Serialize all visitors and overlapping deploys. Read totals AFTER acquiring the lock.
    await c.query('SELECT pg_advisory_xact_lock(13440001)')
    if(!ready)await migrate(c)
-   const {rows:[row]}=await c.query(`SELECT COALESCE(sum(amount),0) AS total,
-    COALESCE(sum(amount) FILTER (WHERE visitor=$1),0) AS used FROM kh_trial_reservations`,[visitor])
-   const session=sessionLimit-Number(row.used),trial=trialLimit-Number(row.total)
-   if(!Number.isSafeInteger(session)||!Number.isSafeInteger(trial))throw Error('Invalid totals')
-   const denied=charge&&amount>Math.min(session,trial)
+   const {rows:[row]}=await c.query('SELECT COALESCE(sum(amount),0) AS total FROM kh_trial_reservations')
+   const trial=trialLimit-Number(row.total)
+   if(!Number.isSafeInteger(trial)||trial<0||trial>trialLimit)throw Error('Invalid trial total')
+   const denied=charge&&amount>trial
    if(charge&&!denied)await c.query('INSERT INTO kh_trial_reservations(token,visitor,amount) VALUES ($1,$2,$3)',[claim.token,visitor,amount])
    await c.query('COMMIT')
    ready=true
    // No retries or automatic credits, even if the child dies before it receives this response.
    if(denied)return {ok:false,denied:true}
-   return charge?{ok:true,key}:{ok:true,session,trial}
+   return charge?{ok:true,key}:{ok:true,trial}
   }catch{
    if(c){c.release(true);c=null}
    return {ok:false}

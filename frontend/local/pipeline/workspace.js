@@ -5,6 +5,27 @@ export const page=$('#page')
 export const params=new URLSearchParams(location.search)
 export const project=params.get('id')
 export const report=(s,bad=false)=>{const m=$('#message');m.textContent=s;m.className=bad?'error':''}
+// The editor is inert during an action. Keep its live status outside that subtree.
+export async function withAIProgress(op,message,task){
+ const status=$('#aiProgress')
+ const trigger=page.querySelector('button[data-do="'+op+'"]')
+ const original=trigger?.textContent
+ page.setAttribute('aria-busy','true')
+ status.textContent=message
+ if(trigger){
+  trigger.classList.add('ai-wait')
+  trigger.textContent=message
+ }
+ try{return await task()}
+ finally{
+  status.textContent=''
+  page.removeAttribute('aria-busy')
+  if(trigger?.isConnected){
+   trigger.classList.remove('ai-wait')
+   trigger.textContent=original
+  }
+ }
+}
 export const api=async(route,data,key)=>{
  const r=await fetch('./'+route,{method:'POST',headers:{'Content-Type':'application/json',...(key?{'X-Key':key}:{})},body:JSON.stringify(data)})
  const value=await r.json()

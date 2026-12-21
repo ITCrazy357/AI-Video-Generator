@@ -47,7 +47,7 @@ try{
  const balance=()=>call('access',{op:'list'})
  const initial=await balance()
  assert.equal(initial.trial,2000000000)
- assert.equal(initial.session,500000000)
+ assert(!Object.hasOwn(initial,'session'))
  assert.equal(initial.enabled,true)
  assert.equal((await (await fetch(url+'/health')).json()).trialStatus,'CONFIGURED')
  if(process.env.PW){
@@ -62,7 +62,8 @@ try{
    await page.getByText('Chủ ứng dụng chi trả.',{exact:true}).waitFor({timeout:12000})
    assert.equal(await page.locator('input[type="password"]').count(),0)
    assert.equal(await page.getByText('Còn hạn mức',{exact:true}).count(),2)
-   assert.match(await page.locator('#limits').innerText(),/0,50 USD.*0,50 USD/)
+   assert.match(await page.locator('#limits').innerText(),/Hạn mức chung còn/)
+   assert.doesNotMatch(await page.locator('#limits').innerText(),/Phiên này còn|0,50 USD/)
    assert.match(await page.locator('#limits').innerText(),/2,00 USD.*2,00 USD/)
    for(const [width,height] of [[1366,768],[390,844]]){
     await page.setViewportSize({width,height})
@@ -82,11 +83,11 @@ try{
  const args={rev:saved.rev,kind:'text'}
  const q=await story('quote',args)
  assert.equal(q.amount,100000000)
- assert.equal((await balance()).session,500000000)
+ assert.equal((await balance()).trial,2000000000)
  await story('submit',{...args,confirmation:randomUUID()},409)
  await story('submit',{...args,confirmation:q.confirmation})
  await story('submit',{...args,confirmation:q.confirmation},409)
- assert.equal((await balance()).session,400000000)
+ assert.equal((await balance()).trial,1900000000)
  const current=await story('open')
  current.story.approved=true
  const approved=await story('save',{rev:current.rev,title:current.title,story:current.story})
@@ -95,25 +96,28 @@ try{
  assert.equal(iq.amount,200000000)
  await story('submit',{...image,confirmation:iq.confirmation})
  assert((await story('open')).story.scenes[0].image)
- assert.equal((await balance()).session,200000000)
  assert.equal((await balance()).trial,1700000000)
  for(const kind of ['veo','kling','video','poll'])for(const action of ['quote','submit','poll'])await story(action,{kind,rev:approved.rev},403)
  for(const kind of ['text','imageAI'])await story('poll',{kind},403)
  assert.equal((await (await fetch(url+'/health')).json()).trialConfigured,true)
  assert.equal((await (await fetch(url+'/demo-workspace/health')).json()).trialConfigured,false)
- assert.equal((await balance()).session,200000000)
  const latest=await story('open')
  const second={...image,rev:latest.rev}
  const secondOffer=await story('quote',second)
  assert.equal(secondOffer.amount,200000000)
  await story('submit',{...second,confirmation:secondOffer.confirmation})
- const result=await story('open')
- assert.equal((await balance()).session,0)
  assert.equal((await balance()).trial,1500000000)
- await story('quote',{...image,rev:result.rev},409)
- await story('quote',{kind:'text',rev:result.rev},409)
- assert.equal((await balance()).trial,1500000000)
- console.log('PASS one script plus two images fills a session and blocks further quotes')
+ // A single project can use more than the old $0.50 allowance and five pending entries.
+ for(let i=0;i<4;i++){
+  const draft=await story('open')
+  draft.story.idea='Chuyến đi số '+(i+1)
+  const saved=await story('save',{rev:draft.rev,title:draft.title,story:draft.story})
+  const next={kind:'text',rev:saved.rev}
+  const quote=await story('quote',next)
+  await story('submit',{...next,confirmation:quote.confirmation})
+ }
+ assert.equal((await balance()).trial,1100000000)
+ console.log('PASS one project in one session uses $0.90 across seven confirmations')
  const advance=once(server,'message')
  server.send('expire')
  assert.equal((await advance)[0],'advanced')
@@ -121,7 +125,7 @@ try{
  const profile=await (await fetch(url+'/health',{headers:{Cookie:cookie}})).json()
  assert(profile.needsSession)
  console.log('PASS idle guest expires before next sweep, no guest video or demo sponsorship')
- console.log('PASS guest IPC, three approved fixture calls, rejection of replay, no key in responses or child environment')
+ console.log('PASS guest IPC, seven approved fixture calls, rejection of replay, no key in responses or child environment')
 }finally{
  if(server.exitCode===null){const exit=once(server,'exit');server.kill();await exit}
 }
@@ -135,9 +139,9 @@ try{
  assert((await one.request(id,same)).ok)
  assert(!(await two.request(id,same)).ok)
  const race=(n,visitor)=>Promise.all(Array.from({length:n},(_,i)=>(i%2?one:two).request(visitor||randomUUID(),claim())))
- assert.equal((await race(10,id)).filter(r=>r.ok).length,4)
- assert.equal((await two.request(id)).session,0)
- assert.equal((await race(26)).filter(r=>r.ok).length,10)
+ assert.equal((await race(6,id)).filter(r=>r.ok).length,6)
+ assert.equal((await two.request(id)).trial,400000000)
+ assert.equal((await race(26)).filter(r=>r.ok).length,4)
 }finally{await one.close();await two.close()}
 const after=trialLedger(db,key)
 try{
@@ -146,5 +150,5 @@ try{
  assert(!(await trialLedger('',key).request(id,claim())).ok)
  const offline=trialLedger('postgresql://127.0.0.1:1/kh_trial_test',key)
  try{assert(!(await offline.request(id,claim())).ok)}finally{await offline.close()}
- console.log('PASS PostgreSQL 17 parallel guests and pools, duplicate claim, session cap, total cap across restart, outage')
+ console.log('PASS PostgreSQL 17 parallel guests and pools, duplicate claim, shared cap across sessions and restart, outage')
 }finally{await after.close()}

@@ -1,6 +1,6 @@
 # Khung Hình
 
-**Khung Hình 14.1.1** dùng OpenAI và Kling AI trên máy cá nhân. Bản Local mở ở cổng 4287 và tắt Live khi khởi động. Xem [trạng thái máy chủ](https://khung-hinh-portfolio.onrender.com/health) để đối chiếu phiên bản đang chạy trên Render.
+**Khung Hình 14.1.2** dùng OpenAI và Kling AI trên máy cá nhân. Bản Local mở ở cổng 4287 và tắt Live khi khởi động. Xem [trạng thái máy chủ](https://khung-hinh-portfolio.onrender.com/health) để đối chiếu phiên bản đang chạy trên Render.
 
 Khung Hình là xưởng dựng video cá nhân trên Windows. Từ kịch bản, ảnh và clip, bạn có thể ghép lời đọc, nhạc, phụ đề rồi xuất MP4 hoặc tải bộ tư liệu để dựng tiếp trong CapCut. Quy trình dùng tệp có sẵn hoạt động ngoại tuyến.
 
@@ -12,7 +12,7 @@ Tại [Dự án gần đây](https://khung-hinh-portfolio.onrender.com/), chọn
 
 Để tự làm từ đầu, chọn **Tạo video**. Dán kịch bản, mỗi dòng một cảnh. Chọn **Dùng nguyên văn**, duyệt nội dung rồi tải ảnh hoặc nhập clip. Duyệt clip, thêm giọng đọc hoặc chọn xuất không lời. Tải kết quả trước khi phiên kết thúc.
 
-Trong [Portfolio của Phase 14](docs/user-guide/PORTFOLIO_GUIDE.md), mở **Cài đặt → Cập nhật hạn mức**. Khi có tài trợ, khách có thể tạo kịch bản và ảnh OpenAI sau khi duyệt dự toán. Trần giữ là 0,50 USD mỗi phiên và 2 USD chung. Kling chỉ có trên máy cá nhân.
+Trong [Portfolio của Phase 14](docs/user-guide/PORTFOLIO_GUIDE.md), mở **Cài đặt → Cập nhật hạn mức**. Khi có tài trợ, khách có thể tạo kịch bản và ảnh OpenAI sau khi duyệt dự toán. Tất cả các phiên dùng chung 2 USD cho toàn đợt. Một khách có thể dùng hết phần còn lại. Kling chỉ có trên máy cá nhân.
 
 Bấm **Xóa** trên thẻ dự án và xác nhận để chuyển vào **Thùng rác**. Bấm **Khôi phục** để lấy lại dự án. Với mẫu chưa mở phiên, chọn **••• → Xóa dự án**. Thùng rác trên Portfolio chỉ tồn tại trong phiên khách.
 

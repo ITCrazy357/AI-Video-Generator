@@ -7,7 +7,7 @@ import {audioSlot} from '../audio-media.mjs'
 import {getSource,listSources} from '../timeline-media.mjs'
 import {storeImport} from '../video-production.mjs'
 import {copy} from '../storage.mjs'
-import {fromProject,lengthFrames,shotsOf} from '../../shared/story.mjs'
+import {fromProject,lengthFrames,shotsOf,firstEmptyScene,emptySceneMessage} from '../../shared/story.mjs'
 import {getRun,stagesOf,digest,tokenFor} from './store.mjs'
 import {isUuid} from './brief.mjs'
 import {runAuthorizedTask} from './worker.mjs'
@@ -73,7 +73,11 @@ async function validateStory(p,d){
   'Phiên dùng thử hỗ trợ tối đa 60 giây, 30 clip và 12 tệp giọng đọc.')
  const shots=new Set(shotsOf(result).map(x=>x.shot.id))
  check((await pendingShots(p.id)).every(row=>shots.has(row.shot)),'Còn clip đang chờ. Kiểm tra tác vụ trước khi bỏ cảnh hoặc chia lại kịch bản.',409)
- check(!result.approved||result.scenes.length&&result.scenes.every(s=>s.visual.trim()||s.lines.some(l=>l.text.trim())),'Còn cảnh trống.')
+ if(result.approved){
+  check(result.scenes.length,'Thêm ít nhất một cảnh trước khi duyệt.')
+  const empty=firstEmptyScene(result.scenes)
+  check(empty===-1,emptySceneMessage(empty))
+ }
  for(const [id,kind] of media)await checkedMedia(p.id,id,kind,false)
  if(p.story?.run&&fingerprint(p.story)===fingerprint(result))result.run=p.story.run
  return result

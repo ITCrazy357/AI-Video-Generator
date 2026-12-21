@@ -2,7 +2,7 @@ import {randomUUID} from 'node:crypto'
 import {check,PublicError} from '../errors.mjs'
 
 // Integer billionths of a dollar. Published limits apply across all projects.
-export const sessionLimit=500_000_000,trialLimit=2_000_000_000
+export const trialLimit=2_000_000_000
 export const hostedModels={text:'gpt-6.1-terra',image:'gpt-image-2.6-flare'}
 
 export function allowance(group,refs=0){
